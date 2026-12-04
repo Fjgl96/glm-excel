@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Asistente GLM</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <link rel="stylesheet" href="taskpane.css" />
+</head>
+<body>
+  <header>
+    <strong>Asistente GLM</strong>
+    <span id="estado" class="estado">conectando…</span>
+  </header>
+
+  <main id="chat" aria-live="polite">
+    <div class="msg sistema">Pídeme cosas sobre tu libro. Ejemplos:
+· “Resume las ventas por mes de la hoja Datos”
+· “Crea una hoja Flujo con un flujo de caja a 12 meses usando fórmulas”
+· “Revisa si hay fórmulas con referencias rotas”</div>
+  </main>
+
+  <form id="form">
+    <label class="check"><input type="checkbox" id="confirmar" checked /> Pedir confirmación antes de escribir</label>
+    <div class="fila">
+      <textarea id="entrada" rows="3" placeholder="Escribe tu pedido… (Ctrl+Enter para enviar)"></textarea>
+    </div>
+    <div class="fila botones">
+      <button type="button" id="nuevo" class="sec">Nueva conversación</button>
+      <button type="submit" id="enviar">Enviar</button>
+    </div>
+  </form>
+
+  <script src="agent.js"></script>
+  <script src="functions.js"></script>
+  <script src="taskpane.js"></script>
+</body>
+</html>

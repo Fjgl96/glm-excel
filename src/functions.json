@@ -1,0 +1,34 @@
+{
+  "functions": [
+    {
+      "id": "PREGUNTAR",
+      "name": "PREGUNTAR",
+      "description": "Hace una pregunta al modelo. Opcionalmente le pasa un rango como contexto.",
+      "result": { "type": "string", "dimensionality": "scalar" },
+      "parameters": [
+        { "name": "pregunta", "description": "Instrucción o pregunta para el modelo.", "type": "string", "dimensionality": "scalar" },
+        { "name": "contexto", "description": "Rango opcional con datos de contexto.", "type": "any", "dimensionality": "matrix", "optional": true }
+      ]
+    },
+    {
+      "id": "CLASIFICAR",
+      "name": "CLASIFICAR",
+      "description": "Clasifica un texto en una de las categorías dadas (devuelve solo la categoría).",
+      "result": { "type": "string", "dimensionality": "scalar" },
+      "parameters": [
+        { "name": "texto", "description": "Texto a clasificar.", "type": "string", "dimensionality": "scalar" },
+        { "name": "categorias", "description": "Rango o lista separada por comas con las categorías.", "type": "any", "dimensionality": "matrix" }
+      ]
+    },
+    {
+      "id": "EXTRAER",
+      "name": "EXTRAER",
+      "description": "Extrae un dato concreto de un texto (por ejemplo: RUC, monto, fecha).",
+      "result": { "type": "string", "dimensionality": "scalar" },
+      "parameters": [
+        { "name": "texto", "description": "Texto de origen.", "type": "string", "dimensionality": "scalar" },
+        { "name": "que", "description": "Qué dato extraer.", "type": "string", "dimensionality": "scalar" }
+      ]
+    }
+  ]
+}
