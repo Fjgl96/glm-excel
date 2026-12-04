@@ -1,14 +1,17 @@
 {
   "name": "glm-excel",
-  "version": "0.1.0",
+  "version": "0.4.0",
   "description": "Complemento de Excel open source: chat y funciones con tu propia API key (GLM u otro proveedor compatible con OpenAI).",
   "license": "MIT",
   "private": true,
   "scripts": {
     "certs": "npx --yes office-addin-dev-certs install",
     "start": "node server.mjs",
-    "sideload": "npx --yes office-addin-debugging start manifest.xml desktop --no-debug --dev-server-port 3000",
-    "test": "node --test tests/test.mjs"
+    "sideload": "npx --yes office-addin-dev-settings sideload manifest.xml desktop",
+    "test": "node --test tests/test.mjs",
+    "e2e": "node tests/e2e-panel.mjs"
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  }
 }

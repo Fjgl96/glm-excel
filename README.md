@@ -1,107 +1,168 @@
-# Asistente GLM para Excel (v0.1, prototipo)
+# Asistente GLM para Excel (v0.4)
 
-Complemento de Excel open source tipo "GPT for Excel", con tu propia API key. Funciona con GLM (Z.ai) o con cualquier proveedor compatible con OpenAI: OpenRouter, DeepSeek, Ollama local, etc.
+Complemento de Excel open source al estilo de Claude para Excel, con tu propia API key. Funciona con GLM (Z.ai) o con cualquier proveedor compatible con OpenAI: OpenRouter, DeepSeek, Ollama local y otros.
 
-Qué trae:
+El asistente trabaja **por partes y en vivo**:
 
-- **Panel de chat** que entiende y edita el libro, con el mismo enfoque que los asistentes comerciales:
-  - `resumen_libro`: al empezar cada conversación, el modelo recibe un mapa del libro con hojas, encabezados, fórmulas de muestra, tablas, nombres definidos, gráficos y la selección actual.
-  - `leer_rango` (valores, fórmulas y formatos), `leer_tabla`, `buscar` (en todo el libro) y `seleccion_actual`.
-  - **Contexto automático**: cada mensaje lleva la hoja activa y la selección, así "esto" o "aquí" se refieren a lo que tienes seleccionado.
-  - `leer_csv` para tablas grandes.
-  - `escribir_rango`, que **no sobrescribe** celdas con contenido salvo que lo autorices. También `copiar_rango` (rellena o arrastra fórmulas y copia formatos), `crear_hoja`, `dar_formato` y `crear_tabla`.
-  - `plan_pasos`: el modelo muestra en el panel su lista de pasos y la va marcando.
-  - **Skills con carga progresiva** (carpeta `skills/`): el modelo solo ve el nombre y la descripción de cada skill, y carga las instrucciones completas con `leer_skill` cuando el pedido encaja. Incluye `proyecto-inmobiliario`, `modelo-dcf`, `tres-estados` y `auditoria-libro`. Para crear una nueva, añade `skills/<nombre>/SKILL.md` con `name` y `description` en el encabezado.
-  - `ejecutar_officejs`: el modelo escribe código de la API de Excel para lo que no cubren las otras herramientas, como gráficos, tablas dinámicas, validación, formato condicional u ordenar. Ves el código y lo apruebas antes de que se ejecute.
-  - Defensa contra *prompt injection*: el contenido de las celdas se trata como dato, nunca como instrucción.
-  - Un prompt de sistema con buenas prácticas de modelado financiero: supuestos separados, nada de números fijos en fórmulas, formato de entradas y controles.
-  - Antes de cada escritura te pide confirmación (se puede desactivar).
-- **Funciones de celda**: `=GLM.PREGUNTAR("pregunta"; [rango])`, `=GLM.CLASIFICAR(texto; categorías)` y `=GLM.EXTRAER(texto; "qué dato")`. Las respuestas se guardan en memoria para no gastar cuota cada vez que Excel recalcula.
-- **Tu key no sale de tu PC**. Un servidor local (`server.mjs`) la lee de `.env` y reenvía las llamadas al proveedor. La key nunca llega al navegador del panel ni al archivo de Excel.
+1. Piensa el siguiente paso.
+2. Ejecuta una acción pequeña sobre el libro.
+3. Revisa el resultado.
+4. Sigue con el siguiente paso.
+
+Ves todo mientras ocurre, puedes detenerlo en cualquier momento y deshacer lo que hizo. El análisis completo del diseño está en [docs/arquitectura.md](docs/arquitectura.md).
+
+## Qué trae
+
+**Panel de chat**
+
+- **En vivo.**
+  - Mientras piensa ves «Pensando… N s» con una vista previa de lo que razona; el razonamiento completo se despliega con un clic.
+  - El texto aparece a medida que se escribe.
+  - Mientras arma una acción ves «Preparando la escritura · 1.234 caracteres», y al terminarla un ✓ o un ✗ con el detalle.
+- **Plan visible** arriba del chat, que se va marcando (`plan_pasos`).
+- **Detener**, para cortarlo en cualquier momento. **Deshacer**, que revierte las celdas y hojas que cambió el último pedido. **Continuar**, si se pausó.
+- **Preguntas con botones** cuando falta un dato crítico (`preguntar_usuario`). También puedes responder escribiendo en la caja.
+- **Velocidad**:
+  - Rápido: piensa poco en cada paso.
+  - Equilibrado (por defecto): rápido, y piensa más si algo falla.
+  - Profundo: piensa más en cada paso.
+- **Confirmar**:
+  - Solo riesgosos (por defecto): sobrescribir celdas o código que borra.
+  - Todos los cambios.
+  - Nunca.
+- Al pie de cada pedido ves los pasos, el tiempo y los tokens de entrada y salida.
+
+**Herramientas sobre el libro**
+
+- **Lectura**:
+  - `resumen_libro`: mapa del libro que se envía automáticamente al empezar.
+  - `leer_rango`: valores, fórmulas y formatos.
+  - `leer_csv`, `leer_tabla`, `buscar` y `seleccion_actual`.
+- **Escritura**:
+  - `escribir_rango`: crea la hoja si no existe, no sobrescribe sin permiso y devuelve los errores de Excel que aparecieron.
+  - `copiar_rango`: extiende fórmulas.
+  - `crear_hoja`, `dar_formato` y `crear_tabla`.
+- `ejecutar_officejs` para todo lo demás: gráficos, tablas dinámicas, validación, formato condicional y formato en lote.
+
+**Skills con receta exacta** (carpeta `skills/`). El modelo ve solo el catálogo y carga la skill que necesita. Las incluidas traen el mapa de celdas, las fórmulas y el orden de pasos, así el modelo no tiene que diseñar el modelo financiero desde cero:
+
+| Skill | Qué construye |
+|---|---|
+| `proyecto-inmobiliario` | Supuestos, flujo trimestral, VAN, TIR, margen y exposición de caja |
+| `modelo-dcf` | Valoración por FCFF, valor terminal y tabla de sensibilidad WACC vs g |
+| `tres-estados` | Resultados, balance y flujo de efectivo a 5 años que cuadran |
+| `auditoria-libro` | Revisión sin modificar: errores, números fijos en fórmulas e inconsistencias |
+
+**Más funciones**
+
+- **Memoria de preferencias.** Si le pides «recuerda que trabajo en soles», lo guarda en `memoria.md` y lo aplica en futuras sesiones.
+- **Funciones de celda**: `=GLM.PREGUNTAR("pregunta"; [rango])`, `=GLM.CLASIFICAR(texto; categorías)` y `=GLM.EXTRAER(texto; "qué dato")`. Las respuestas se guardan en caché.
+- **Tu key no sale de tu PC.** El servidor local (`server.mjs`) la lee de `.env` y reenvía las llamadas al proveedor.
 
 ## Importante sobre el GLM Coding Plan
 
 La [política de uso de Z.ai](https://docs.z.ai/devpack/usage-policy) limita el Coding Plan a las herramientas de programación que ellos listan. Usarlo aquí puede llevar a limitación, congelamiento o ban de la cuenta. Usa la **API general de pago por uso** (`https://api.z.ai/api/paas/v4`), que es la configuración por defecto.
 
-## Instalación (Windows o Mac con Excel de Microsoft 365)
+## Instalación (Windows con Excel de Microsoft 365)
 
 Requisitos: Node.js 18 o superior.
 
 ```bash
 cd glm-excel
-cp .env.example .env        # en Windows: copy .env.example .env
-# Edita .env y pon LLM_API_KEY (y LLM_MODEL si hace falta)
-npm run certs               # instala un certificado HTTPS local de confianza (una sola vez)
-npm start                   # deja esta ventana abierta mientras usas Excel
+copy .env.example .env      # luego edita .env y pon LLM_API_KEY
+npm run certs               # certificado HTTPS local de confianza (una sola vez)
 ```
 
-En otra terminal, para cargar el complemento en Excel:
+Para usarlo, abre **Abrir-Asistente-GLM.cmd** o el acceso directo **«Excel con Asistente GLM»** del escritorio:
+
+1. Arranca el servidor en una ventana negra llamada «Asistente GLM». Déjala abierta: ahí ves el tiempo y los tokens de cada llamada.
+2. Abre Excel con el complemento cargado. En Excel ve a **Inicio > Asistente GLM > Abrir chat**.
+
+Si prefieres hacerlo a mano: `npm start` en una terminal y `npm run sideload` en otra. Si el sideload falla, en Excel ve a **Inicio > Complementos > Más complementos > Mis complementos > Cargar mi complemento** y elige `manifest.xml`.
+
+## Actualizar
 
 ```bash
-npm run sideload
+git pull
 ```
 
-Si `sideload` falla, cárgalo a mano. En Excel ve a **Inicio > Complementos > Más complementos > Mis complementos > Cargar mi complemento** y elige `manifest.xml`. En Excel para la web usa la misma ruta.
+Después cierra la ventana negra «Asistente GLM» y vuelve a abrir el acceso directo. Los cambios del panel se cargan solos al reabrirlo; los del servidor necesitan este reinicio.
 
-Luego ve a **Inicio > Asistente GLM > Abrir chat**, o escribe `=GLM.PREGUNTAR("¿qué tendencia ves?"; A1:B13)` en una celda.
+## Solución de problemas
+
+| Ves | Qué hacer |
+|---|---|
+| «servidor local apagado» | Abre el acceso directo «Excel con Asistente GLM» (o `npm start`). |
+| «falta la API key en .env» | Pon `LLM_API_KEY` en `.env` y reinicia la ventana del servidor. |
+| Error 401 o 403 | La key es incorrecta o no tiene acceso al modelo. |
+| Error 429 o de saldo | El proveedor limitó las llamadas o no hay saldo. |
+| «Pausé aquí…» con botón Continuar | El modelo intentó hacer demasiado de una vez varias veces. Pulsa Continuar o divide el pedido. |
+| Muy lento | Usa la velocidad «Rápido» y mira en la ventana del servidor cuánto tarda cada llamada y cuántos tokens usa. |
+| El complemento no aparece en Excel | Ábrelo con el acceso directo: el sideload carga el complemento solo en el libro que abre. |
 
 ## Pruebas
 
 ```bash
-npm test
+npm test         # 43 pruebas: servidor, agente, herramientas y las tres recetas completas
+npm run e2e      # el panel real en Chromium con un proveedor y un Excel simulados (requiere playwright)
 ```
 
-Las pruebas (19) cubren el proxy, las skills (que la key no se filtre, rutas y errores), el bucle del agente con un Excel simulado (incluido el rechazo de cambios) y las funciones de celda.
+Las recetas de las skills también se recalcularon en una hoja de cálculo real (LibreOffice) y dan exactamente los valores de control que cada skill indica.
 
-## Supuestos y límites del prototipo
+## Supuestos y límites
 
-- **Modelo**: se elige en `.env` con `LLM_MODEL` (p. ej. `glm-5.4`, `glm-5.3`). Tras cambiarlo, cierra la ventana "Asistente GLM" y vuelve a ejecutar `npm start`. Según una fuente externa, `glm-5.4` podría estar disponible solo en el Coding Plan por ahora; si da error, usa `glm-5.3`.
-- **Tool calling**: el proveedor debe soportar `tools` en `/chat/completions` (GLM sí). Con modelos locales pequeños el chat puede fallar al usar herramientas.
-- **Funciones de celda**: requieren Excel 365 con runtime compartido (SharedRuntime 1.1). No funcionan en Excel 2016/2019 perpetuo.
-- **Sin streaming**: la respuesta aparece completa al final.
-- **Lectura**: máximo 5.000 celdas por lectura, para no gastar tokens; el modelo debe leer por partes.
-- **Uso local**: el servidor escucha solo en `localhost:3000`. Para compartirlo con otras personas habría que publicarlo con HTTPS y autenticación.
-- **No probado en un Excel real todavía**: se probó con un Excel simulado y un navegador sin interfaz.
+- **Modelo**: se elige en `.env` con `LLM_MODEL` (p. ej. `glm-5.4` o `glm-5.3`). Tras cambiarlo, reinicia la ventana del servidor.
+- **Tool calling**: el proveedor debe soportar `tools` en `/chat/completions` con streaming. GLM lo soporta. Con modelos locales pequeños puede fallar.
+- **Funciones de celda**: requieren Excel 365 con runtime compartido (SharedRuntime 1.1). No funcionan en Excel 2016 ni 2019 perpetuo.
+- **Por llamada**:
+  - escritura de hasta 40 filas y 1.200 celdas;
+  - código de hasta 8.000 caracteres;
+  - lectura de hasta 5.000 celdas.
+  Son límites a propósito, para que el modelo trabaje por partes.
+- **Deshacer** revierte valores, fórmulas y hojas creadas. No revierte el formato.
+- **Uso local**: el servidor escucha solo en `localhost:3000`.
 
 ## Comparación con la arquitectura observable de Claude para Excel
 
 | Capacidad | Estado aquí |
 |---|---|
 | Bucle de agente con herramientas (Office.js) | Hecho |
+| Respuesta en vivo (razonamiento, texto y acciones) | Hecho |
+| Contexto automático (mapa del libro, hoja activa y selección) | Hecho |
 | Lectura de valores, fórmulas y formatos, CSV y búsqueda | Hecho |
 | Escritura con protección contra sobrescritura, copiar y rellenar | Hecho |
-| Comodín `execute_office_js` con aprobación | Hecho (`ejecutar_officejs`) |
-| Contexto automático (hoja activa y selección) | Hecho |
-| Skills con carga progresiva | Hecho (4 incluidas) |
-| Panel de pasos (todo) | Hecho (`plan_pasos`) |
-| Defensa contra prompt injection y aprobación de acciones | Hecho (prompt + confirmación) |
+| Verificación automática tras escribir (errores de Excel) | Hecho |
+| Comodín `execute_office_js` con aprobación de lo riesgoso | Hecho (`ejecutar_officejs`) |
+| Plan de pasos visible | Hecho (`plan_pasos`) |
+| Preguntas con opciones | Hecho (`preguntar_usuario`) |
+| Skills con carga progresiva | Hecho (4, con receta exacta) |
+| Detener, Deshacer y Continuar | Hecho |
+| Memoria de preferencias entre sesiones | Hecho (`guardar_preferencia`) |
+| Compresión de contexto en conversaciones largas | Hecho (recorte de resultados y razonamientos antiguos) |
 | Python en sandbox para archivos subidos | Pendiente |
-| Búsqueda web | Pendiente (vía proveedor o herramienta en el servidor) |
-| Conectores MCP (Snowflake, QuickBooks…) con carga bajo demanda | Pendiente: el servidor local actuaría como cliente MCP |
-| Multiagente con PowerPoint o Word | Pendiente: complemento hermano + servidor como puente |
-| Memoria de preferencias entre sesiones | Pendiente |
-| Compresión de contexto en conversaciones largas | Pendiente |
+| Búsqueda web | Pendiente |
+| Conectores MCP | Pendiente: el servidor local actuaría como cliente MCP |
+| Multiagente con PowerPoint o Word | Pendiente: complemento hermano con el servidor como puente |
 
-## Hoja de ruta (ideas para versiones siguientes)
+## Hoja de ruta
 
-La pieza central es el servidor local (`server.mjs`). Hoy solo reenvía llamadas al modelo. Como todos los complementos hablan con él, puede crecer y convertirse en el punto de coordinación.
-
-1. **Complemento hermano para PowerPoint y Word.** Mismo servidor y misma key, con un manifiesto y herramientas propias (`crear_diapositiva`, `insertar_grafico`). El servidor guarda un "portapapeles de contexto": el panel de Excel publica una tabla o un resumen y el de PowerPoint lo usa. Office no deja que dos complementos se hablen directamente, así que el servidor hace de puente.
-2. **Puente con Claude (MCP).** Claude para Excel y Claude para PowerPoint son complementos cerrados de Anthropic, y este complemento no puede hablarles directamente. Lo viable es que el servidor exponga las herramientas del libro como servidor MCP, para que Claude Desktop o Claude Code lean y editen el Excel abierto a través de este complemento. Supuesto: no está verificado todavía.
-3. **Modo colaborativo.** Un backend opcional, autoalojado, con autenticación. Tendría endpoints de sesiones compartidas (`/api/salas`), una cola de tareas que un compañero puede tomar, comentarios sobre rangos e historial de cambios hechos por la IA. El servidor local pasaría a ser un cliente de ese backend.
-4. **Servidor MCP opcional.** Exponer estas mismas herramientas por MCP para usarlas desde Claude Desktop u otros clientes. No mejora lo que el modelo entiende del libro, porque las herramientas son las mismas.
-5. **Otros pendientes.** Streaming de respuestas, registro de consumo de tokens por libro, plantillas de prompts financieros (flujo de caja, conciliación, variaciones) y modo "solo lectura".
+1. **Complemento hermano para PowerPoint y Word.** Mismo servidor y misma key. El servidor hace de puente entre complementos, porque Office no deja que se hablen directamente.
+2. **Puente MCP.** El servidor expondría las herramientas del libro para que Claude Desktop u otros clientes trabajen sobre el Excel abierto.
+3. **Modo colaborativo.** Un backend opcional y autoalojado con sesiones compartidas, cola de tareas e historial de cambios hechos por la IA.
+4. **Más skills con receta**: flujo de caja mensual, conciliación y presupuesto vs. real.
 
 ## Estructura
 
 ```
-manifest.xml        Manifiesto del complemento (panel + funciones, runtime compartido)
-server.mjs          Servidor HTTPS local: archivos del panel + proxy /api/chat
-src/agent.js        Herramientas sobre el libro y bucle del agente
-src/functions.js    =GLM.PREGUNTAR / CLASIFICAR / EXTRAER
-src/taskpane.*      Interfaz del chat
-skills/             Skills (SKILL.md) que el modelo carga bajo demanda
-tests/test.mjs      Pruebas (node --test)
+manifest.xml           Manifiesto del complemento (panel + funciones, runtime compartido)
+server.mjs             Servidor HTTPS local: archivos del panel, proxy con streaming, skills y memoria
+src/agent.js           Protocolo de operación, herramientas, bucle del agente y recuperación
+src/taskpane.*         Interfaz del chat en vivo
+src/functions.js       =GLM.PREGUNTAR / CLASIFICAR / EXTRAER
+skills/                Skills (SKILL.md) con receta paso a paso
+docs/arquitectura.md   Análisis integral y diseño
+tests/                 Pruebas (node --test), Excel simulado y prueba del panel en navegador
+Abrir-Asistente-GLM.cmd  Arranca el servidor y abre Excel con el complemento
 ```
 
 Licencia MIT.
