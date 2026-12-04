@@ -1,7 +1,8 @@
 // Prueba completa del panel en un navegador real (Chromium con Playwright), sin Excel y sin gastar API:
 //  - un proveedor simulado responde por streaming siguiendo la receta de la skill inmobiliaria,
 //  - Office.js y Excel se simulan con tests/excel-falso.js,
-//  - se recorre: pedido completo, Deshacer, pregunta con opciones, confirmación rechazada y Detener.
+//  - se recorre: pedido completo, Deshacer, pregunta con opciones, confirmación rechazada, Detener
+//    y el panel de agentes (revisor → backlog → ejecutor → verificador independiente).
 // Uso: node tests/e2e-panel.mjs [carpeta-de-capturas]   (requiere el paquete playwright)
 import http from "node:http";
 import fs from "node:fs";
@@ -45,9 +46,30 @@ const GUIONES = {
     { razon: "Rechazado.", texto: "Entendido: no borré nada.", tools: [] },
   ],
   lento: [{ razon: "Pienso despacio. ".repeat(60), texto: "No debería llegar aquí.", tools: [], lento: true }],
+  // Panel de agentes: cada rol tiene su propio contexto (se reconoce por el prompt de sistema).
+  revisor: [
+    { razon: "D32 está en REVISAR: leo su causa.", texto: "Confirmo la causa del control en REVISAR.", tools: [tc("leer_rango", { hoja: "Modelo", rango: "B6:D8" })] },
+    { razon: "Registro los hallazgos con evidencia.", texto: "Dejo los hallazgos en el backlog.", tools: [tc("backlog_agregar", { items: [
+      { tipo: "Corregir", categoria: "Integridad", hallazgo: "El control «Calibración» (Modelo!D32) está en REVISAR: el ajuste D8 = 8.5 es menor que el precio D6 = 10.", accion: "Subir el ajuste D8 a 10.5.", ubicacion: "Modelo!D8, D32", severidad: "Alta", impacto: 3, esfuerzo: 1, criterio: "D8 ≥ D6 y D32 = OK" },
+      { tipo: "Mejorar", categoria: "Supuestos", hallazgo: "El factor 0.85 de D8 está escrito dentro de la fórmula (=D6*0.85).", accion: "Llevar el factor a una celda de supuestos.", ubicacion: "Modelo!D8", severidad: "Media", impacto: 2, esfuerzo: 1, criterio: "D8 no tiene números fijos" },
+      { tipo: "Rescatar", categoria: "Integridad", hallazgo: "Bloque de controles OK/REVISAR con bandera global.", ubicacion: "Modelo!D30:D32" },
+    ] })] },
+    { razon: "Listo.", texto: "**Controles:** 1 en OK y D32 en REVISAR (causa: D8 < D6).\n- **C-01** (P9): subir el ajuste D8; deja todos los controles en OK.\n- Rescatar: el bloque de controles.", tools: [] },
+  ],
+  ejecutor: [
+    { razon: "Leo D8 y lo cambio.", texto: "Subo el ajuste del mes 1.", tools: [tc("escribir_rango", { hoja: "Modelo", rango: "D8", valores: [[10.5]], sobrescribir: true })] },
+    { razon: "Informo.", texto: "- Modelo!D8: 8.5 → 10.5\n- D32 debería quedar en OK.", tools: [] },
+  ],
+  verificador: [
+    { razon: "Compruebo el criterio leyendo el libro.", texto: "", tools: [tc("leer_rango", { hoja: "Modelo", rango: "D6:D8" })] },
+    { razon: "Cumple.", texto: "", tools: [tc("veredicto", { cumple: true, evidencia: "D8 = 10.5 ≥ D6 = 10, por lo que D32 = OK" })] },
+  ],
 };
 
 function elegirGuion(mensajes) {
+  const sistema = String(mensajes[0]?.content || "");
+  const rol = /# Rol: REVISOR/.test(sistema) ? "revisor" : /# Rol: EJECUTOR/.test(sistema) ? "ejecutor" : /# Rol: VERIFICADOR/.test(sistema) ? "verificador" : null;
+  if (rol) return GUIONES[rol][mensajes.filter((m) => m.role === "assistant").length] || { razon: "", texto: "(fin del guion)", tools: [] };
   let iUser = -1;
   mensajes.forEach((m, i) => { if (m.role === "user") iUser = i; });
   const pedido = String(mensajes[iUser]?.content || "").toLowerCase();
@@ -193,6 +215,60 @@ async function main() {
     afirmar(await pagina.isVisible("#enviar") && await pagina.isHidden("#detener"), "el panel vuelve a quedar listo");
     afirmar(await pagina.isVisible(".msg.aviso >> text=Continuar"), "ofrece Continuar");
     await pagina.screenshot({ path: path.join(CAPTURAS, "6-detenido.png") });
+
+    console.log("6) Panel de agentes: revisar el modelo → backlog → implementar con verificación");
+    await pagina.evaluate(() => {
+      const x = window.__excel, ws = x.ctx.workbook.worksheets;
+      ws.add("Modelo");
+      const h = ws.getItem("Modelo");
+      h.getRange("B5:D8").formulas = [["1. Supuestos", "", ""], ["Precio", "", 10], ["Crecimiento", "", 0.05], ["Ajuste mes 1", "", "=D6*0.85"]];
+      h.getRange("B30:D32").formulas = [["Resultado global", "", '=IF(COUNTIF(D31:D32,"OK")=ROWS(D31:D32),"OK","REVISAR")'], ["Balance cuadra", "", '=IF(ABS(D6)<0.01,"OK","REVISAR")'], ["Calibración", "", '=IF($D$8>=$D$6,"OK","REVISAR")']];
+      const hoja = x.libro.hojas.find((y) => y.nombre === "Modelo");
+      Object.assign(hoja.calc, { D8: 8.5, D30: "REVISAR", D31: "OK", D32: "REVISAR" });
+    });
+    await pagina.click("#nuevo");
+    await pagina.click("#verBacklog");
+    await pagina.waitForSelector(".bl-vacio");
+    afirmar(/Todavía no hay backlog/.test(await pagina.textContent("#blLista")), "sin backlog: la vista explica qué hace «Revisar modelo»");
+    const antes = pedidos.length;
+    await pagina.click("#blRevisar");
+    await pagina.waitForSelector(".turno:last-child .pie", { timeout: 30000 });
+    await pagina.waitForSelector(".bl-item");
+    const rev = pedidos.slice(antes);
+    afirmar(rev.length === 3 && rev.every((b) => /# Rol: REVISOR/.test(b.messages[0].content)), "el revisor trabaja en su propio contexto (3 pasos)");
+    afirmar(/SEÑALES AUTOMÁTICAS[\s\S]*D32/.test(rev[0].messages[1].content), "recibe el diagnóstico automático ya hecho (D32 en REVISAR)");
+    afirmar(!rev[0].tools.some((t) => t.function.name === "escribir_rango"), "el revisor no tiene herramientas de escritura");
+    const ids = await pagina.$$eval(".bl-item .bl-id", (n) => n.map((x) => x.textContent));
+    afirmar(ids.join(",") === "C-01,M-01,R-01", "la vista Backlog muestra C-01, M-01 y R-01");
+    afirmar(await pagina.evaluate(() => document.querySelector(".bl-item input[type=checkbox]").checked), "C-01 queda preseleccionado");
+    afirmar(await pagina.evaluate(() => document.querySelectorAll(".bl-item input[type=checkbox]").length) === 2, "Rescatar no se puede marcar para implementar");
+    afirmar(/Implementar \(1\)/.test(await pagina.textContent("#blImplementar")), "el botón dice Implementar (1)");
+    afirmar((await pagina.textContent("#insignia")) === "2", "la insignia cuenta 2 ítems abiertos");
+    afirmar(await pagina.evaluate(() => window.__excel.celda("Backlog", "J2")) === '=IF(AND(ISNUMBER(H2),ISNUMBER(I2)),H2*(4-I2),"")', "la hoja «Backlog» calcula la prioridad");
+    await pagina.screenshot({ path: path.join(CAPTURAS, "7-backlog.png") });
+
+    const antes2 = pedidos.length;
+    await pagina.click("#blImplementar");
+    await pagina.waitForSelector(".tarjeta >> text=Aplicar todo este ítem");
+    await pagina.screenshot({ path: path.join(CAPTURAS, "8-confirmar-item.png") });
+    await pagina.click(".tarjeta >> text=Aplicar todo este ítem");
+    await pagina.waitForSelector(".item-res.ok", { timeout: 30000 });
+    await pagina.waitForSelector(".turno:last-child > .msg.bot");
+    afirmar(await pagina.evaluate(() => window.__excel.celda("Modelo", "D8")) === 10.5, "el ejecutor cambió Modelo!D8");
+    const imp = pedidos.slice(antes2);
+    const ver = imp.filter((b) => /# Rol: VERIFICADOR/.test(b.messages[0].content));
+    afirmar(ver.length === 2 && ver[0].messages.length === 2 && /INFORME DEL EJECUTOR/.test(ver[0].messages[1].content), "el verificador arranca con contexto limpio: ítem + informe");
+    afirmar(ver[0].tools.some((t) => t.function.name === "veredicto") && !ver[0].tools.some((t) => t.function.name === "escribir_rango"), "el verificador solo lee y emite veredicto");
+    const estado = await pagina.evaluate(() => String(window.__excel.celda("Backlog", "L2")).replace(/^'/, ""));
+    afirmar(estado === "Hecho", "C-01 quedó Hecho en la hoja «Backlog»");
+    afirmar(/Verificado: D8 = 10.5/.test(await pagina.evaluate(() => String(window.__excel.celda("Backlog", "M2")))), "con la evidencia del verificador");
+    afirmar((await pagina.textContent("#insignia")) === "1", "la insignia baja a 1");
+    await pagina.screenshot({ path: path.join(CAPTURAS, "9-implementado.png") });
+
+    await pagina.fill("#entrada", "implementa C-01");
+    await pagina.press("#entrada", "Enter");
+    await pagina.waitForSelector(".msg.aviso >> text=C-01 ya está Hecho");
+    afirmar(true, "pedir por chat un ítem ya hecho avisa sin llamar al modelo");
     afirmar(erroresConsola.length === 0, "sin errores de JavaScript en la página" + (erroresConsola.length ? ": " + erroresConsola.join(" | ") : ""));
     console.log("\nCapturas en " + CAPTURAS);
   } finally {

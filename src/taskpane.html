@@ -13,7 +13,10 @@
       <strong>Asistente GLM</strong>
       <span id="estado" class="estado">conectando…</span>
     </div>
-    <button type="button" id="nuevo" class="sec chico" title="Empezar una conversación nueva">Nueva</button>
+    <div class="acciones-cab">
+      <button type="button" id="verBacklog" class="sec chico" title="Ver el backlog del modelo (hoja «Backlog»)">Backlog <span id="insignia" class="insignia" hidden></span></button>
+      <button type="button" id="nuevo" class="sec chico" title="Empezar una conversación nueva">Nueva</button>
+    </div>
   </header>
 
   <section id="plan" class="plan" hidden>
@@ -21,6 +24,22 @@
       <summary>Plan <span id="planAvance" class="muted"></span></summary>
       <ol id="planLista"></ol>
     </details>
+  </section>
+
+  <section id="backlog" class="backlog" hidden>
+    <div class="bl-barra">
+      <strong>Backlog</strong>
+      <span id="blResumen" class="muted bl-resumen"></span>
+      <span class="espacio"></span>
+      <button type="button" id="blRefrescar" class="sec chico" title="Volver a leer la hoja «Backlog»">↻</button>
+      <button type="button" id="blCerrar" class="sec chico" title="Ocultar">×</button>
+    </div>
+    <div id="blLista" class="bl-lista"></div>
+    <div class="bl-pie">
+      <button type="button" id="blRevisar" class="sec chico" title="El revisor lee el modelo (sin modificarlo) y agrega hallazgos con evidencia a la hoja «Backlog»">Revisar modelo</button>
+      <span class="espacio"></span>
+      <button type="button" id="blImplementar" class="chico" disabled title="Ejecutor + verificador independiente, un ítem a la vez">Implementar</button>
+    </div>
   </section>
 
   <main id="chat" aria-live="polite"></main>
@@ -32,7 +51,7 @@
       <div class="sugerencias">
         <button type="button" class="chip" data-texto="Hazme un modelo inmobiliario pequeño">Modelo inmobiliario pequeño</button>
         <button type="button" class="chip" data-texto="Explícame qué hay en este libro y cómo está armado">Explícame este libro</button>
-        <button type="button" class="chip" data-texto="Audita las fórmulas de este libro y dime qué problemas ves, sin modificar nada">Auditar fórmulas</button>
+        <button type="button" class="chip" data-texto="Revisa este modelo y arma el backlog">Revisar modelo y armar backlog</button>
         <button type="button" class="chip" data-texto="Crea un gráfico con los datos que tengo seleccionados">Gráfico de la selección</button>
       </div>
     </div>
@@ -64,6 +83,7 @@
     </div>
   </form>
 
+  <script src="analisis.js"></script>
   <script src="agent.js"></script>
   <script src="functions.js"></script>
   <script src="taskpane.js"></script>

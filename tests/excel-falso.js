@@ -43,6 +43,10 @@
     return partes.join('"');
   }
 
+  // Texto con prefijo ' (o escrito en una celda con formato Texto «@»): se guarda con la marca y se lee sin ella.
+  function mostrar(v) { return typeof v === "string" && v.charAt(0) === "'" ? v.slice(1) : v; }
+  function analisis() { return root.GLMAnalisis || (typeof require === "function" ? require("../src/analisis.js") : null); }
+
   function valorDe(contenido) {
     if (typeof contenido !== "string" || contenido.charAt(0) !== "=") return contenido === undefined ? "" : contenido;
     if (/#REF!/.test(contenido)) return "#REF!";
@@ -56,7 +60,8 @@
     var libro = { hojas: [], activa: null, seleccion: null, nombres: [], tablas: [], escrituras: [], codigo: [] };
 
     function Hoja(nombre) {
-      this.nombre = nombre; this.celdas = {}; this.formatos = {}; this.graficos = []; this.visibility = "Visible";
+      this.nombre = nombre; this.celdas = {}; this.formatos = {}; this.graficos = []; this.visibility = "Visible"; this.congelado = null;
+      this.calc = {}; // resultados fijados para fórmulas del contenido inicial: { f: "=…", v: "REVISAR" }
     }
     Hoja.prototype.usado = function () {
       var c0 = Infinity, r0 = Infinity, c1 = 0, r1 = 0, hay = false;
@@ -83,7 +88,14 @@
         if (m.length !== filas || !Array.isArray(m[0]) || m.some(function (f) { return f.length !== cols; })) {
           throw errorExcel("InvalidArgument", "El tamaño de la matriz no coincide con el rango " + direccion(c0, r0, c1, r1) + " (" + filas + "x" + cols + ")");
         }
-        m.forEach(function (f, i) { f.forEach(function (v, j) { destino[clave(i, j)] = v; }); });
+        m.forEach(function (f, i) {
+          f.forEach(function (v, j) {
+            var k = clave(i, j);
+            if (destino === h.celdas && typeof v === "string" && h.formatos[k] === "@" && v.charAt(0) !== "'") v = "'" + v;
+            if (destino === h.celdas) delete h.calc[k];
+            destino[k] = v;
+          });
+        });
         if (registrar) libro.escrituras.push({ hoja: h.nombre, dir: direccion(c0, r0, c1, r1), valores: m });
       }
       var fuente = {}, relleno = {};
@@ -92,11 +104,17 @@
         address: (/[^A-Za-z0-9_]/.test(h.nombre) ? "'" + h.nombre + "'" : h.nombre) + "!" + direccion(c0, r0, c1, r1),
         worksheet: { name: h.nombre, load: function () { return this; } },
         load: function () { return r; },
-        get values() { return matriz(filas, cols, function (i, j) { return valorDe(h.celdas[clave(i, j)]); }); },
+        get values() {
+          return matriz(filas, cols, function (i, j) { var k = clave(i, j); return h.calc[k] !== undefined ? h.calc[k] : mostrar(valorDe(h.celdas[k])); });
+        },
         set values(m) { asignar(m, h.celdas, true); },
-        get formulas() { return matriz(filas, cols, function (i, j) { var v = h.celdas[clave(i, j)]; return v === undefined ? "" : v; }); },
+        get formulas() { return matriz(filas, cols, function (i, j) { var v = h.celdas[clave(i, j)]; return v === undefined ? "" : mostrar(v); }); },
         set formulas(m) { asignar(m, h.celdas, true); },
-        get text() { return matriz(filas, cols, function (i, j) { return String(valorDe(h.celdas[clave(i, j)])); }); },
+        get formulasR1C1() {
+          var AN = analisis();
+          return matriz(filas, cols, function (i, j) { var v = h.celdas[clave(i, j)]; v = v === undefined ? "" : mostrar(v); return AN ? AN.formulaAR1C1(v, r0 + i, c0 + j) : v; });
+        },
+        get text() { return matriz(filas, cols, function (i, j) { return String(mostrar(valorDe(h.celdas[clave(i, j)]))); }); },
         get numberFormat() { return matriz(filas, cols, function (i, j) { return h.formatos[clave(i, j)] || "General"; }); },
         set numberFormat(m) { asignar(m, h.formatos, false); },
         format: {
@@ -120,6 +138,7 @@
           Object.keys(copia).forEach(function (k) {
             var x = copia[k];
             if (tipo === "Formats") { h.formatos[k] = x.f; return; }
+            delete h.calc[k];
             if (tipo === "Values") { h.celdas[k] = valorDe(x.v); return; }
             h.celdas[k] = trasladar(x.v, x.dc, x.dr);
             if (tipo !== "Formulas") h.formatos[k] = x.f;
@@ -155,7 +174,18 @@
           });
           return dirs.length ? { isNullObject: false, address: dirs.join(","), load: function () { return this; } } : { isNullObject: true, load: function () { return this; } };
         },
-        freezePanes: { freezeAt: function () {}, freezeRows: function () {}, freezeColumns: function () {}, unfreeze: function () {} },
+        freezePanes: {
+          freezeAt: function (dir) { var p = parsear(String(dir.address || dir)); h.congelado = { filas: p.r1, cols: p.c1 }; },
+          freezeRows: function (n) { h.congelado = { filas: n == null ? 1 : n, cols: 0 }; },
+          freezeColumns: function (n) { h.congelado = { filas: 0, cols: n == null ? 1 : n }; },
+          unfreeze: function () { h.congelado = null; },
+          getLocationOrNullObject: function () {
+            var c = h.congelado;
+            if (!c || (!c.filas && !c.cols)) return { isNullObject: true, load: function () { return this; } };
+            var dir = c.filas && c.cols ? "A1:" + numACol(c.cols) + c.filas : c.filas ? "1:" + c.filas : "A:" + numACol(c.cols);
+            return { isNullObject: false, address: h.nombre + "!" + dir, load: function () { return this; } };
+          },
+        },
         tables: {
           get items() { return libro.tablas.filter(function (t) { return t.hoja === h; }).map(function (t) { return { name: t.nombre }; }); },
           load: function () { return this; },
@@ -197,7 +227,14 @@
           var s = libro.seleccion || { h: libro.activa, dir: "A1" };
           return rangoDir(s.h, s.dir);
         },
-        names: { get items() { return libro.nombres.slice(); }, load: function () { return this; }, add: function (n, ref) { libro.nombres.push({ name: n, formula: "=" + String(ref.address || ref).replace(/^=/, "") }); } },
+        names: {
+          get items() { return libro.nombres.map(function (x) { return { name: x.name, formula: x.formula, type: x.type || "Range", value: x.value }; }); },
+          load: function () { return this; },
+          add: function (n, ref) { libro.nombres.push({ name: n, formula: "=" + String(ref.address || ref).replace(/^=/, ""), type: "Range" }); },
+          getItem: function (n) {
+            return { delete: function () { libro.nombres = libro.nombres.filter(function (x) { return x.name !== n; }); } };
+          },
+        },
         tables: {
           getItem: function (n) {
             var t = libro.tablas.filter(function (x) { return x.nombre === n; })[0];
@@ -216,11 +253,15 @@
     var hojasIniciales = inicial.hojas || { Hoja1: {} };
     Object.keys(hojasIniciales).forEach(function (n) {
       var h = agregarHoja(n);
-      Object.keys(hojasIniciales[n]).forEach(function (k) { h.celdas[k] = hojasIniciales[n][k]; });
+      Object.keys(hojasIniciales[n]).forEach(function (k) {
+        var v = hojasIniciales[n][k];
+        if (v && typeof v === "object" && "f" in v) { h.celdas[k] = v.f; h.calc[k] = v.v; } else h.celdas[k] = v;
+      });
     });
     libro.activa = libro.hojas[0];
     (inicial.tablas || []).forEach(function (t) { libro.tablas.push({ nombre: t.nombre, hoja: buscarHoja(t.hoja), dir: t.dir, enc: true }); });
     (inicial.nombres || []).forEach(function (x) { libro.nombres.push(x); });
+    Object.keys(inicial.congelado || {}).forEach(function (n) { var h = buscarHoja(n); if (h) h.congelado = inicial.congelado[n]; });
     if (inicial.seleccion) libro.seleccion = { h: buscarHoja(inicial.seleccion.hoja), dir: inicial.seleccion.dir };
 
     var Excel = {
@@ -233,6 +274,7 @@
       celda: function (hoja, k) { var h = buscarHoja(hoja); return h ? h.celdas[k] : undefined; },
       formato: function (hoja, k) { var h = buscarHoja(hoja); return h ? h.formatos[k] : undefined; },
       hojas: function () { return libro.hojas.map(function (h) { return h.nombre; }); },
+      congelado: function (hoja) { var h = buscarHoja(hoja); return h ? h.congelado : undefined; },
     };
   }
 

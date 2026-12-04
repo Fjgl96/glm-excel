@@ -696,4 +696,5 @@ test("receta de tres estados: bloques válidos y se ejecuta completa sin errores
   ]);
   assert.equal(x.celda("3E", "G32"), "=G55");
   assert.equal(x.celda("3E", "G39"), "=F39+G29+G52");
+  assert.deepEqual(x.congelado("3E"), { filas: 0, cols: 1 }); // solo la columna de etiquetas
 });

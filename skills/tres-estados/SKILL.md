@@ -103,7 +103,7 @@ nf("B13", 1, 1, "#,##0"); nf("B14:B15", 2, 1, "0.0%"); nf("B16", 1, 1, "0");
 nf("B19:G29", 11, 6, "#,##0;(#,##0);-"); nf("B32:G41", 10, 6, "#,##0;(#,##0);-"); nf("C44:G55", 12, 5, "#,##0;(#,##0);-");
 ["A29:G29", "A36:G36", "A40:G40", "A49:G49", "A55:G55"].forEach((d) => { s.getRange(d).format.font.bold = true; });
 s.getRange("A41:G41").format.font.color = "#107C41";
-s.freezePanes.freezeAt("A1:A18");
+s.freezePanes.freezeColumns(1); // solo la columna de etiquetas (cada estado repite su fila de años)
 s.getRange("A:G").format.autofitColumns();
 s.activate();
 await context.sync();

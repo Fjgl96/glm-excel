@@ -1,4 +1,4 @@
-# Asistente GLM para Excel (v0.4)
+# Asistente GLM para Excel (v0.5)
 
 Complemento de Excel open source al estilo de Claude para Excel, con tu propia API key. Funciona con GLM (Z.ai) o con cualquier proveedor compatible con OpenAI: OpenRouter, DeepSeek, Ollama local y otros.
 
@@ -9,7 +9,11 @@ El asistente trabaja **por partes y en vivo**:
 3. Revisa el resultado.
 4. Sigue con el siguiente paso.
 
-Ves todo mientras ocurre, puedes detenerlo en cualquier momento y deshacer lo que hizo. El análisis completo del diseño está en [docs/arquitectura.md](docs/arquitectura.md).
+Ves todo mientras ocurre, puedes detenerlo en cualquier momento y deshacer lo que hizo.
+
+Desde la v0.5 también **revisa modelos grandes con el estándar de un revisor senior**: deja un backlog en la hoja «Backlog» (Corregir, Mejorar y Rescatar), cada ítem con la celda que lo prueba, la acción y un criterio de aceptación. Después lo ejecuta ítem por ítem con un panel de agentes, donde un verificador independiente comprueba cada uno leyendo celdas.
+
+El análisis completo del diseño está en [docs/arquitectura.md](docs/arquitectura.md).
 
 ## Qué trae
 
@@ -32,26 +36,44 @@ Ves todo mientras ocurre, puedes detenerlo en cualquier momento y deshacer lo qu
   - Nunca.
 - Al pie de cada pedido ves los pasos, el tiempo y los tokens de entrada y salida.
 
+**Revisión de modelos y backlog (panel de agentes)**
+
+- Pide «Revisa este modelo y arma el backlog», o pulsa **Backlog → Revisar modelo**.
+  - El código analiza el libro antes de que el modelo lea nada: secciones, ejes de tiempo, controles en REVISAR con la celda que los causa, tablas con valores fijos, totales anuales con rangos escritos a mano, números fijos dentro de fórmulas, nombres rotos y paneles inmovilizados de más.
+  - Un **revisor** de solo lectura confirma esas pistas, lee los supuestos y escribe el backlog en la hoja «Backlog»: ID, tipo, categoría, hallazgo con Hoja!Celda, acción, severidad, impacto, esfuerzo, prioridad, criterio de aceptación, estado y evidencia.
+- Marca ítems en la vista Backlog y pulsa **Implementar**, o escribe «implementa C-01 y C-02».
+  - Un **ejecutor** hace el cambio mínimo de un ítem a la vez.
+  - Un **verificador** con contexto limpio lee las celdas del criterio y da su veredicto. Si falta algo, el ejecutor reintenta una vez.
+  - El ítem queda **Hecho** con la evidencia, o en **Revisar** con lo que falta. Cada ítem tiene su propio Deshacer.
+- La cabecera muestra una insignia con los ítems abiertos. La hoja «Backlog» se puede editar a mano y el agente la lee en cada pedido.
+
 **Herramientas sobre el libro**
 
 - **Lectura**:
   - `resumen_libro`: mapa del libro que se envía automáticamente al empezar.
   - `leer_rango`: valores, fórmulas y formatos.
   - `leer_csv`, `leer_tabla`, `buscar` y `seleccion_actual`.
+- **Análisis de modelos grandes** (calculado por código, sin gastar tokens):
+  - `mapa_hoja`: secciones, ejes de tiempo, bloques de supuestos y controles.
+  - `patrones_formulas`: agrupa las fórmulas de cada fila y marca lo que rompe el patrón.
+  - `diagnostico_libro`: señales con la celda exacta.
+- **Backlog**: `backlog_leer`, `backlog_agregar` y `backlog_actualizar`.
 - **Escritura**:
   - `escribir_rango`: crea la hoja si no existe, no sobrescribe sin permiso y devuelve los errores de Excel que aparecieron.
   - `copiar_rango`: extiende fórmulas.
   - `crear_hoja`, `dar_formato` y `crear_tabla`.
 - `ejecutar_officejs` para todo lo demás: gráficos, tablas dinámicas, validación, formato condicional y formato en lote.
 
-**Skills con receta exacta** (carpeta `skills/`). El modelo ve solo el catálogo y carga la skill que necesita. Las incluidas traen el mapa de celdas, las fórmulas y el orden de pasos, así el modelo no tiene que diseñar el modelo financiero desde cero:
+**Skills con receta exacta** (carpeta `skills/`). El modelo ve solo el catálogo y carga la skill que necesita. Las de construcción traen el mapa de celdas, las fórmulas y el orden de pasos, así el modelo no tiene que diseñar el modelo financiero desde cero. Las de revisión fijan el estándar del backlog:
 
 | Skill | Qué construye |
 |---|---|
 | `proyecto-inmobiliario` | Supuestos, flujo trimestral, VAN, TIR, margen y exposición de caja |
 | `modelo-dcf` | Valoración por FCFF, valor terminal y tabla de sensibilidad WACC vs g |
 | `tres-estados` | Resultados, balance y flujo de efectivo a 5 años que cuadran |
-| `auditoria-libro` | Revisión sin modificar: errores, números fijos en fórmulas e inconsistencias |
+| `revision-modelo` | Revisión sin modificar: backlog accionable con evidencia, acción y criterio de aceptación |
+| `implementar-backlog` | Cómo implementar un ítem y comprobarlo, con recetas para los arreglos frecuentes |
+| `estandares-modelado` | Estándares de estructura, escenarios, fórmulas copiables, controles, formato y gobierno del modelo |
 
 **Más funciones**
 
@@ -86,7 +108,7 @@ Si prefieres hacerlo a mano: `npm start` en una terminal y `npm run sideload` en
 git pull
 ```
 
-Después cierra la ventana negra «Asistente GLM» y vuelve a abrir el acceso directo. Los cambios del panel se cargan solos al reabrirlo; los del servidor necesitan este reinicio.
+Los cambios del panel se cargan al cerrar y volver a abrir el panel. Si cambió `server.mjs`, cierra también la ventana negra «Asistente GLM» y vuelve a abrir el acceso directo.
 
 ## Solución de problemas
 
@@ -99,11 +121,13 @@ Después cierra la ventana negra «Asistente GLM» y vuelve a abrir el acceso di
 | «Pausé aquí…» con botón Continuar | El modelo intentó hacer demasiado de una vez varias veces. Pulsa Continuar o divide el pedido. |
 | Muy lento | Usa la velocidad «Rápido» y mira en la ventana del servidor cuánto tarda cada llamada y cuántos tokens usa. |
 | El complemento no aparece en Excel | Ábrelo con el acceso directo: el sideload carga el complemento solo en el libro que abre. |
+| Un ítem del backlog quedó en «Revisar» | Mira la columna Evidencia: dice qué falta según el verificador. Corrige a mano o vuelve a implementarlo. |
+| Un ítem de sensibilidad no pasa a «Hecho» | Las tablas de datos no se pueden crear desde un complemento. Selecciona la grilla que dejó el agente y usa Datos > Análisis de hipótesis > Tabla de datos. |
 
 ## Pruebas
 
 ```bash
-npm test         # 43 pruebas: servidor, agente, herramientas y las tres recetas completas
+npm test         # 61 pruebas: servidor, agente, recetas, análisis de modelos, backlog y panel de agentes
 npm run e2e      # el panel real en Chromium con un proveedor y un Excel simulados (requiere playwright)
 ```
 
@@ -135,7 +159,9 @@ Las recetas de las skills también se recalcularon en una hoja de cálculo real 
 | Comodín `execute_office_js` con aprobación de lo riesgoso | Hecho (`ejecutar_officejs`) |
 | Plan de pasos visible | Hecho (`plan_pasos`) |
 | Preguntas con opciones | Hecho (`preguntar_usuario`) |
-| Skills con carga progresiva | Hecho (4, con receta exacta) |
+| Skills con carga progresiva | Hecho (6: 3 de construcción con receta exacta y 3 de revisión) |
+| Revisión de modelos con backlog verificable | Hecho (hoja «Backlog» con evidencia y criterio de aceptación) |
+| Subagentes con contexto propio | Hecho (revisor, ejecutor y verificador independiente) |
 | Detener, Deshacer y Continuar | Hecho |
 | Memoria de preferencias entre sesiones | Hecho (`guardar_preferencia`) |
 | Compresión de contexto en conversaciones largas | Hecho (recorte de resultados y razonamientos antiguos) |
@@ -150,13 +176,15 @@ Las recetas de las skills también se recalcularon en una hoja de cálculo real 
 2. **Puente MCP.** El servidor expondría las herramientas del libro para que Claude Desktop u otros clientes trabajen sobre el Excel abierto.
 3. **Modo colaborativo.** Un backend opcional y autoalojado con sesiones compartidas, cola de tareas e historial de cambios hechos por la IA.
 4. **Más skills con receta**: flujo de caja mensual, conciliación y presupuesto vs. real.
+5. **Backlog en paralelo**: implementar a la vez los ítems que no tocan las mismas celdas, y registrar cada ítem Hecho en una hoja «Cambios».
 
 ## Estructura
 
 ```
 manifest.xml           Manifiesto del complemento (panel + funciones, runtime compartido)
 server.mjs             Servidor HTTPS local: archivos del panel, proxy con streaming, skills y memoria
-src/agent.js           Protocolo de operación, herramientas, bucle del agente y recuperación
+src/agent.js           Protocolo de operación, herramientas, bucle del agente, roles y orquestador
+src/analisis.js        Mapa de hojas, patrones de fórmulas, diagnóstico y backlog (sin modelo)
 src/taskpane.*         Interfaz del chat en vivo
 src/functions.js       =GLM.PREGUNTAR / CLASIFICAR / EXTRAER
 skills/                Skills (SKILL.md) con receta paso a paso

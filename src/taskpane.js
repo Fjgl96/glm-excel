@@ -17,6 +17,9 @@
   var notaParaModelo = "";        // aviso que viaja con el siguiente mensaje (p. ej. tras Deshacer)
   var pendientes = [];            // tarjetas que esperan respuesta; se cierran al Detener
   var pegadoAbajo = true;         // el chat sigue el final salvo que el usuario suba a leer
+  var backlog = { existe: false, items: [] }; // copia de la hoja «Backlog» para la vista
+  var seleccion = {};             // IDs marcados para implementar
+  var textosSkills = null;        // skills de los roles del panel de agentes (se cargan al usarlas)
 
   // ---------- Preferencias del panel (solo en este equipo) ----------
   var CLAVE_PREFS = "asistente-glm-preferencias";
@@ -138,7 +141,16 @@
     escribir_rango: "Escribiendo en", copiar_rango: "Copiando", crear_hoja: "Creando la hoja", dar_formato: "Dando formato a",
     crear_tabla: "Creando una tabla en", ejecutar_officejs: "Ejecutando código", plan_pasos: "Actualizando el plan",
     preguntar_usuario: "Preguntándote", leer_skill: "Cargando la skill", guardar_preferencia: "Guardando tu preferencia",
+    diagnostico_libro: "Diagnosticando el libro", mapa_hoja: "Mapeando la hoja", patrones_formulas: "Analizando las fórmulas de",
+    backlog_leer: "Leyendo el backlog", backlog_agregar: "Agregando al backlog", backlog_actualizar: "Actualizando el backlog",
+    veredicto: "Emitiendo el veredicto",
   };
+  var NOMBRES_SENAL = {
+    errores_excel: "con errores de Excel", control_revisar: "controles en REVISAR", nombre_roto: "nombres rotos",
+    tabla_valores_fijos: "tablas de valores fijos", constante_entre_formulas: "valores entre fórmulas", rompe_patron: "fórmulas fuera de patrón",
+    rangos_fijos: "rangos fijos por periodo", numero_fijo: "números fijos en fórmulas", paneles_inmovilizados: "paneles inmovilizados de más",
+  };
+  function cumple(a) { return a && (a.cumple === true || /^(true|s[ií]|yes)$/i.test(String(a.cumple))); }
   var PREPARANDO = {
     escribir_rango: "la escritura", copiar_rango: "la copia", ejecutar_officejs: "el código", plan_pasos: "el plan",
     dar_formato: "el formato", preguntar_usuario: "una pregunta", crear_tabla: "la tabla", leer_rango: "la lectura",
@@ -155,6 +167,10 @@
       case "leer_skill": return "Cargando la skill «" + (a.nombre || "") + "»";
       case "buscar": return "Buscando «" + (a.texto || "") + "»" + (a.hoja ? " en " + a.hoja : "");
       case "guardar_preferencia": return "Guardando tu preferencia: " + recortar(a.texto, 80);
+      case "mapa_hoja": return "Mapeando la hoja «" + (a.hoja || "") + "»";
+      case "diagnostico_libro": return "Diagnosticando " + (a.hoja ? "la hoja «" + a.hoja + "»" : "el libro");
+      case "backlog_agregar": { var n = Array.isArray(a.items) ? a.items.length : 0; return "Agregando " + n + " ítem" + (n === 1 ? "" : "s") + " al backlog"; }
+      case "backlog_actualizar": return "Marcando " + (a.id || "") + " como " + (a.estado || "");
       case "escribir_rango": {
         var filas = Array.isArray(a.valores) ? a.valores.length : 0;
         return "Escribiendo en " + donde(a.hoja, a.rango) + (filas ? " (" + filas + " fila" + (filas === 1 ? "" : "s") + ")" : "") + (a.sobrescribir ? " · sobrescribe" : "");
@@ -190,6 +206,20 @@
       case "ejecutar_officejs": return "Código ejecutado: " + (a.descripcion || "Office.js");
       case "leer_skill": return "Skill «" + (a.nombre || "") + "» cargada";
       case "guardar_preferencia": return "Preferencia guardada: " + recortar(a.texto, 80);
+      case "diagnostico_libro": {
+        var c = r.conteo || {}, total = 0, partes = [];
+        Object.keys(c).forEach(function (k) { total += c[k]; partes.push(c[k] + " " + (NOMBRES_SENAL[k] || k)); });
+        return "Diagnóstico: " + (total ? total + " señal" + (total === 1 ? "" : "es") + " (" + partes.join(" · ") + ")" : "sin señales automáticas");
+      }
+      case "mapa_hoja": {
+        var eje = (r.ejes_tiempo || [])[0];
+        return "Hoja «" + (a.hoja || "") + "» mapeada: " + (r.secciones || []).length + " secciones" + (eje ? " · periodos " + eje.columnas + " (" + eje.n + ")" : "") + (r.filas ? " · " + r.filas + " filas" : "");
+      }
+      case "patrones_formulas": return "Fórmulas de " + donde(a.hoja, r.rango || a.rango) + ": " + (r.filas || []).length + " filas" + (r.filas_con_alertas ? ", " + r.filas_con_alertas + " con alertas" : "");
+      case "backlog_leer": return r.existe ? "Backlog leído: " + (r.total || 0) + " ítems" : "Todavía no hay backlog";
+      case "backlog_agregar": return "Backlog: + " + (r.agregados || []).join(", ");
+      case "backlog_actualizar": return (r.id || a.id) + " → " + (r.estado || a.estado);
+      case "veredicto": return cumple(a) ? "Veredicto: cumple el criterio" : "Veredicto: no cumple" + (a.faltante ? " · falta: " + recortar(a.faltante, 140) : "");
       default: return describir(nombre, a);
     }
   }
@@ -392,7 +422,7 @@
     return "";
   }
 
-  function tarjetaConfirmar(vista, nombre, args) {
+  function tarjetaConfirmar(vista, nombre, args, lote) {
     return new Promise(function (resolve) {
       var t = agregar(el("div", "tarjeta"), padreTarjeta(vista));
       t.appendChild(el("strong", null, "¿Aplico este cambio?"));
@@ -413,6 +443,7 @@
       }
       reg.cerrar = function () { fin(false); };
       acc.appendChild(boton("Aplicar", "", function () { fin(true); }));
+      if (lote) acc.appendChild(boton(lote.textoTodo || "Aplicar todos", "sec", function () { lote.aprobarTodo = true; fin(true); }));
       acc.appendChild(boton("Rechazar", "sec", function () { fin(false); }));
       t.appendChild(acc);
       pendientes.push(reg);
@@ -482,7 +513,7 @@
     return "";
   }
 
-  function mostrarError(vista, e) {
+  function mostrarError(vista, e, reintentar) {
     var msg = String((e && e.message) || e);
     var t = mensaje("error", "", vista.cont);
     t.appendChild(el("strong", null, "No pude terminar. "));
@@ -491,7 +522,7 @@
     if (ayuda) t.appendChild(el("div", "motivo", ayuda));
     var acc = el("div", "acciones");
     acc.style.marginTop = "6px";
-    var b = boton("Reintentar", "chico", function () { b.disabled = true; enviar("Continúa donde te quedaste."); });
+    var b = boton("Reintentar", "chico", function () { b.disabled = true; if (reintentar) reintentar(); else enviar("Continúa donde te quedaste."); });
     acc.appendChild(b);
     t.appendChild(acc);
   }
@@ -505,6 +536,11 @@
     $("detener").hidden = !ocupado;
     $("nuevo").disabled = ocupado;
     Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (b) { b.disabled = ocupado; });
+    var marcados = idsSeleccionados().length;
+    $("blImplementar").disabled = ocupado || !marcados;
+    $("blImplementar").textContent = marcados ? "Implementar (" + marcados + ")" : "Implementar";
+    $("blRevisar").disabled = ocupado;
+    $("blRefrescar").disabled = ocupado;
   }
 
   function pedirDeshacer() {
@@ -542,7 +578,10 @@
   }
 
   // ---------- Enviar un pedido ----------
-  function ganchos(vista) {
+  // 'lote' agrupa las confirmaciones: «Aplicar todos» aprueba el resto del pedido (o del ítem).
+  function ganchos(vista, lote) {
+    lote = lote || vista;
+    if (!lote.textoTodo) lote.textoTodo = "Aplicar todos en este pedido";
     return {
       alInicioPaso: function () { nuevoPaso(vista); },
       alEvento: function (e) {
@@ -557,14 +596,17 @@
       alPlan: mostrarPlan,
       alPaso: function (nombre, args) { if (vista.paso) herrEjecutando(vista.paso, nombre, args); },
       alResultado: function (nombre, args, res) { if (vista.paso) herrResultado(vista.paso, nombre, args, res); },
-      confirmar: function (nombre, args) { return tarjetaConfirmar(vista, nombre, args); },
+      confirmar: function (nombre, args) {
+        if (lote.aprobarTodo) return Promise.resolve(true);
+        return tarjetaConfirmar(vista, nombre, args, lote);
+      },
       preguntar: function (args) { return tarjetaPregunta(vista, args); },
     };
   }
 
   async function armarMensaje(texto, vista) {
     var partes = [];
-    var primero = !historial.some(function (m) { return m.role === "user" && !m._interno; });
+    var primero = !historial.some(function (m) { return m.role === "user" && !m._interno && !m._panel; });
     if (primero) {
       // Primer mensaje: el mapa del libro para que el modelo se oriente sin gastar pasos.
       var l = nuevaLinea(vista.cont, "Mapeando el libro");
@@ -584,6 +626,36 @@
     return partes.join("\n\n");
   }
 
+  // Corre un pedido: estado ocupado, Detener, errores y limpieza comunes a todos los flujos.
+  // op: { alAbortar(vista), reintentar() }
+  async function correr(textoMostrado, trabajo, op) {
+    op = op || {};
+    quitarBienvenida();
+    pegadoAbajo = true;
+    mensaje("usuario", textoMostrado);
+    ocupado = true;
+    controlador = new AbortController();
+    actualizarBotones();
+    var vista = { cont: agregar(el("div", "turno")), paso: null, ultimoTexto: "" };
+    var t0 = Date.now();
+    try {
+      await recursosListos;
+      await trabajo(vista, t0);
+    } catch (e) {
+      cerrarPaso(vista);
+      A.repararHistorial(historial);
+      if (e && e.name === "AbortError") { if (op.alAbortar) op.alAbortar(vista); else ofrecerContinuar(vista, "Detenido. Lo que ya hice queda en el libro (puedes usar Deshacer)."); }
+      else mostrarError(vista, e, op.reintentar);
+    } finally {
+      cerrarPendientes();
+      ocupado = false;
+      controlador = null;
+      actualizarBotones();
+      refrescarBacklog();
+      try { $("entrada").focus(); } catch (e) { /* sin foco */ }
+    }
+  }
+
   async function enviar(textoDado) {
     var desdeCaja = textoDado == null;
     var texto = String(desdeCaja ? $("entrada").value : textoDado).trim();
@@ -595,16 +667,11 @@
       return;
     }
     if (desdeCaja) { $("entrada").value = ""; ajustarAltura(); }
-    quitarBienvenida();
-    pegadoAbajo = true;
-    mensaje("usuario", texto);
-    ocupado = true;
-    controlador = new AbortController();
-    actualizarBotones();
-    var vista = { cont: agregar(el("div", "turno")), paso: null, ultimoTexto: "" };
-    var t0 = Date.now();
-    try {
-      await recursosListos;
+    // Panel de agentes: «implementa C-01 y C-03» y «revisa este modelo» van a sus roles.
+    var ids = A.AN ? A.AN.idsPedidos(texto) : null;
+    if (ids) return implementar(ids, texto);
+    if (A.AN && A.AN.pideRevision(texto)) return revisar(texto);
+    return correr(texto, async function (vista, t0) {
       agregarAlHistorial(await armarMensaje(texto, vista));
       if (controlador.signal.aborted) throw errorAbortado();
       ejecutor.nuevoTurno();
@@ -617,18 +684,234 @@
       if (r.texto && r.texto !== vista.ultimoTexto) mensaje("bot", "", vista.cont).innerHTML = A.markdownAHtml(r.texto);
       pie(vista, r.uso, t0);
       if (r.limite) ofrecerContinuar(vista, "Me detuve en un punto seguro.");
-    } catch (e) {
-      cerrarPaso(vista);
-      A.repararHistorial(historial);
-      if (e && e.name === "AbortError") ofrecerContinuar(vista, "Detenido. Lo que ya hice queda en el libro (puedes usar Deshacer).");
-      else mostrarError(vista, e);
-    } finally {
-      cerrarPendientes();
-      ocupado = false;
-      controlador = null;
-      actualizarBotones();
-      try { $("entrada").focus(); } catch (e) { /* sin foco */ }
+    });
+  }
+
+  // ---------- Panel de agentes ----------
+  async function contextoRoles() {
+    if (!textosSkills || !Object.keys(textosSkills).length) {
+      textosSkills = {};
+      await Promise.all(["revision-modelo", "implementar-backlog", "estandares-modelado"].map(function (n) {
+        return fetch("/api/skills/" + n, { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; })
+          .then(function (t) { if (t) textosSkills[n] = t; }).catch(function () { /* sin la skill: el rol trae sus reglas */ });
+      }));
     }
+    return { textosSkills: textosSkills, skills: skills, memoria: memoria };
+  }
+  function opcionesRol(extra) {
+    var o = { velocidad: $("velocidad").value, confirmacion: $("confirmacion").value, signal: controlador.signal };
+    Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; });
+    return o;
+  }
+  // Agrega al chat principal lo que hizo un rol, para que las preguntas siguientes tengan contexto.
+  function registrarEnChat(pedido, respuesta) {
+    var ult = historial[historial.length - 1];
+    if (ult && ult.role === "user") ult.content = String(ult.content || "") + "\n\n" + pedido;
+    else historial.push({ role: "user", _panel: true, content: pedido });
+    historial.push({ role: "assistant", _panel: true, content: respuesta || "(sin texto)" });
+  }
+
+  // Revisión: rol revisor con contexto propio; deja el backlog en la hoja «Backlog».
+  function revisar(texto) {
+    var foco = texto && !/^revis(a|ar)\s+(este|el)\s+modelo(\s+y\s+arma(r)?\s+(el\s+)?backlog)?\.?$/i.test(texto.trim()) ? texto : "";
+    return correr(texto || "Revisar el modelo y armar el backlog", async function (vista, t0) {
+      var ctx = await contextoRoles();
+      ejecutor.nuevoTurno();
+      var h = ganchos(vista);
+      h.alContexto = function (nombre, res) { lineaContexto(vista, nombre, res); };
+      var r = await A.revisarModelo(ejecutor, opcionesRol({ contexto: ctx, foco: foco }), h);
+      cerrarPaso(vista);
+      if (r.texto && r.texto !== vista.ultimoTexto) mensaje("bot", "", vista.cont).innerHTML = A.markdownAHtml(r.texto);
+      pie(vista, r.uso, t0);
+      registrarEnChat("(Revisé el modelo con el panel de agentes" + (foco ? ": " + foco : "") + ". El backlog está en la hoja «Backlog».)", r.texto);
+      if (r.limite) mensaje("aviso", "La revisión llegó a su límite de pasos. Pulsa «Revisar modelo» otra vez: leerá el backlog y seguirá con lo que falte.", vista.cont);
+      await refrescarBacklog();
+      preseleccionar();
+      mostrarBacklog(true);
+    }, {
+      alAbortar: function (v) { mensaje("aviso", "Revisión detenida. Los ítems que ya agregó quedan en la hoja «Backlog».", v.cont); },
+      reintentar: function () { revisar(texto); },
+    });
+  }
+
+  function lineaContexto(vista, nombre, res) {
+    vista.lineasCtx = vista.lineasCtx || {};
+    if (res == null) { vista.lineasCtx[nombre] = nuevaLinea(vista.cont, describir(nombre, {})); return; }
+    var l = vista.lineasCtx[nombre];
+    if (!l) return;
+    if (res.error) marcarLinea(l, "error", describir(nombre, {}), res.error);
+    else marcarLinea(l, "ok", describirHecho(nombre, {}, res));
+  }
+
+  // Implementación: por cada ítem, ejecutor → verificador independiente (→ un reintento) → estado.
+  function implementar(ids, texto) {
+    return correr(texto || "Implementar " + ids.join(", "), async function (vista, t0) {
+      await refrescarBacklog();
+      var porId = {}, lista = [], avisos = [];
+      backlog.items.forEach(function (it) { porId[it.id] = it; });
+      ids.forEach(function (id) {
+        var it = porId[id];
+        if (!it) avisos.push(id + " no está en el backlog");
+        else if (it.tipo === "Rescatar") avisos.push(id + " es un patrón a mantener: no se implementa");
+        else if (it.estado === "Hecho") avisos.push(id + " ya está Hecho");
+        else if (it.estado === "Descartado") avisos.push(id + " está Descartado");
+        else lista.push(it);
+      });
+      if (avisos.length) mensaje("aviso", avisos.join(" · "), vista.cont);
+      if (!lista.length) return;
+      var ctx = await contextoRoles();
+      var total = { llamadas: 0, entrada: 0, salida: 0, reales: false }, resultados = [], cortado = null;
+      for (var k = 0; k < lista.length && !cortado; k++) {
+        var it = lista[k];
+        ejecutor.nuevoTurno(); // un ítem = un pedido para Deshacer
+        var run = cajaItem(vista, it, k, lista.length);
+        try {
+          var r = await A.implementarItem(it, ejecutor, opcionesRol({ contexto: ctx }), {
+            etapa: function (nombre, intento) { return ganchos(nuevaEtapa(run, nombre, intento), run); },
+            alEstado: function (estado) { run.estado.textContent = estado; run.estado.className = "etq " + claseEstado(estado); refrescarBacklog(); },
+          });
+          sumarUso(total, r.uso);
+          resultados.push(r);
+          resultadoItem(run, r);
+          delete seleccion[it.id];
+        } catch (e) {
+          if (run.vista) cerrarPaso(run.vista);
+          sumarUso(total, e && e.uso);
+          cortado = e;
+          if (e && e.name === "AbortError") agregar(el("div", "item-res mal", "■ " + it.id + " detenido: vuelve a Pendiente. Si quedaron cambios a medias, usa Deshacer."), run.caja);
+          else {
+            var resto = lista.slice(k).map(function (x) { return x.id; });
+            mostrarError({ cont: run.caja }, e, function () { implementar(resto); });
+          }
+        }
+      }
+      if (lista.length > 1) pie(vista, total, t0);
+      if (resultados.length) {
+        var lineas = resultados.map(function (r) {
+          var v = r.veredicto || {};
+          return r.estado === "Hecho" ? "- ✓ **" + r.id + "** Hecho (verificado)" : "- ✗ **" + r.id + "** queda en Revisar" + (v.faltante ? ": falta " + recortar(v.faltante, 160) : "");
+        });
+        var resumen = "**Panel de agentes**\n" + lineas.join("\n") + "\n\nDeshacer revierte el último ítem (" + resultados[resultados.length - 1].id + "). El detalle y la evidencia están en la hoja «Backlog».";
+        mensaje("bot", "", vista.cont).innerHTML = A.markdownAHtml(resumen);
+        notaParaModelo = "NOTA: con el panel de agentes se implementaron: " + resultados.map(function (r) { return r.id + " → " + r.estado; }).join(", ") +
+          ". El detalle está en la hoja «Backlog» (usa backlog_leer si lo necesitas) y el libro cambió: vuelve a leer antes de suponer.";
+      }
+    });
+  }
+
+  function sumarUso(t, u) {
+    if (!u) return;
+    t.llamadas += u.llamadas || 0; t.entrada += u.entrada || 0; t.salida += u.salida || 0;
+    if (u.reales) t.reales = true;
+  }
+  function cajaItem(vista, it, k, n) {
+    var caja = agregar(el("div", "item-run"), vista.cont);
+    var cab = el("div", "item-cab");
+    if (n > 1) cab.appendChild(el("span", "etq", (k + 1) + "/" + n));
+    cab.appendChild(el("span", "bl-id", it.id));
+    cab.appendChild(el("span", "bl-txt", it.hallazgo || it.accion || ""));
+    var est = el("span", "etq " + claseEstado(it.estado), it.estado || "Pendiente");
+    cab.appendChild(est);
+    caja.appendChild(cab);
+    return { caja: caja, estado: est, vista: null, t0: Date.now(), textoTodo: "Aplicar todo este ítem" };
+  }
+  function nuevaEtapa(run, nombre, intento) {
+    if (run.vista) cerrarPaso(run.vista);
+    var et = agregar(el("div", "etapa"), run.caja);
+    et.appendChild(el("div", "etapa-tit", (nombre === "ejecutor" ? "Ejecutor" : "Verificador independiente") + (intento ? " · reintento con lo que faltó" : "")));
+    run.vista = { cont: et, paso: null, ultimoTexto: "" };
+    return run.vista;
+  }
+  function resultadoItem(run, r) {
+    if (run.vista) cerrarPaso(run.vista);
+    var v = r.veredicto || {}, ok = r.estado === "Hecho";
+    var txt = ok ? "✓ " + r.id + " Hecho · " + recortar(v.evidencia || "verificado", 240)
+      : "✗ " + r.id + " queda en Revisar · " + (v.faltante ? "falta: " + recortar(v.faltante, 240) : "el verificador no emitió veredicto");
+    agregar(el("div", "item-res " + (ok ? "ok" : "mal"), txt), run.caja);
+    pie({ cont: run.caja }, r.uso, run.t0);
+  }
+
+  // ---------- Vista Backlog ----------
+  function abierto(it) { return it.tipo !== "Rescatar" && (!it.estado || it.estado === "Pendiente" || it.estado === "Revisar" || it.estado === "En curso"); }
+  function claseEstado(e) { return "e-" + String(e || "pendiente").toLowerCase().replace(/\s+/g, "-"); }
+  var refrescando = null;
+  function refrescarBacklog() {
+    if (refrescando) return refrescando;
+    refrescando = (async function () {
+      try { backlog = await A.leerBacklogLibro(window.Excel); }
+      catch (e) { backlog = { existe: false, items: [] }; }
+      var vigentes = {};
+      backlog.items.forEach(function (it) { if (abierto(it)) vigentes[it.id] = true; });
+      Object.keys(seleccion).forEach(function (id) { if (!vigentes[id]) delete seleccion[id]; });
+      pintarBacklog();
+    })();
+    return refrescando.then(function () { refrescando = null; }, function () { refrescando = null; });
+  }
+  function resumenCorto() {
+    var c = {};
+    backlog.items.forEach(function (it) { var e = it.estado || "Pendiente"; c[e] = (c[e] || 0) + 1; });
+    return backlog.items.length + " ítems · " + Object.keys(c).map(function (e) { return c[e] + " " + e.toLowerCase(); }).join(" · ");
+  }
+  function pintarBacklog() {
+    var abiertos = backlog.items.filter(abierto).length;
+    $("insignia").textContent = String(abiertos);
+    $("insignia").hidden = !abiertos;
+    $("blResumen").textContent = backlog.items.length ? resumenCorto() : "";
+    var lista = $("blLista");
+    lista.innerHTML = "";
+    if (!backlog.items.length) {
+      lista.appendChild(el("div", "bl-vacio", backlog.existe ? "La hoja «Backlog» todavía no tiene ítems." :
+        "Todavía no hay backlog. «Revisar modelo» lee el libro sin modificarlo y deja los hallazgos, con evidencia, en una hoja «Backlog»."));
+    }
+    var grupos = ["Corregir", "Mejorar", "Rescatar"];
+    backlog.items.forEach(function (it) { if (grupos.indexOf(it.tipo) < 0) grupos.push(it.tipo || "Otros"); });
+    grupos.forEach(function (tipo) {
+      var del = backlog.items.filter(function (it) { return (it.tipo || "Otros") === tipo; });
+      if (!del.length) return;
+      lista.appendChild(el("div", "bl-grupo", tipo + " (" + del.length + ")"));
+      del.forEach(function (it) { lista.appendChild(filaItem(it)); });
+    });
+    actualizarBotones();
+  }
+  function filaItem(it) {
+    var d = el("details", "bl-item");
+    var s = el("summary");
+    if (abierto(it)) {
+      var cb = el("input");
+      cb.type = "checkbox";
+      cb.checked = !!seleccion[it.id];
+      cb.title = "Marcar para implementar";
+      cb.addEventListener("click", function (e) { e.stopPropagation(); });
+      cb.addEventListener("change", function () { if (cb.checked) seleccion[it.id] = true; else delete seleccion[it.id]; actualizarBotones(); });
+      s.appendChild(cb);
+    } else s.appendChild(el("span", "bl-sin-check"));
+    s.appendChild(el("span", "bl-id", it.id));
+    s.appendChild(el("span", "bl-txt", it.hallazgo || ""));
+    if (it.severidad && it.tipo !== "Rescatar") s.appendChild(el("span", "etq " + String(it.severidad).toLowerCase(), it.severidad));
+    if (it.prioridad !== "" && it.prioridad != null && it.tipo !== "Rescatar") s.appendChild(el("span", "etq", "P" + it.prioridad));
+    s.appendChild(el("span", "etq " + claseEstado(it.estado), it.estado || "Pendiente"));
+    d.appendChild(s);
+    var dl = el("dl", "bl-det");
+    [["Acción", it.accion], ["Ubicación", it.ubicacion], ["Criterio", it.criterio], ["Evidencia", it.evidencia], ["Categoría", it.categoria]].forEach(function (p) {
+      if (p[1] == null || String(p[1]).trim() === "") return;
+      dl.appendChild(el("dt", null, p[0]));
+      dl.appendChild(el("dd", null, String(p[1])));
+    });
+    d.appendChild(dl);
+    return d;
+  }
+  // Tras una revisión, quedan marcados los 3 Corregir de mayor prioridad.
+  function preseleccionar() {
+    if (Object.keys(seleccion).length) return;
+    backlog.items.filter(function (it) { return abierto(it) && it.tipo === "Corregir"; }).slice(0, 3).forEach(function (it) { seleccion[it.id] = true; });
+    pintarBacklog();
+  }
+  function mostrarBacklog(ver) {
+    $("backlog").hidden = !ver;
+    if (ver) refrescarBacklog();
+  }
+  function idsSeleccionados() {
+    return backlog.items.filter(function (it) { return seleccion[it.id]; }).map(function (it) { return it.id; });
   }
 
   // ---------- Inicio ----------
@@ -646,6 +929,11 @@
     $("detener").addEventListener("click", detener);
     $("deshacer").addEventListener("click", pedirDeshacer);
     $("nuevo").addEventListener("click", function () { if (!ocupado) nuevaConversacion(); });
+    $("verBacklog").addEventListener("click", function () { mostrarBacklog($("backlog").hidden); });
+    $("blCerrar").addEventListener("click", function () { mostrarBacklog(false); });
+    $("blRefrescar").addEventListener("click", function () { refrescarBacklog(); });
+    $("blRevisar").addEventListener("click", function () { if (!ocupado) revisar(""); });
+    $("blImplementar").addEventListener("click", function () { var ids = idsSeleccionados(); if (!ocupado && ids.length) implementar(ids); });
     $("chat").addEventListener("scroll", function () {
       var c = $("chat");
       pegadoAbajo = c.scrollHeight - c.scrollTop - c.clientHeight < 40;
@@ -653,6 +941,7 @@
     nuevaConversacion();
     recursosListos = cargarRecursos();
     verEstado();
+    refrescarBacklog();
   }
 
   if (window.Office && window.Office.onReady) window.Office.onReady(iniciar);
