@@ -20,6 +20,8 @@
   var backlog = { existe: false, items: [] }; // copia de la hoja «Backlog» para la vista
   var seleccion = {};             // IDs marcados para implementar
   var textosSkills = null;        // skills de los roles del panel de agentes (se cargan al usarlas)
+  var adjuntos = [];              // archivos y fotos que viajan con el próximo mensaje
+  var urlsMiniaturas = [];        // vistas previas de fotos (se liberan con «Nueva»)
 
   // ---------- Preferencias del panel (solo en este equipo) ----------
   var CLAVE_PREFS = "asistente-glm-preferencias";
@@ -65,8 +67,16 @@
     try {
       var r = await fetch("/api/config", { cache: "no-store" });
       var c = await r.json();
-      if (c.hasKey) ponerEstado(c.model + " · " + c.provider, "ok");
+      var py = c.python || {};
+      if (c.hasKey) ponerEstado(c.model + " · " + c.provider + (py.disponible === false ? " · sin Python" : ""), "ok");
       else ponerEstado("falta la API key en .env", "mal");
+      var tip = "Asistente GLM" + (c.version ? " v" + c.version : "") + " · modelo " + c.model + (c.vision ? " · fotos con " + c.vision : "") + "\n";
+      if (py.disponible) {
+        var libs = py.libs || {};
+        tip += "Python " + py.version + " · " + ["pandas", "openpyxl", "pdfplumber", "docx"].map(function (m) { return m + (libs[m] ? " ✓" : " ✗"); }).join(" · ");
+      } else if (py.detectando) { tip += "Buscando Python…"; temporizadorEstado = setTimeout(verEstado, 4000); }
+      else tip += py.ayuda || "Sin Python: no podré analizar archivos.";
+      $("estado").title = tip;
     } catch (e) {
       ponerEstado("servidor local apagado: ábrelo con el acceso directo", "mal");
       temporizadorEstado = setTimeout(verEstado, 8000);
@@ -92,6 +102,11 @@
       alGuardarMemoria: function (t) { memoria = t; historial[0].content = promptSistema(); },
     });
     notaParaModelo = "";
+    urlsMiniaturas = urlsMiniaturas.filter(function (u) {
+      var viva = adjuntos.some(function (a) { return a.miniatura === u; });
+      if (!viva) { try { URL.revokeObjectURL(u); } catch (e) { /* ya liberada */ } }
+      return viva;
+    });
     $("chat").innerHTML = "";
     $("plan").hidden = true;
     $("planLista").innerHTML = "";
@@ -102,7 +117,10 @@
   function mostrarBienvenida() {
     $("chat").appendChild($("tplBienvenida").content.cloneNode(true));
     Array.prototype.forEach.call($("chat").querySelectorAll(".chip"), function (b) {
-      b.addEventListener("click", function () { enviar(b.getAttribute("data-texto")); });
+      b.addEventListener("click", function () {
+        if (b.getAttribute("data-adjuntar")) $("archivo").click();
+        else enviar(b.getAttribute("data-texto"));
+      });
     });
   }
   function quitarBienvenida() { var b = $("chat").querySelector(".bienvenida"); if (b) b.remove(); }
@@ -144,6 +162,8 @@
     diagnostico_libro: "Diagnosticando el libro", mapa_hoja: "Mapeando la hoja", patrones_formulas: "Analizando las fórmulas de",
     backlog_leer: "Leyendo el backlog", backlog_agregar: "Agregando al backlog", backlog_actualizar: "Actualizando el backlog",
     veredicto: "Emitiendo el veredicto",
+    listar_archivos: "Revisando la carpeta de trabajo", ejecutar_python: "Ejecutando Python", importar_tabla: "Importando",
+    exportar_rango: "Exportando", ver_imagen: "Mirando la imagen",
   };
   var NOMBRES_SENAL = {
     errores_excel: "con errores de Excel", control_revisar: "controles en REVISAR", nombre_roto: "nombres rotos",
@@ -154,13 +174,19 @@
   var PREPARANDO = {
     escribir_rango: "la escritura", copiar_rango: "la copia", ejecutar_officejs: "el código", plan_pasos: "el plan",
     dar_formato: "el formato", preguntar_usuario: "una pregunta", crear_tabla: "la tabla", leer_rango: "la lectura",
+    ejecutar_python: "el código Python", importar_tabla: "la importación", exportar_rango: "la exportación", ver_imagen: "la lectura de la imagen",
   };
   function donde(hoja, rango) { return hoja && rango ? hoja + "!" + rango : (hoja || rango || ""); }
+  function nombreCorto(ruta) { return String(ruta || "").replace(/^(archivos|salidas)\//, ""); }
 
   function describir(nombre, a) {
     a = a || {};
     switch (nombre) {
       case "ejecutar_officejs": return "Ejecutando código: " + (a.descripcion || "Office.js");
+      case "ejecutar_python": return "Python: " + (a.descripcion || "analizando datos");
+      case "importar_tabla": return "Importando " + nombreCorto(a.archivo) + " → " + donde(a.hoja, a.celda || "A1") + (a.sobrescribir ? " · sobrescribe" : "");
+      case "exportar_rango": return "Exportando " + (donde(a.hoja, a.rango) || "el rango") + " a CSV para Python";
+      case "ver_imagen": return (a.salida === "tabla" ? "Extrayendo la tabla de " : "Mirando ") + (a.archivo ? nombreCorto(a.archivo) : (donde(a.hoja, a.rango) || "la imagen"));
       case "copiar_rango":
         return "Copiando " + donde(a.hoja_origen, a.origen) + " → " + donde(a.hoja_destino || a.hoja_origen, a.destino) +
           (a.tipo && a.tipo !== "todo" ? " (" + a.tipo + ")" : "");
@@ -185,6 +211,8 @@
   function describirCorto(nombre, a) {
     a = a || {};
     if (nombre === "ejecutar_officejs") return a.descripcion || "código Office.js";
+    if (nombre === "ejecutar_python") return "Python: " + (a.descripcion || "código");
+    if (nombre === "importar_tabla") return "importar " + nombreCorto(a.archivo) + " en " + donde(a.hoja, a.celda || "A1");
     if (nombre === "escribir_rango") return "escribir en " + donde(a.hoja, a.rango);
     if (nombre === "copiar_rango") return "copiar a " + donde(a.hoja_destino || a.hoja_origen, a.destino);
     return describir(nombre, a);
@@ -220,6 +248,13 @@
       case "backlog_agregar": return "Backlog: + " + (r.agregados || []).join(", ");
       case "backlog_actualizar": return (r.id || a.id) + " → " + (r.estado || a.estado);
       case "veredicto": return cumple(a) ? "Veredicto: cumple el criterio" : "Veredicto: no cumple" + (a.faltante ? " · falta: " + recortar(a.faltante, 140) : "");
+      case "listar_archivos": { var na = (r.archivos || []).length; return "Carpeta de trabajo: " + na + " archivo" + (na === 1 ? "" : "s"); }
+      case "ejecutar_python": return "Python: " + (a.descripcion || "listo") + (r.segundos != null ? " (" + segundos(r.segundos * 1000) + ")" : "");
+      case "importar_tabla":
+        return "Importado en " + (r.importado || donde(a.hoja, a.celda || "A1")) + (r.filas != null ? ": " + Number(r.filas).toLocaleString("es") + " filas × " + r.columnas + " col." : "") +
+          (r.hoja_creada ? " (hoja nueva)" : "") + (r.tabla ? " · tabla " + r.tabla : "");
+      case "exportar_rango": return "Exportado " + (r.desde || donde(a.hoja, a.rango)) + " → " + nombreCorto(r.archivo) + (r.filas != null ? " (" + r.filas + " filas)" : "");
+      case "ver_imagen": return "Imagen leída" + (r.modelo ? " con " + r.modelo : "") + (r.tabla ? " · tabla de " + r.tabla.filas + " filas → " + nombreCorto(r.tabla.archivo) : "");
       default: return describir(nombre, a);
     }
   }
@@ -385,20 +420,37 @@
     var error = res.error;
     if (!error && (nombre === "plan_pasos" || nombre === "preguntar_usuario")) { l.nodo.remove(); return; }
     if (error && /^El usuario rechazó/.test(error)) { marcarLinea(l, "error", "Rechazado: " + describirCorto(nombre, args)); return; }
-    if (error) { marcarLinea(l, "error", describir(nombre, args), error); return; }
+    if (error) {
+      marcarLinea(l, "error", describir(nombre, args), error);
+      if (nombre === "ejecutar_python") {
+        if (String(error).length > 300) desplegable(l, "ver error completo", error);
+        desplegable(l, "ver código", args && args.codigo);
+        desplegable(l, "ver salida", res.salida);
+      }
+      return;
+    }
     marcarLinea(l, "ok", describirHecho(nombre, args, res));
     if (res.errores_excel && res.errores_excel.length) {
       l.nodo.appendChild(el("div", "detalle alerta", "Excel muestra errores: " + res.errores_excel.slice(0, 4).join(" · ") + (res.errores_excel.length > 4 ? "…" : "")));
     }
-    if (nombre === "ejecutar_officejs" && args && args.codigo) {
-      var d = el("details");
-      d.appendChild(el("summary", null, "ver código"));
-      var pre = el("pre");
-      pre.textContent = String(args.codigo);
-      d.appendChild(pre);
-      l.nodo.appendChild(d);
+    if (res.nota) l.nodo.appendChild(el("div", "detalle", recortar(res.nota, 300)));
+    if (res.aviso) l.nodo.appendChild(el("div", "detalle alerta", recortar(res.aviso, 300)));
+    if ((nombre === "ejecutar_officejs" || nombre === "ejecutar_python") && args && args.codigo) desplegable(l, "ver código", args.codigo);
+    if (nombre === "ejecutar_python") {
+      desplegable(l, "ver salida", res.salida);
+      (res.tablas || []).forEach(function (t) { l.nodo.appendChild(el("div", "detalle", "Tabla lista: " + nombreCorto(t.archivo) + " (" + t.filas + " filas × " + t.columnas + " col.)")); });
     }
+    if (nombre === "ver_imagen") desplegable(l, "ver lo que leyó", res.respuesta);
     alFinal();
+  }
+  function desplegable(l, titulo, texto) {
+    if (texto == null || String(texto).trim() === "") return;
+    var d = el("details");
+    d.appendChild(el("summary", null, titulo));
+    var pre = el("pre");
+    pre.textContent = String(texto);
+    d.appendChild(pre);
+    l.nodo.appendChild(d);
   }
 
   // ---------- Tarjetas: confirmar y preguntar ----------
@@ -419,17 +471,22 @@
   function motivoRiesgo(nombre, args) {
     if (args && args.sobrescribir) return "Sobrescribe celdas que ya tienen contenido.";
     if (nombre === "ejecutar_officejs" && A.esRiesgosa(nombre, args)) return "El código modifica, inserta o borra contenido del libro.";
+    if (nombre === "ejecutar_python") {
+      return A.pythonRiesgoso && A.pythonRiesgoso(args && args.codigo)
+        ? "Este código usa el sistema, la red, módulos poco habituales o rutas fuera de la carpeta de trabajo. Revísalo antes de aplicarlo."
+        : "Corre Python en tu PC, dentro de la carpeta de trabajo.";
+    }
     return "";
   }
 
   function tarjetaConfirmar(vista, nombre, args, lote) {
     return new Promise(function (resolve) {
       var t = agregar(el("div", "tarjeta"), padreTarjeta(vista));
-      t.appendChild(el("strong", null, "¿Aplico este cambio?"));
+      t.appendChild(el("strong", null, nombre === "ejecutar_python" ? "¿Ejecuto este código Python?" : "¿Aplico este cambio?"));
       t.appendChild(el("div", null, describir(nombre, args)));
       var motivo = motivoRiesgo(nombre, args);
       if (motivo) t.appendChild(el("div", "motivo", motivo));
-      if (nombre === "ejecutar_officejs" && args.codigo) { var pre = el("pre"); pre.textContent = String(args.codigo); t.appendChild(pre); }
+      if ((nombre === "ejecutar_officejs" || nombre === "ejecutar_python") && args.codigo) { var pre = el("pre"); pre.textContent = String(args.codigo); t.appendChild(pre); }
       if (nombre === "escribir_rango" && Array.isArray(args.valores)) t.appendChild(tablaPrevia(args.valores));
       var acc = el("div", "acciones");
       var reg = { tipo: "confirmar" };
@@ -489,14 +546,114 @@
   }
 
   // ---------- Fin de un pedido ----------
-  function pie(vista, uso, t0) {
-    if (!uso) return;
-    var partes = [uso.llamadas + (uso.llamadas === 1 ? " paso" : " pasos"), segundos(Date.now() - t0)];
-    if (uso.entrada || uso.salida) {
-      var aprox = uso.reales ? "" : "≈";
-      partes.push("tokens: " + aprox + miles(uso.entrada) + " entrada · " + aprox + miles(uso.salida) + " salida");
+  // fb (opcional): { tipo, pedido, respuesta, item, herrs } para el 👍/👎 de esta respuesta.
+  function pie(vista, uso, t0, fb) {
+    var fila = el("div", "pie");
+    if (fb) fila.appendChild(controlesFeedback(vista, uso, t0, fb));
+    if (uso) {
+      var partes = [uso.llamadas + (uso.llamadas === 1 ? " paso" : " pasos"), segundos(Date.now() - t0)];
+      if (uso.entrada || uso.salida) {
+        var aprox = uso.reales ? "" : "≈";
+        partes.push("tokens: " + aprox + miles(uso.entrada) + " entrada · " + aprox + miles(uso.salida) + " salida");
+      }
+      fila.appendChild(el("span", "pie-txt", partes.join(" · ")));
     }
-    agregar(el("div", "pie", partes.join(" · ")), vista.cont);
+    if (fila.childNodes.length) agregar(fila, vista.cont);
+  }
+
+  // ---------- Feedback: 👍/👎 con comentario (queda en feedback.jsonl del servidor) ----------
+  function postJSON(ruta, cuerpo) {
+    return fetch(ruta, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) throw new Error(j.error || "El servidor respondió " + r.status);
+        return j;
+      });
+    });
+  }
+  function guardarComoPreferencia(texto) {
+    return postJSON("/api/memoria", { agregar: texto }).then(function (j) {
+      memoria = j.texto || memoria;
+      if (historial[0] && historial[0].role === "system") historial[0].content = promptSistema();
+    });
+  }
+  function controlesFeedback(vista, uso, t0, fb) {
+    var caja = el("span", "fb");
+    var id = "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    var seg = Math.round((Date.now() - t0) / 1000);
+    var tipo = fb.tipo || "chat";
+    function datos(valor, comentario) {
+      return {
+        id: id, valor: valor, comentario: comentario || "", tipo: tipo, item: fb.item || "",
+        pedido: recortar(fb.pedido, 2000), respuesta: recortar(fb.respuesta != null ? fb.respuesta : vista.ultimoTexto, 4000),
+        herramientas: (fb.herrs || []).slice(-80), velocidad: $("velocidad").value,
+        uso: uso ? { llamadas: uso.llamadas, entrada: uso.entrada, salida: uso.salida, segundos: seg } : null,
+      };
+    }
+    var up = boton("👍", "", function () { elegir(1); });
+    var down = boton("👎", "", function () { elegir(-1); });
+    up.title = "Me sirvió";
+    down.title = "No me sirvió: cuéntame qué corregir";
+    var nota = el("span", "fb-nota");
+    caja.appendChild(up); caja.appendChild(down); caja.appendChild(nota);
+    var abierta = null;
+    function marcar(v) { up.classList.toggle("elegido", v > 0); down.classList.toggle("elegido", v < 0); }
+    function elegir(v) {
+      marcar(v);
+      if (v > 0) {
+        if (abierta) { abierta.remove(); abierta = null; }
+        nota.textContent = "Gracias ";
+        postJSON("/api/feedback", datos(1)).catch(function () { nota.textContent = "No pude registrarlo "; });
+        var com = boton("comentar", "enlace", function () { com.remove(); abrirCaja(1); });
+        nota.appendChild(com);
+      } else abrirCaja(-1);
+    }
+    function abrirCaja(v) {
+      if (abierta) abierta.remove();
+      nota.textContent = "";
+      var c = el("div", "fb-caja");
+      c.appendChild(el("strong", null, v < 0 ? "¿Qué estuvo mal o qué esperabas?" : "¿Algo que quieras comentar?"));
+      var txt = el("textarea");
+      txt.rows = 2;
+      txt.placeholder = v < 0 ? "Ej.: el total no cuadra con el estado de cuenta; usa la columna Importe, no Saldo." : "Tu comentario";
+      c.appendChild(txt);
+      var lbl = el("label"), cb = el("input");
+      cb.type = "checkbox";
+      lbl.appendChild(cb);
+      lbl.appendChild(document.createTextNode("Guardar como preferencia para próximos pedidos"));
+      c.appendChild(lbl);
+      var acc = el("div", "acciones");
+      function mandar(corregir) {
+        var comentario = txt.value.trim();
+        Array.prototype.forEach.call(acc.querySelectorAll("button"), function (b) { b.disabled = true; });
+        var tareas = [postJSON("/api/feedback", datos(v, comentario))];
+        if (cb.checked && comentario) tareas.push(guardarComoPreferencia(comentario));
+        Promise.all(tareas).then(function () {
+          nota.textContent = (v < 0 ? "👎 registrado" : "Gracias") + (cb.checked && comentario ? " · guardado como preferencia" : "");
+        }, function (e) { nota.textContent = "No pude registrarlo: " + ((e && e.message) || e); });
+        c.remove(); abierta = null;
+        if (corregir) corregirTras(tipo, fb, comentario);
+      }
+      acc.appendChild(boton("Enviar", "chico", function () { mandar(false); }));
+      if (v < 0) {
+        var textoCorregir = tipo === "implementar" ? "Enviar y reabrir " + (fb.item || "el ítem") : tipo === "revision" ? "Enviar y revisar de nuevo" : "Enviar y corregir";
+        acc.appendChild(boton(textoCorregir, "sec chico", function () { mandar(true); }));
+      }
+      acc.appendChild(boton("Cancelar", "sec chico", function () { c.remove(); abierta = null; marcar(0); }));
+      c.appendChild(acc);
+      abierta = c;
+      var fila = caja.parentNode;
+      if (fila && fila.parentNode) fila.parentNode.insertBefore(c, fila.nextSibling);
+      alFinal();
+      try { txt.focus(); } catch (e) { /* sin foco */ }
+    }
+    return caja;
+  }
+  // «Enviar y corregir»: el comentario vuelve como pedido (chat), reabre el ítem (backlog) o guía una nueva revisión.
+  function corregirTras(tipo, fb, comentario) {
+    if (ocupado) { mensaje("sistema", "Anoté tu comentario. Cuando termine el pedido en curso, pídeme corregirlo."); return; }
+    if (tipo === "implementar" && fb.item) { reabrirItem(fb.item, comentario); return; }
+    if (tipo === "revision") { revisar("Revisa de nuevo el modelo. Mi comentario sobre la revisión anterior: " + (comentario || "no quedé conforme")); return; }
+    enviar("Sobre mi pedido «" + recortar(fb.pedido, 200) + "»: no quedé conforme" + (comentario ? ": " + comentario : "") + ". Corrígelo.");
   }
 
   function ofrecerContinuar(vista, texto) {
@@ -595,7 +752,11 @@
       alAviso: function (t) { agregar(el("div", "aviso-linea", t), vista.paso ? vista.paso.nodo : vista.cont); },
       alPlan: mostrarPlan,
       alPaso: function (nombre, args) { if (vista.paso) herrEjecutando(vista.paso, nombre, args); },
-      alResultado: function (nombre, args, res) { if (vista.paso) herrResultado(vista.paso, nombre, args, res); },
+      alResultado: function (nombre, args, res) {
+        lote.herrs = lote.herrs || [];
+        lote.herrs.push({ nombre: nombre, ok: !(res && res.error) });
+        if (vista.paso) herrResultado(vista.paso, nombre, args, res);
+      },
       confirmar: function (nombre, args) {
         if (lote.aprobarTodo) return Promise.resolve(true);
         return tarjetaConfirmar(vista, nombre, args, lote);
@@ -604,7 +765,7 @@
     };
   }
 
-  async function armarMensaje(texto, vista) {
+  async function armarMensaje(texto, vista, listos) {
     var partes = [];
     var primero = !historial.some(function (m) { return m.role === "user" && !m._interno && !m._panel; });
     if (primero) {
@@ -622,6 +783,10 @@
     try { partes.push("CONTEXTO ACTUAL: " + JSON.stringify(await A.contextoTurno(window.Excel))); }
     catch (e) { /* sin contexto de selección */ }
     if (notaParaModelo) { partes.push(notaParaModelo); notaParaModelo = ""; }
+    if (listos && listos.length) {
+      partes.push("ARCHIVOS ADJUNTOS (en la carpeta de trabajo; analízalos con ejecutar_python, llévalos al libro con importar_tabla y lee las fotos con ver_imagen):\n" +
+        JSON.stringify(listos.map(function (a) { return { archivo: a.ruta, tipo: a.tipo, kb: Math.max(1, Math.round((a.bytes || 0) / 1024)), vista: a.vista }; })));
+    }
     partes.push("PEDIDO DEL USUARIO:\n" + texto);
     return partes.join("\n\n");
   }
@@ -632,7 +797,8 @@
     op = op || {};
     quitarBienvenida();
     pegadoAbajo = true;
-    mensaje("usuario", textoMostrado);
+    var burbuja = mensaje("usuario", textoMostrado);
+    if (op.adjuntos && op.adjuntos.length) burbuja.appendChild(listaAdjuntos(op.adjuntos));
     ocupado = true;
     controlador = new AbortController();
     actualizarBotones();
@@ -659,20 +825,31 @@
   async function enviar(textoDado) {
     var desdeCaja = textoDado == null;
     var texto = String(desdeCaja ? $("entrada").value : textoDado).trim();
-    if (!texto) return;
+    var conAdjuntos = desdeCaja && adjuntos.length > 0;
+    if (!texto && !conAdjuntos) return;
     if (ocupado) {
-      // Si hay una pregunta abierta, lo que escribas en la caja la responde.
+      // Si hay una pregunta abierta, lo que escribas en la caja la responde (los adjuntos esperan al próximo pedido).
       var preg = pendientes.filter(function (x) { return x.tipo === "pregunta"; })[0];
-      if (preg && desdeCaja) { $("entrada").value = ""; ajustarAltura(); preg.responder(texto); }
+      if (preg && desdeCaja && texto) { $("entrada").value = ""; ajustarAltura(); preg.responder(texto); }
       return;
     }
     if (desdeCaja) { $("entrada").value = ""; ajustarAltura(); }
-    // Panel de agentes: «implementa C-01 y C-03» y «revisa este modelo» van a sus roles.
-    var ids = A.AN ? A.AN.idsPedidos(texto) : null;
-    if (ids) return implementar(ids, texto);
-    if (A.AN && A.AN.pideRevision(texto)) return revisar(texto);
+    var lista = [];
+    if (conAdjuntos) { lista = adjuntos; adjuntos = []; pintarAdjuntos(); }
+    if (!texto) texto = "Revisa lo que adjunté y dime qué encuentras.";
+    // Panel de agentes: «implementa C-01 y C-03» y «revisa este modelo» van a sus roles (sin adjuntos).
+    if (!lista.length) {
+      var ids = A.AN ? A.AN.idsPedidos(texto) : null;
+      if (ids) return implementar(ids, texto);
+      if (A.AN && A.AN.pideRevision(texto)) return revisar(texto);
+    }
     return correr(texto, async function (vista, t0) {
-      agregarAlHistorial(await armarMensaje(texto, vista));
+      var listos = await esperarAdjuntos(lista, vista);
+      if (lista.length && !listos.length) {
+        mensaje("error", "No pude adjuntar ningún archivo, así que no envié el pedido. Revisa que el servidor local esté abierto y vuelve a adjuntarlos.", vista.cont);
+        return;
+      }
+      agregarAlHistorial(await armarMensaje(texto, vista, listos));
       if (controlador.signal.aborted) throw errorAbortado();
       ejecutor.nuevoTurno();
       var r = await A.ejecutarAgente(historial, ejecutor, {
@@ -682,9 +859,9 @@
       }, ganchos(vista));
       cerrarPaso(vista);
       if (r.texto && r.texto !== vista.ultimoTexto) mensaje("bot", "", vista.cont).innerHTML = A.markdownAHtml(r.texto);
-      pie(vista, r.uso, t0);
+      pie(vista, r.uso, t0, { tipo: "chat", pedido: texto, respuesta: r.texto || vista.ultimoTexto, herrs: vista.herrs });
       if (r.limite) ofrecerContinuar(vista, "Me detuve en un punto seguro.");
-    });
+    }, { adjuntos: lista });
   }
 
   // ---------- Panel de agentes ----------
@@ -722,7 +899,7 @@
       var r = await A.revisarModelo(ejecutor, opcionesRol({ contexto: ctx, foco: foco }), h);
       cerrarPaso(vista);
       if (r.texto && r.texto !== vista.ultimoTexto) mensaje("bot", "", vista.cont).innerHTML = A.markdownAHtml(r.texto);
-      pie(vista, r.uso, t0);
+      pie(vista, r.uso, t0, { tipo: "revision", pedido: texto || "Revisar el modelo y armar el backlog", respuesta: r.texto || vista.ultimoTexto, herrs: vista.herrs });
       registrarEnChat("(Revisé el modelo con el panel de agentes" + (foco ? ": " + foco : "") + ". El backlog está en la hoja «Backlog».)", r.texto);
       if (r.limite) mensaje("aviso", "La revisión llegó a su límite de pasos. Pulsa «Revisar modelo» otra vez: leerá el backlog y seguirá con lo que falte.", vista.cont);
       await refrescarBacklog();
@@ -828,7 +1005,7 @@
     var txt = ok ? "✓ " + r.id + " Hecho · " + recortar(v.evidencia || "verificado", 240)
       : "✗ " + r.id + " queda en Revisar · " + (v.faltante ? "falta: " + recortar(v.faltante, 240) : "el verificador no emitió veredicto");
     agregar(el("div", "item-res " + (ok ? "ok" : "mal"), txt), run.caja);
-    pie({ cont: run.caja }, r.uso, run.t0);
+    pie({ cont: run.caja, ultimoTexto: txt }, r.uso, run.t0, { tipo: "implementar", item: r.id, pedido: "Implementar " + r.id, respuesta: txt, herrs: run.herrs });
   }
 
   // ---------- Vista Backlog ----------
@@ -898,7 +1075,52 @@
       dl.appendChild(el("dd", null, String(p[1])));
     });
     d.appendChild(dl);
+    if (it.tipo !== "Rescatar" && (it.estado === "Hecho" || it.estado === "Revisar")) d.appendChild(accionNoConforme(it));
     return d;
+  }
+  // El usuario no está conforme con un ítem Hecho o en Revisar: vuelve a Pendiente con su comentario en la evidencia.
+  function accionNoConforme(it) {
+    var acc = el("div", "bl-acciones");
+    var b = boton("↺ No conforme", "sec chico", function () {
+      b.remove();
+      var inp = el("input");
+      inp.type = "text";
+      inp.placeholder = "¿Qué falta o qué está mal?";
+      var ok = boton("Reabrir", "chico", async function () {
+        if (ocupado) { mensaje("sistema", "Espera a que termine el pedido en curso para reabrir " + it.id + "."); return; }
+        ok.disabled = true;
+        var c = inp.value.trim();
+        postJSON("/api/feedback", { valor: -1, comentario: c || "No conforme", tipo: "backlog", item: it.id, pedido: "Ítem " + it.id + ": " + recortar(it.hallazgo, 300), respuesta: recortar(it.evidencia, 1500) }).catch(function () { /* el reabrir sigue igual */ });
+        await reabrirItem(it.id, c);
+      });
+      inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); ok.click(); } });
+      acc.appendChild(inp);
+      acc.appendChild(ok);
+      acc.appendChild(boton("Cancelar", "sec chico", function () { pintarBacklog(); }));
+      try { inp.focus(); } catch (e) { /* sin foco */ }
+    });
+    b.title = "Vuelve el ítem a Pendiente con tu comentario para que el ejecutor lo corrija";
+    acc.appendChild(b);
+    return acc;
+  }
+  async function reabrirItem(id, comentario) {
+    if (ocupado || !ejecutor) return false;
+    quitarBienvenida();
+    await refrescarBacklog();
+    var it = backlog.items.filter(function (x) { return x.id === id; })[0];
+    if (!it) { mensaje("aviso", id + " ya no está en el backlog."); return false; }
+    var ev = "Usuario (" + new Date().toISOString().slice(0, 10) + "): " + (comentario || "no conforme con el resultado") + (it.evidencia ? " · Antes: " + recortar(it.evidencia, 700) : "");
+    ejecutor.nuevoTurno();   // Deshacer revierte también la reapertura
+    var r = await ejecutor("backlog_actualizar", { id: id, estado: "Pendiente", evidencia: ev });
+    if (r && r.error) { mensaje("aviso", "No pude reabrir " + id + ": " + r.error); return false; }
+    seleccion[id] = true;
+    await refrescarBacklog();
+    mostrarBacklog(true);
+    pegadoAbajo = true;
+    mensaje("sistema", "↺ " + id + " vuelve a Pendiente con tu comentario. Pulsa «Implementar» y el ejecutor lo atenderá primero.");
+    notaParaModelo = (notaParaModelo ? notaParaModelo + "\n" : "") + "NOTA: el usuario reabrió " + id + " en el backlog: " + (comentario || "no conforme") + ".";
+    actualizarBotones();
+    return true;
   }
   // Tras una revisión, quedan marcados los 3 Corregir de mayor prioridad.
   function preseleccionar() {
@@ -914,6 +1136,132 @@
     return backlog.items.filter(function (it) { return seleccion[it.id]; }).map(function (it) { return it.id; });
   }
 
+  // ---------- Adjuntos: archivos y fotos ----------
+  var MAX_LADO_IMAGEN = 2000, MAX_IMAGEN = 4 * 1048576, MAX_ARCHIVO = 25 * 1048576;
+  var EXT_ADMITIDAS = /\.(csv|tsv|txt|xlsx|xlsm|xls|json|pdf|docx|md|xml|png|jpe?g|webp|gif|bmp)$/i;
+  function esImagen(f) { return /^image\//.test(f.type || "") || /\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name || ""); }
+  function marcaHora() {
+    var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+  }
+  function aBase64(blob) {
+    return new Promise(function (ok, mal) {
+      var r = new FileReader();
+      r.onload = function () { var t = String(r.result || ""); ok(t.slice(t.indexOf(",") + 1)); };
+      r.onerror = function () { mal(r.error || new Error("No pude leer el archivo")); };
+      r.readAsDataURL(blob);
+    });
+  }
+  function cargarImagen(blob) {
+    return new Promise(function (ok, mal) {
+      var url = URL.createObjectURL(blob), img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); ok(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); mal(new Error("imagen no legible")); };
+      img.src = url;
+    });
+  }
+  function canvasABlob(c, tipo, calidad) { return new Promise(function (ok) { c.toBlob(function (b) { ok(b); }, tipo, calidad); }); }
+  // Fotos grandes se reducen a 2000 px por lado: alcanza para leer tablas y recibos y pesa mucho menos.
+  async function prepararImagen(f, nombre) {
+    var img;
+    try { img = await cargarImagen(f); } catch (e) { return { blob: f, nombre: nombre }; }   // formato que el panel no decodifica: va tal cual
+    var w = img.naturalWidth, h = img.naturalHeight, lado = Math.max(w, h);
+    if (lado <= MAX_LADO_IMAGEN && f.size <= MAX_IMAGEN) return { blob: f, nombre: nombre, ancho: w, alto: h };
+    var k = Math.min(1, MAX_LADO_IMAGEN / lado), c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    var g = c.getContext("2d");
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    var b = /png$/i.test(f.type || "") ? await canvasABlob(c, "image/png") : null;
+    if (!b || b.size > MAX_IMAGEN) { b = await canvasABlob(c, "image/jpeg", 0.88); nombre = nombre.replace(/\.[^.]+$/, "") + ".jpg"; }
+    if (!b) return { blob: f, nombre: nombre, ancho: w, alto: h };
+    return { blob: b, nombre: nombre, ancho: c.width, alto: c.height, reducida: true };
+  }
+  function resumenVista(j) {
+    var v = (j && j.vista) || {};
+    if (j.tipo === "imagen") return v.ancho ? v.ancho + "×" + v.alto : "foto";
+    if (j.tipo === "csv" && v.filas != null) return Number(v.filas).toLocaleString("es") + " filas × " + v.columnas + " col.";
+    if (j.tipo === "excel" && v.hojas) return v.hojas.length + (v.hojas.length === 1 ? " hoja" : " hojas");
+    if (j.tipo === "pdf" && v.paginas) return v.paginas + " pág.";
+    if (v.nota || v.error) return "sin vista previa";
+    return Math.max(1, Math.round((j.bytes || 0) / 1024)) + " KB";
+  }
+  function agregarAdjuntos(lista, origen) {
+    Array.prototype.forEach.call(lista || [], function (f) {
+      if (!f) return;
+      var nombre = f.name || "";
+      // Las capturas pegadas llegan como «image.png»: se nombran con fecha y hora.
+      if (esImagen(f) && (!nombre || /^image\.(png|jpe?g|gif|bmp|webp)$/i.test(nombre))) nombre = "captura-" + marcaHora() + (/jpe?g/i.test(f.type || "") ? ".jpg" : ".png");
+      if (!esImagen(f) && !EXT_ADMITIDAS.test(nombre)) { mensaje("sistema", "⚠ " + nombre + ": tipo no admitido. Adjunta Excel, CSV, PDF, Word, texto, JSON o imágenes."); return; }
+      if (!esImagen(f) && f.size > MAX_ARCHIVO) { mensaje("sistema", "⚠ " + nombre + " pesa más de 25 MB."); return; }
+      var a = { nombre: nombre, imagen: esImagen(f), estado: "subiendo", origen: origen || "" };
+      adjuntos.push(a);
+      a.promesa = subirAdjunto(a, f);
+    });
+    pintarAdjuntos();
+  }
+  async function subirAdjunto(a, f) {
+    try {
+      var prep = a.imagen ? await prepararImagen(f, a.nombre) : { blob: f, nombre: a.nombre };
+      if (prep.blob.size > MAX_ARCHIVO) throw new Error("pesa más de 25 MB");
+      a.nombre = prep.nombre;
+      if (a.imagen) { a.miniatura = URL.createObjectURL(prep.blob); urlsMiniaturas.push(a.miniatura); }
+      var cuerpo = { nombre: prep.nombre, datos: await aBase64(prep.blob) };
+      if (prep.ancho) { cuerpo.ancho = prep.ancho; cuerpo.alto = prep.alto; }
+      var j = await postJSON("/api/archivos", cuerpo);
+      a.estado = "listo"; a.ruta = j.archivo; a.tipo = j.tipo; a.bytes = j.bytes; a.vista = j.vista || {};
+      a.info = resumenVista(j) + (prep.reducida ? " · reducida" : "");
+    } catch (e) {
+      a.estado = "error";
+      a.error = String((e && e.message) || e);
+      if (/Failed to fetch|NetworkError|Load failed/i.test(a.error)) a.error = "servidor local apagado";
+    }
+    pintarAdjuntos();
+    return a;
+  }
+  function pintarAdjuntos() {
+    var c = $("adjuntos");
+    c.innerHTML = "";
+    adjuntos.forEach(function (a) {
+      var chip = el("span", "adj" + (a.estado === "error" ? " error" : ""));
+      chip.title = a.estado === "error" ? "No se pudo adjuntar: " + a.error : (a.ruta || a.nombre);
+      if (a.estado === "subiendo") chip.appendChild(el("span", "spinner"));
+      else chip.appendChild(el("span", null, a.estado === "error" ? "✗" : a.imagen ? "📷" : "📄"));
+      chip.appendChild(el("span", "adj-nombre", a.nombre));
+      var info = a.estado === "subiendo" ? "subiendo…" : a.estado === "error" ? a.error : a.info;
+      if (info) chip.appendChild(el("span", "adj-info", recortar(info, 40)));
+      var x = boton("×", "", function () { adjuntos = adjuntos.filter(function (b) { return b !== a; }); pintarAdjuntos(); });
+      x.title = "Quitar";
+      chip.appendChild(x);
+      c.appendChild(chip);
+    });
+    c.hidden = !adjuntos.length;
+  }
+  // Espera las subidas pendientes y devuelve las que llegaron bien.
+  async function esperarAdjuntos(lista, vista) {
+    if (!lista.length) return [];
+    var faltan = lista.filter(function (a) { return a.estado === "subiendo"; }).length;
+    var l = faltan ? nuevaLinea(vista.cont, "Subiendo " + faltan + " archivo" + (faltan === 1 ? "" : "s")) : null;
+    await Promise.all(lista.map(function (a) { return a.promesa; }));
+    var listos = lista.filter(function (a) { return a.estado === "listo"; });
+    var malos = lista.filter(function (a) { return a.estado !== "listo"; });
+    if (l) marcarLinea(l, malos.length ? "error" : "ok", listos.length + " de " + lista.length + " archivo(s) en la carpeta de trabajo");
+    malos.forEach(function (a) { agregar(el("div", "aviso-linea", "No se pudo adjuntar " + a.nombre + ": " + a.error), vista.cont); });
+    return listos;
+  }
+  function listaAdjuntos(lista) {
+    var d = el("div", "adj-lista");
+    lista.forEach(function (a) {
+      if (a.miniatura) { var img = el("img"); img.src = a.miniatura; img.alt = a.nombre; img.title = a.nombre; d.appendChild(img); }
+      else d.appendChild(el("span", null, "📄 " + a.nombre));
+    });
+    return d;
+  }
+  function conArchivos(e) {
+    var t = e.dataTransfer && e.dataTransfer.types;
+    return !!t && Array.prototype.indexOf.call(t, "Files") >= 0;
+  }
+
   // ---------- Inicio ----------
   function iniciar() {
     var prefs = leerPrefs();
@@ -926,6 +1274,33 @@
       if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); enviar(); }
     });
     $("entrada").addEventListener("input", ajustarAltura);
+    $("adjuntar").addEventListener("click", function () { $("archivo").click(); });
+    $("archivo").addEventListener("change", function () { agregarAdjuntos($("archivo").files, "selector"); $("archivo").value = ""; });
+    // Pegar una captura la adjunta. Si el portapapeles trae texto (p. ej. celdas copiadas de Excel), se pega el texto.
+    $("entrada").addEventListener("paste", function (e) {
+      var cd = e.clipboardData;
+      if (!cd) return;
+      var texto = "";
+      try { texto = cd.getData("text/plain") || ""; } catch (err) { texto = ""; }
+      if (texto.trim()) return;
+      var files = [];
+      if (cd.files && cd.files.length) files = Array.prototype.slice.call(cd.files);
+      else Array.prototype.forEach.call(cd.items || [], function (it) { if (it.kind === "file") { var f = it.getAsFile(); if (f) files.push(f); } });
+      if (!files.length) return;
+      e.preventDefault();
+      agregarAdjuntos(files, "pegado");
+    });
+    var arrastres = 0;
+    document.addEventListener("dragenter", function (e) { if (!conArchivos(e)) return; e.preventDefault(); arrastres++; document.body.classList.add("arrastrando"); });
+    document.addEventListener("dragover", function (e) { if (!conArchivos(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; });
+    document.addEventListener("dragleave", function (e) { if (!conArchivos(e)) return; arrastres = Math.max(0, arrastres - 1); if (!arrastres) document.body.classList.remove("arrastrando"); });
+    document.addEventListener("drop", function (e) {
+      if (!conArchivos(e)) return;
+      e.preventDefault();
+      arrastres = 0;
+      document.body.classList.remove("arrastrando");
+      agregarAdjuntos(e.dataTransfer.files, "arrastre");
+    });
     $("detener").addEventListener("click", detener);
     $("deshacer").addEventListener("click", pedirDeshacer);
     $("nuevo").addEventListener("click", function () { if (!ocupado) nuevaConversacion(); });

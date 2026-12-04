@@ -101,7 +101,39 @@ details.razon .cuerpo { white-space: pre-wrap; max-height: 180px; overflow-y: au
 .tabla-previa { border-collapse: collapse; font-size: 11.5px; display: block; overflow: auto; max-height: 160px; }
 .tabla-previa td { border: 1px solid var(--line); padding: 1px 4px; white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
 
-.pie { font-size: 11px; color: var(--muted); text-align: right; padding: 0 2px 4px; }
+.pie { font-size: 11px; color: var(--muted); padding: 0 2px 4px; display: flex; align-items: center; justify-content: flex-end; gap: 4px; flex-wrap: wrap; }
+.pie .pie-txt { margin-left: auto; text-align: right; }
+
+/* Feedback 👍/👎 */
+.fb { display: flex; align-items: center; gap: 2px; }
+.fb button { background: transparent; color: var(--muted); border: 1px solid transparent; padding: 0 5px; font-size: 13px; line-height: 20px; border-radius: 4px; opacity: .75; }
+.fb button:hover:not(:disabled) { border-color: var(--line); opacity: 1; }
+.fb button.elegido { opacity: 1; border-color: var(--line); background: var(--soft); }
+.fb .fb-nota { font-size: 11px; color: var(--muted); margin-left: 4px; }
+.fb .enlace { font-size: 11px; color: var(--accent); text-decoration: underline; opacity: 1; }
+.fb-caja { border: 1px solid var(--line); background: var(--soft); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
+.fb-caja textarea { min-height: 52px; font-size: 12.5px; }
+.fb-caja label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.fb-caja .acciones { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Adjuntos */
+.adjuntos { display: flex; flex-wrap: wrap; gap: 4px; }
+.adj { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; border: 1px solid var(--line); background: var(--soft); border-radius: 12px; padding: 1px 4px 1px 8px; font-size: 12px; }
+.adj .adj-nombre { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adj .adj-info { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.adj .spinner { width: 8px; height: 8px; }
+.adj.error { border-color: var(--err-fg); }
+.adj.error .adj-info { color: var(--err-fg); }
+.adj button { background: transparent; color: var(--muted); border: 0; padding: 0 4px; font-size: 13px; line-height: 16px; }
+.adj button:hover { color: var(--fg); }
+body.arrastrando form { outline: 2px dashed var(--accent); outline-offset: -4px; background: var(--soft); }
+.msg.usuario .adj-lista { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; white-space: normal; }
+.msg.usuario .adj-lista span { font-size: 11.5px; color: var(--muted); }
+.msg.usuario .adj-lista img { max-height: 72px; max-width: 120px; border-radius: 4px; border: 1px solid var(--line); display: block; }
+
+/* Backlog: reabrir un ítem con un comentario */
+.bl-acciones { margin: 4px 0 2px 19px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.bl-acciones input[type="text"] { flex: 1; min-width: 120px; font-size: 12px; }
 
 /* Formulario */
 form { border-top: 1px solid var(--line); padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 6px; }

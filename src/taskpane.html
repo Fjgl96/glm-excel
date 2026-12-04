@@ -48,17 +48,19 @@
     <div class="bienvenida">
       <p><strong>¿Qué hacemos en tu libro?</strong></p>
       <p class="muted">Trabajo por partes: verás en vivo lo que pienso, cada acción sobre el libro y su resultado. Puedes detenerme o deshacer lo último que hice.</p>
+      <p class="muted">Adjunta archivos (Excel, CSV, PDF, Word) o fotos con 📎, arrastrándolos aquí o pegando una captura: los analizo con Python y llevo los resultados al libro.</p>
       <div class="sugerencias">
         <button type="button" class="chip" data-texto="Hazme un modelo inmobiliario pequeño">Modelo inmobiliario pequeño</button>
         <button type="button" class="chip" data-texto="Explícame qué hay en este libro y cómo está armado">Explícame este libro</button>
         <button type="button" class="chip" data-texto="Revisa este modelo y arma el backlog">Revisar modelo y armar backlog</button>
-        <button type="button" class="chip" data-texto="Crea un gráfico con los datos que tengo seleccionados">Gráfico de la selección</button>
+        <button type="button" class="chip" data-adjuntar="1">📎 Analizar un archivo o foto</button>
       </div>
     </div>
   </template>
 
   <form id="form" autocomplete="off">
-    <textarea id="entrada" rows="2" placeholder="Escribe tu pedido… (Enter envía · Shift+Enter nueva línea)"></textarea>
+    <div id="adjuntos" class="adjuntos" hidden></div>
+    <textarea id="entrada" rows="2" placeholder="Escribe tu pedido… (Enter envía · Shift+Enter nueva línea · pega o arrastra archivos y fotos)"></textarea>
     <div class="fila opciones">
       <label title="Rápido: piensa poco en cada paso. Equilibrado: rápido, y piensa más cuando algo falla. Profundo: piensa más en cada paso (más lento).">Velocidad
         <select id="velocidad">
@@ -76,6 +78,8 @@
       </label>
     </div>
     <div class="fila botones">
+      <button type="button" id="adjuntar" class="sec" title="Adjuntar archivos o fotos (también puedes arrastrarlos o pegar una captura)">📎</button>
+      <input type="file" id="archivo" multiple hidden accept=".csv,.tsv,.txt,.xlsx,.xlsm,.xls,.json,.pdf,.docx,.md,.xml,image/*" />
       <button type="button" id="deshacer" class="sec" disabled title="Revierte las celdas y hojas que cambió el último pedido">↶ Deshacer</button>
       <span class="espacio"></span>
       <button type="button" id="detener" class="peligro" hidden>■ Detener</button>

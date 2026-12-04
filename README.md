@@ -1,4 +1,4 @@
-# Asistente GLM para Excel (v0.5)
+# Asistente GLM para Excel (v0.6)
 
 Complemento de Excel open source al estilo de Claude para Excel, con tu propia API key. Funciona con GLM (Z.ai) o con cualquier proveedor compatible con OpenAI: OpenRouter, DeepSeek, Ollama local y otros.
 
@@ -12,6 +12,8 @@ El asistente trabaja **por partes y en vivo**:
 Ves todo mientras ocurre, puedes detenerlo en cualquier momento y deshacer lo que hizo.
 
 Desde la v0.5 también **revisa modelos grandes con el estándar de un revisor senior**: deja un backlog en la hoja «Backlog» (Corregir, Mejorar y Rescatar), cada ítem con la celda que lo prueba, la acción y un criterio de aceptación. Después lo ejecuta ítem por ítem con un panel de agentes, donde un verificador independiente comprueba cada uno leyendo celdas.
+
+Desde la v0.6 **recibe archivos y fotos**: adjuntas un Excel, CSV, PDF o Word, o pegas una captura, y el asistente los analiza con Python en tu PC, lee las fotos con un modelo de visión y lleva los resultados al libro. Cada respuesta se puede valorar con 👍/👎 y un comentario que corrige, se guarda como preferencia o reabre un ítem del backlog.
 
 El análisis completo del diseño está en [docs/arquitectura.md](docs/arquitectura.md).
 
@@ -47,6 +49,14 @@ El análisis completo del diseño está en [docs/arquitectura.md](docs/arquitect
   - El ítem queda **Hecho** con la evidencia, o en **Revisar** con lo que falta. Cada ítem tiene su propio Deshacer.
 - La cabecera muestra una insignia con los ítems abiertos. La hoja «Backlog» se puede editar a mano y el agente la lee en cada pedido.
 
+**Archivos, fotos y Python**
+
+- **Adjuntar**: con 📎, arrastrando archivos al panel o pegando una captura en la caja (Ctrl+V). Acepta Excel, CSV, PDF, Word, texto, JSON e imágenes de hasta 25 MB. Cada archivo muestra su vista previa antes de enviar (filas y columnas, hojas, páginas o tamaño). Las fotos grandes se reducen a 2.000 px.
+- **Python en tu PC.** El asistente escribe y ejecuta código para analizar los archivos (`ejecutar_python`). Ves el código, la salida y cuánto tardó. Corre en la carpeta `trabajo/`, sin tu API key en el entorno, con límite de tiempo, y Detener lo corta. El código que usa el sistema, la red o rutas fuera de esa carpeta se te muestra para confirmar antes de correr.
+- **Fotos y capturas** (`ver_imagen`): tablas fotografiadas, recibos o estados de cuenta. Con una tabla, la devuelve como CSV para llevarla al libro y revisa que los totales cuadren. También puede «mirar» cómo se ve un rango del libro.
+- **Al libro y de vuelta**: `importar_tabla` lleva miles de filas de un archivo o de un resultado de Python a una hoja, sin sobrescribir y con Deshacer. `exportar_rango` hace lo contrario para analizar datos del libro con Python.
+- **Feedback**: 👍/👎 al pie de cada respuesta. Con 👎 escribes qué estuvo mal y eliges «Enviar y corregir» o «Guardar como preferencia». En la vista Backlog, «↺ No conforme» devuelve un ítem a Pendiente con tu comentario. Todo queda en `feedback.jsonl`.
+
 **Herramientas sobre el libro**
 
 - **Lectura**:
@@ -58,6 +68,7 @@ El análisis completo del diseño está en [docs/arquitectura.md](docs/arquitect
   - `patrones_formulas`: agrupa las fórmulas de cada fila y marca lo que rompe el patrón.
   - `diagnostico_libro`: señales con la celda exacta.
 - **Backlog**: `backlog_leer`, `backlog_agregar` y `backlog_actualizar`.
+- **Archivos y fotos**: `listar_archivos`, `ejecutar_python`, `importar_tabla`, `exportar_rango` y `ver_imagen`.
 - **Escritura**:
   - `escribir_rango`: crea la hoja si no existe, no sobrescribe sin permiso y devuelve los errores de Excel que aparecieron.
   - `copiar_rango`: extiende fórmulas.
@@ -74,12 +85,14 @@ El análisis completo del diseño está en [docs/arquitectura.md](docs/arquitect
 | `revision-modelo` | Revisión sin modificar: backlog accionable con evidencia, acción y criterio de aceptación |
 | `implementar-backlog` | Cómo implementar un ítem y comprobarlo, con recetas para los arreglos frecuentes |
 | `estandares-modelado` | Estándares de estructura, escenarios, fórmulas copiables, controles, formato y gobierno del modelo |
+| `analisis-archivos` | Recetas para archivos y fotos: limpiar formatos en español, pivotes, conciliación, PDF y tablas fotografiadas |
 
 **Más funciones**
 
 - **Memoria de preferencias.** Si le pides «recuerda que trabajo en soles», lo guarda en `memoria.md` y lo aplica en futuras sesiones.
 - **Funciones de celda**: `=GLM.PREGUNTAR("pregunta"; [rango])`, `=GLM.CLASIFICAR(texto; categorías)` y `=GLM.EXTRAER(texto; "qué dato")`. Las respuestas se guardan en caché.
-- **Tu key no sale de tu PC.** El servidor local (`server.mjs`) la lee de `.env` y reenvía las llamadas al proveedor.
+- **Tu key no sale de tu PC.** El servidor local (`server.mjs`) la lee de `.env` y reenvía las llamadas al proveedor. Solo el panel del complemento puede usar ese servidor: otras páginas web reciben un 403.
+- **Tus archivos tampoco.** Quedan en `trabajo/`. Al modelo le llega lo que Python imprime y la vista previa; las fotos sí se envían al modelo de visión del proveedor.
 
 ## Importante sobre el GLM Coding Plan
 
@@ -87,7 +100,7 @@ La [política de uso de Z.ai](https://docs.z.ai/devpack/usage-policy) limita el 
 
 ## Instalación (Windows con Excel de Microsoft 365)
 
-Requisitos: Node.js 18 o superior.
+Requisitos: Node.js 18 o superior. Para archivos: Python 3 con pandas y openpyxl (Anaconda ya los trae); para PDF, `pdfplumber`, y para Word, `python-docx`. Sin Python el chat funciona igual, pero no analiza archivos.
 
 ```bash
 cd glm-excel
@@ -108,7 +121,7 @@ Si prefieres hacerlo a mano: `npm start` en una terminal y `npm run sideload` en
 git pull
 ```
 
-Los cambios del panel se cargan al cerrar y volver a abrir el panel. Si cambió `server.mjs`, cierra también la ventana negra «Asistente GLM» y vuelve a abrir el acceso directo.
+Los cambios del panel se cargan al cerrar y volver a abrir el panel. Si cambió `server.mjs` (la v0.6 lo cambia), cierra también la ventana negra «Asistente GLM» y vuelve a abrir el acceso directo. Al arrancar, esa ventana dice qué Python encontró.
 
 ## Solución de problemas
 
@@ -122,12 +135,16 @@ Los cambios del panel se cargan al cerrar y volver a abrir el panel. Si cambió 
 | Muy lento | Usa la velocidad «Rápido» y mira en la ventana del servidor cuánto tarda cada llamada y cuántos tokens usa. |
 | El complemento no aparece en Excel | Ábrelo con el acceso directo: el sideload carga el complemento solo en el libro que abre. |
 | Un ítem del backlog quedó en «Revisar» | Mira la columna Evidencia: dice qué falta según el verificador. Corrige a mano o vuelve a implementarlo. |
+| La cabecera dice «sin Python» | Instala Anaconda o pon en `.env` la ruta, p. ej. `PYTHON_PATH=C:\Users\tu_usuario\anaconda3\python.exe`, y reinicia la ventana del servidor. Pasa el mouse sobre la cabecera para ver qué librerías encontró. |
+| «Se cortó a los 60 s» | El análisis tardó más que `PYTHON_TIMEOUT`. Pide trabajar con menos datos o sube el límite en `.env`. |
+| «El modelo de visión respondió 4xx» | Tu cuenta no tiene esos modelos. Pon en `LLM_VISION_MODEL` uno que tengas. |
+| Un archivo no se adjunta | Mira el chip en rojo: dice el motivo (tipo no admitido, más de 25 MB o servidor apagado). |
 | Un ítem de sensibilidad no pasa a «Hecho» | Las tablas de datos no se pueden crear desde un complemento. Selecciona la grilla que dejó el agente y usa Datos > Análisis de hipótesis > Tabla de datos. |
 
 ## Pruebas
 
 ```bash
-npm test         # 61 pruebas: servidor, agente, recetas, análisis de modelos, backlog y panel de agentes
+npm test         # 76 pruebas: servidor, agente, recetas, análisis de modelos, backlog, panel de agentes, archivos, Python, visión y feedback
 npm run e2e      # el panel real en Chromium con un proveedor y un Excel simulados (requiere playwright)
 ```
 
@@ -143,6 +160,9 @@ Las recetas de las skills también se recalcularon en una hoja de cálculo real 
   - código de hasta 8.000 caracteres;
   - lectura de hasta 5.000 celdas.
   Son límites a propósito, para que el modelo trabaje por partes.
+- **Python, por ejecución**: 60 s (configurable), 20.000 caracteres de código y una ejecución a la vez. La salida que ve el modelo se recorta a 8.000 caracteres.
+- **Importar y exportar**: hasta 100.000 y 200.000 celdas por llamada.
+- **Python no es un sandbox.** Corre con tus permisos de usuario. Lo acotan la carpeta de trabajo, el entorno sin credenciales, el límite de tiempo y la confirmación del código riesgoso. Si quieres revisar todo lo que corre, usa «Confirmar: Todos los cambios».
 - **Deshacer** revierte valores, fórmulas y hojas creadas. No revierte el formato.
 - **Uso local**: el servidor escucha solo en `localhost:3000`.
 
@@ -165,7 +185,9 @@ Las recetas de las skills también se recalcularon en una hoja de cálculo real 
 | Detener, Deshacer y Continuar | Hecho |
 | Memoria de preferencias entre sesiones | Hecho (`guardar_preferencia`) |
 | Compresión de contexto en conversaciones largas | Hecho (recorte de resultados y razonamientos antiguos) |
-| Python en sandbox para archivos subidos | Pendiente |
+| Archivos subidos analizados con Python | Hecho, con Python local en una carpeta de trabajo (no es un sandbox aislado) |
+| Lectura de fotos y capturas | Hecho (`ver_imagen`, con cambio de modelo de visión) |
+| Feedback del usuario | Hecho (👍/👎 con comentario, preferencias y reabrir ítems) |
 | Búsqueda web | Pendiente |
 | Conectores MCP | Pendiente: el servidor local actuaría como cliente MCP |
 | Multiagente con PowerPoint o Word | Pendiente: complemento hermano con el servidor como puente |
@@ -177,12 +199,15 @@ Las recetas de las skills también se recalcularon en una hoja de cálculo real 
 3. **Modo colaborativo.** Un backend opcional y autoalojado con sesiones compartidas, cola de tareas e historial de cambios hechos por la IA.
 4. **Más skills con receta**: flujo de caja mensual, conciliación y presupuesto vs. real.
 5. **Backlog en paralelo**: implementar a la vez los ítems que no tocan las mismas celdas, y registrar cada ítem Hecho en una hoja «Cambios».
+6. **Python aislado** en un contenedor o con Pyodide, y un reporte del feedback por herramienta y skill.
 
 ## Estructura
 
 ```
 manifest.xml           Manifiesto del complemento (panel + funciones, runtime compartido)
-server.mjs             Servidor HTTPS local: archivos del panel, proxy con streaming, skills y memoria
+server.mjs             Servidor HTTPS local: archivos del panel, proxy con streaming, skills, memoria,
+                       carpeta de trabajo, Python, visión y feedback
+python/runner.py       Ejecutor de Python: ayudas leer/hojas/mostrar/tabla, vista previa de archivos
 src/agent.js           Protocolo de operación, herramientas, bucle del agente, roles y orquestador
 src/analisis.js        Mapa de hojas, patrones de fórmulas, diagnóstico y backlog (sin modelo)
 src/taskpane.*         Interfaz del chat en vivo
@@ -191,6 +216,7 @@ skills/                Skills (SKILL.md) con receta paso a paso
 docs/arquitectura.md   Análisis integral y diseño
 tests/                 Pruebas (node --test), Excel simulado y prueba del panel en navegador
 Abrir-Asistente-GLM.cmd  Arranca el servidor y abre Excel con el complemento
+trabajo/               (no se sube a git) archivos/, salidas/ y ejecuciones/ de Python
 ```
 
 Licencia MIT.

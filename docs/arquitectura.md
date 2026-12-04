@@ -1,9 +1,10 @@
-# Análisis integral y arquitectura (v0.5)
+# Análisis integral y arquitectura (v0.6)
 
-Este documento explica cómo trabaja el asistente y qué reglas sigue el modelo. Tiene dos partes:
+Este documento explica cómo trabaja el asistente y qué reglas sigue el modelo. Tiene tres partes:
 
 - **v0.4, trabajar por partes y en vivo** (secciones 1 a 9). Por qué la primera versión era lenta y se cortaba con «El modelo se quedó sin tokens de salida», y cómo se resolvió. La idea es la misma de Claude para Excel: un agente que trabaja por partes, muestra lo que hace en vivo, verifica cada paso y nunca se queda colgado sin decir nada.
 - **v0.5, revisar modelos grandes y ejecutar un backlog verificable** (secciones 10 a 14). Cómo el asistente revisa un modelo financiero de cientos de filas con el estándar de un revisor senior, deja un backlog con evidencia y criterio de aceptación, y lo ejecuta con un panel de agentes que verifica cada ítem.
+- **v0.6, archivos, fotos, Python y feedback** (sección 15). Cómo el asistente recibe archivos y fotos, los analiza con Python en la PC del usuario, lee imágenes con un modelo de visión, lleva los resultados al libro y aprende de los 👍/👎 del usuario.
 
 ## 1. Qué fallaba y por qué
 
@@ -41,16 +42,18 @@ Este complemento replica ese diseño con GLM. Como un modelo más débil necesit
  Excel (libro)
    ▲  Office.js
    │
- Panel (src/taskpane.*) ── chat en vivo, plan, tarjetas, vista Backlog, Detener/Deshacer
+ Panel (src/taskpane.*) ── chat en vivo, plan, tarjetas, vista Backlog, adjuntos, 👍/👎, Detener/Deshacer
    │
  Agente (src/agent.js) ── protocolo, herramientas, bucle, recuperación, roles y orquestador
    │     └─ Análisis (src/analisis.js) ── mapa de hojas, patrones de fórmulas, diagnóstico y backlog (sin modelo)
-   │  HTTP local (streaming SSE)
+   │  HTTP local (streaming SSE), solo desde el propio panel
    ▼
- Servidor local (server.mjs) ── guarda la key, reenvía al proveedor, skills, memoria, registro
+ Servidor local (server.mjs) ── guarda la key, reenvía al proveedor, skills, memoria, registro,
+   │                           carpeta de trabajo, feedback y visión
+   │     └─ Python (python/runner.py) ── analiza archivos en la carpeta de trabajo, sin la key
    │  HTTPS
    ▼
- Proveedor (Z.ai GLM u otro compatible con OpenAI)
+ Proveedor (Z.ai GLM u otro compatible con OpenAI; modelo de visión para fotos)
 ```
 
 - **La key nunca sale del servidor local.** El panel y el libro no la ven.
@@ -115,6 +118,7 @@ Cada skill vive en `skills/<nombre>/SKILL.md`, con `name` y `description` en el 
 | revision-modelo | Revisa un modelo sin modificarlo y deja el backlog (rol revisor) | Cada ítem con Hoja!Celda, acción, criterio verificable y prioridad |
 | implementar-backlog | Implementa un ítem: leer, cambio mínimo, comprobar el criterio; con recetas para los arreglos frecuentes (rol ejecutor) | El criterio se cumple leyendo celdas |
 | estandares-modelado | Estándares de estructura, supuestos con escenarios, fórmulas copiables, controles, formato y gobierno del modelo | Es el criterio con el que se juzga la calidad |
+| analisis-archivos | Recetas para archivos y fotos: explorar, limpiar formatos en español, pivotes, conciliación, PDF y tablas fotografiadas (v0.6) | Filas importadas y totales que cuadran con la fuente |
 
 Las recetas de construcción se probaron de dos formas:
 
@@ -146,6 +150,12 @@ Las recetas de construcción se probaron de dos formas:
 | Ítems por llamada a `backlog_agregar` | 10 | `LIMITES.itemsPorLlamada` |
 | Historial | Los últimos 6 resultados completos; los anteriores recortados a 700 caracteres | `prepararMensajes` |
 | Inactividad del proveedor | 2 minutos sin datos y se corta con aviso | `server.mjs` |
+| Archivo adjunto | 25 MB; las fotos se reducen a 2.000 px por lado en el panel | `MAX_ARCHIVO`, `prepararImagen` |
+| Python por ejecución | 60 s (`PYTHON_TIMEOUT`, 5 a 600), 20.000 caracteres de código, una a la vez | `server.mjs`, `LIMITES.codigoPython` |
+| Salida de Python que ve el modelo | 8.000 caracteres (principio y final) | `recortarSalida` |
+| Importar al libro | 100.000 celdas por llamada, escritas en bloques de 4.000 | `LIMITES.celdasImportar`, `bloqueImportar` |
+| Exportar del libro | 200.000 celdas por llamada | `LIMITES.celdasExportar` |
+| Visión | 15 MB por imagen, 3 minutos por lectura, 16.384 tokens de salida | `/api/vision` |
 
 ## 9. Seguridad
 
@@ -160,6 +170,11 @@ Las recetas de construcción se probaron de dos formas:
   - El verificador recibe el informe del ejecutor marcado como no confiable y debe comprobar leyendo celdas.
   - Los textos del backlog se guardan como texto: un hallazgo que empieza con «=» no se convierte en fórmula.
   - Cada ítem implementado es un pedido aparte con su propio Deshacer. Deshacer también revierte las filas agregadas al backlog y los cambios de estado.
+- Servidor local (v0.6):
+  - Hasta la v0.5 respondía a cualquier página web con `Access-Control-Allow-Origin: *`. Una página abierta en el navegador podía usar la key; con Python habría podido correr código en la PC. Ahora solo atiende pedidos del propio panel: el Host debe ser local (contra DNS rebinding), el Origin, si viene, debe ser este mismo servidor y puerto, y `Sec-Fetch-Site` debe ser `same-origin` o `none`. Lo demás recibe 403 y queda en la ventana del servidor.
+  - Python no es un sandbox: corre con los permisos del usuario. Ver la sección 15 para lo que lo acota.
+  - Lo que se importa de archivos o fotos entra como dato: un texto que empieza con `=`, `+`, `-` o `@` se escribe con `'` delante (no hay inyección de fórmulas por CSV) y los códigos con ceros a la izquierda se conservan.
+  - Las fotos se mandan al modelo de visión del proveedor. Los archivos no salen de la PC: al modelo solo le llega lo que Python imprime y la vista previa.
 
 ## 10. Revisión de modelos y backlog (v0.5)
 
@@ -297,29 +312,94 @@ La calibración corrigió dos falsos resultados:
 - Las secciones cuyo título repite las fechas de los periodos desaparecían del mapa. Ahora esas filas se reconocen como encabezados.
 - Las tablas de resumen con rangos distintos se marcaban como rangos fijos. Ahora la señal exige un patrón por periodo.
 
-## 15. Pruebas
+## 15. Archivos, fotos, Python y feedback (v0.6)
 
-- `npm test`: 61 pruebas.
+### Flujo
+
+1. El usuario adjunta archivos con 📎, arrastrándolos al panel o pegando una captura en la caja (las capturas se nombran `captura-AAAAMMDD-HHMMSS.png`). Si el portapapeles trae texto, por ejemplo celdas copiadas de Excel, se pega el texto y no una imagen.
+2. El panel sube cada archivo apenas se adjunta (`POST /api/archivos`) y muestra un chip con su vista previa: filas y columnas de un CSV, hojas de un Excel, páginas de un PDF o tamaño de una foto. Las fotos de más de 2.000 px o 4 MB se reducen en el panel antes de subir.
+3. Al enviar, el mensaje lleva un bloque `ARCHIVOS ADJUNTOS` con la ruta, el tipo, el tamaño y la vista previa de cada uno. Con eso el modelo decide sin gastar pasos en abrirlos.
+4. El modelo analiza con `ejecutar_python`, lee fotos con `ver_imagen` y lleva los resultados al libro con `importar_tabla`. Cada paso se ve en vivo, con «ver código», «ver salida» y «ver lo que leyó».
+
+### Carpeta de trabajo
+
+`trabajo/` junto al servidor (`TRABAJO_DIR` en `.env`), fuera de git:
+
+| Carpeta | Qué guarda |
+|---|---|
+| `archivos/` | Lo que adjunta el usuario. Mismo nombre con otro contenido: «nombre (2).ext». Python no los modifica. |
+| `salidas/` | Lo que genera el asistente: tablas de `tabla()`, CSV exportados del libro, capturas de rangos y tablas leídas de fotos. |
+| `ejecuciones/` | Cada ejecución de Python: `0001.py` con el código y `0001.txt` con la descripción, la salida y los errores. Sirve de registro. |
+
+### Python
+
+- **Dónde corre.** En la PC del usuario, con el Python que encuentra el servidor al arrancar: `PYTHON_PATH`, Anaconda o Miniconda en las carpetas habituales, Python de python.org, `py -3` y `python`. Prefiere el primero que tenga pandas. Con Anaconda sin activar agrega sus carpetas de DLL al PATH, que es lo que haría `conda activate`. La ventana del servidor muestra la versión y qué librerías encontró.
+- **Cómo corre.** `python/runner.py` ejecuta el código del modelo con el directorio actual en la carpeta de trabajo y estas ayudas ya cargadas: `pd`, `np`, `leer()` (CSV con `;` y coma decimal, Excel por hoja, JSON, PDF, Word, texto), `hojas()`, `mostrar()` y `tabla()`. Como en un cuaderno, si la última línea es una expresión se muestra su valor. Si falla, el modelo recibe el traceback con la línea de su código que falló.
+- **Qué lo acota.** No es un sandbox, así que se limita de otras formas:
+  - entorno mínimo: la API key y otras credenciales del entorno no llegan a Python;
+  - límite de tiempo por ejecución y una ejecución a la vez;
+  - Detener en el panel mata el proceso (con todo su árbol en Windows);
+  - el código que importa módulos fuera de los de análisis de datos, usa `os`, `sys`, `subprocess`, red, URLs, rutas absolutas o `..`, o funciones como `eval` o `exec`, se marca como riesgoso y, en el modo «Solo riesgosos», se muestra y se confirma antes de correr;
+  - en el modo «Todos los cambios» se confirma todo código Python.
+- **Qué ve el modelo.** Solo lo que el código imprime, recortado a 8.000 caracteres, y la lista de tablas y archivos nuevos. Por eso el prompt pide imprimir resúmenes y no tablas enteras.
+
+### Fotos
+
+`ver_imagen` manda la imagen al modelo de visión con una pregunta concreta. En Z.ai prueba `glm-5.3-flash`, luego `glm-5v-turbo` y luego `glm-4.6v`: si la cuenta no tiene uno, pasa al siguiente (`LLM_VISION_MODEL` cambia la lista). Con `salida='tabla'` el modelo de visión devuelve un CSV que queda en `salidas/` y se importa con `importar_tabla`; las dudas de lectura vuelven aparte, para que el asistente las diga y compruebe los totales. Con `hoja` y `rango`, captura cómo se ve un rango del libro (`Range.getImage`) y lo lee igual.
+
+### Entre archivos y el libro
+
+- `importar_tabla` lee la tabla en el servidor (CSV en JavaScript; Excel y JSON con Python) y la escribe por bloques, sin que el modelo copie valores. Crea la hoja si no existe, no sobrescribe sin permiso, pone en negrita los encabezados y puede convertirla en tabla de Excel. Deshacer la quita: vacía el rango, restaura lo que había o elimina la hoja creada.
+- `exportar_rango` guarda un rango del libro como CSV en `salidas/`, con las fechas como `aaaa-mm-dd`, para analizarlo con Python.
+- La skill `analisis-archivos` trae las recetas: explorar, limpiar formatos en español, resumir y pivotar, conciliar dos listados, leer estados de cuenta en PDF, pasar fotos de tablas al libro y verificar totales.
+
+### Feedback
+
+- Cada respuesta termina con 👍 y 👎. El 👎 abre un comentario con dos opciones:
+  - «Guardar como preferencia» lo agrega a la memoria y se aplica en los pedidos siguientes.
+  - «Enviar y corregir» manda el comentario como pedido nuevo. En el panel de agentes dice «Enviar y reabrir» (vuelve el ítem a Pendiente) o «Enviar y revisar de nuevo».
+- En la vista Backlog, los ítems Hecho o en Revisar tienen «↺ No conforme». Vuelven a Pendiente con «Usuario (fecha): comentario · Antes: evidencia anterior» y quedan marcados para implementar. El ejecutor tiene la regla de atender primero ese comentario.
+- Todo queda en `feedback.jsonl` con el pedido, la respuesta, las herramientas usadas (con ✓ o ✗), los tokens, el tiempo, la velocidad y la versión. `GET /api/feedback` da el resumen. Es la base para ajustar prompts y skills con evidencia.
+
+### Rutas nuevas del servidor
+
+| Ruta | Para qué |
+|---|---|
+| `GET/POST /api/archivos`, `DELETE /api/archivos/<ruta>` | Listar, subir (con vista previa) y borrar archivos de la carpeta de trabajo |
+| `GET /api/tabla?archivo=&hoja=` | Un archivo como tabla para `importar_tabla` |
+| `POST /api/python` | Ejecutar código; responde salida, error, tablas y archivos nuevos |
+| `POST /api/vision` | Leer una imagen, con cambio de modelo y CSV opcional |
+| `POST/GET /api/feedback` | Registrar y resumir 👍/👎 |
+| `GET /api/config` | Ahora también dice la versión, el Python encontrado y el modelo de visión |
+
+## 16. Pruebas
+
+- `npm test`: 76 pruebas.
   - Servidor: streaming, reintentos, memoria y skills.
   - Agente: recuperación por tokens, límites, compactación, cancelación, plan y preguntas.
   - Las tres recetas de construcción completas.
   - v0.5: notación R1C1, mapa de hoja, patrones, diagnóstico, rangos fijos en toda la hoja, números fijos, crear y deshacer el backlog, actualizar estados, roles y herramientas prohibidas, aviso al verificador, implementar un ítem (bien, con reintento, en Revisar y detenido) y revisar un modelo.
+  - v0.6: el cierre a otras páginas, otros puertos y DNS rebinding; CSV con comillas y coma decimal; subir archivos (nombres peligrosos, tipos bloqueados, duplicados, vista previa); Python real (resumen a `salidas/`, error con la línea, límite de tiempo, una ejecución a la vez, Detener, sin la key en el entorno, Excel por hoja); visión con cambio de modelo y CSV; feedback; `importar_tabla`, `exportar_rango` y `ver_imagen` contra el servidor con un Excel simulado, con Deshacer; y la confirmación del código Python.
 - `npm run e2e`: abre el panel real en Chromium con un proveedor y un Excel simulados, sin gastar API. Recorre:
   - el pedido inmobiliario completo;
   - Deshacer;
   - una pregunta con opciones;
   - una confirmación rechazada;
   - Detener a mitad de un paso;
-  - el panel de agentes: revisar el modelo, ver el backlog, implementar un ítem con verificación y pedir por chat un ítem ya hecho.
-  Requiere `playwright`.
+  - el panel de agentes: revisar el modelo, ver el backlog, implementar un ítem con verificación y pedir por chat un ítem ya hecho;
+  - archivos y fotos: adjuntar un CSV y pegar una captura, Python real, importar al libro, leer la captura con un modelo de visión simulado, 👎 con comentario guardado como preferencia y «No conforme» en el backlog.
+  Requiere `playwright`. El escenario de archivos se omite si no hay Python con pandas.
 
-## 16. Pendientes
+## 17. Pendientes
 
 - **Probar el panel de agentes con GLM real** en un modelo grande y ajustar las skills con lo que salga.
 - **Ítems en paralelo** cuando no tocan las mismas celdas.
 - **Registro de cambios automático**: que cada ítem Hecho agregue una fila en una hoja «Cambios».
 - **Instalación en red.** Publicar el manifiesto en un catálogo compartido para que no haga falta el acceso directo.
 - **Más skills con receta:** flujo de caja mensual, conciliación y presupuesto vs. real.
-- **Búsqueda web y Python** para archivos subidos. El servidor local sería el ejecutor.
+- **Probar archivos y fotos con GLM real**: qué modelo de visión tiene la cuenta y qué tan bien lee tablas fotografiadas.
+- **Usar el feedback**: un reporte de los 👎 por herramienta y por skill para ajustar prompts y recetas.
+- **Python aislado**: correrlo en un contenedor o con Pyodide para no depender de los límites actuales.
+- **Búsqueda web.** El servidor local sería el ejecutor.
 - **Puente MCP**, para que Claude Desktop u otros clientes usen las mismas herramientas sobre el libro abierto.
 - **Complemento hermano para PowerPoint y Word**, con el servidor como punto de coordinación.

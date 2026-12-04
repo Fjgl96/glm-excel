@@ -2,7 +2,8 @@
 //  - un proveedor simulado responde por streaming siguiendo la receta de la skill inmobiliaria,
 //  - Office.js y Excel se simulan con tests/excel-falso.js,
 //  - se recorre: pedido completo, Deshacer, pregunta con opciones, confirmación rechazada, Detener
-//    y el panel de agentes (revisor → backlog → ejecutor → verificador independiente).
+//    el panel de agentes (revisor → backlog → ejecutor → verificador independiente) y, con Python,
+//    adjuntos (CSV y captura pegada), Python real, visión simulada, importación, 👎 con comentario y «No conforme».
 // Uso: node tests/e2e-panel.mjs [carpeta-de-capturas]   (requiere el paquete playwright)
 import http from "node:http";
 import fs from "node:fs";
@@ -64,7 +65,20 @@ const GUIONES = {
     { razon: "Compruebo el criterio leyendo el libro.", texto: "", tools: [tc("leer_rango", { hoja: "Modelo", rango: "D6:D8" })] },
     { razon: "Cumple.", texto: "", tools: [tc("veredicto", { cumple: true, evidencia: "D8 = 10.5 ≥ D6 = 10, por lo que D32 = OK" })] },
   ],
+  // Adjuntos: Python real sobre el CSV, importación, lectura de la captura y su tabla al libro.
+  archivos: [
+    { razon: "Hay un CSV con ; y coma decimal: lo resumo con Python.", texto: "Resumo las ventas con Python.", tools: [tc("ejecutar_python", { descripcion: "Total por producto",
+      codigo: "df = leer('ventas.csv')\nres = df.groupby('Producto', as_index=False)['Monto'].sum()\ntabla(res, 'ventas_por_producto')\nprint('total', round(df['Monto'].sum(), 2))" })] },
+    { razon: "Llevo el resumen al libro.", texto: "", tools: [tc("importar_tabla", { archivo: "salidas/ventas_por_producto.csv", hoja: "Ventas por producto" })] },
+    (m) => ({ razon: "Leo la captura.", texto: "Extraigo la tabla de la captura.", tools: [tc("ver_imagen", { archivo: captura(m), pregunta: "Extrae la tabla completa", salida: "tabla" })] }),
+    (m) => ({ razon: "La paso al libro.", texto: "", tools: [tc("importar_tabla", { archivo: "salidas/" + captura(m).replace(/^archivos\//, "").replace(/\.png$/, "") + "-tabla.csv", hoja: "Desde foto" })] }),
+    { razon: "Listo.", texto: "Listo: el total por producto está en «Ventas por producto» (A: 1,239.50 · B: 10.25; total 1,249.75) y la tabla de la captura en «Desde foto» (2 filas, suma 1,620.50).", tools: [] },
+  ],
 };
+function captura(mensajes) {
+  const u = mensajes.filter((x) => x.role === "user").map((x) => String(x.content)).join("\n");
+  return (/"archivo":"(archivos\/captura-[^"]+\.png)"/.exec(u) || [])[1] || "archivos/captura.png";
+}
 
 function elegirGuion(mensajes) {
   const sistema = String(mensajes[0]?.content || "");
@@ -73,17 +87,26 @@ function elegirGuion(mensajes) {
   let iUser = -1;
   mensajes.forEach((m, i) => { if (m.role === "user") iUser = i; });
   const pedido = String(mensajes[iUser]?.content || "").toLowerCase();
-  const nombre = /inmobiliario/.test(pedido) ? "inmobiliario" : /moneda/.test(pedido) ? "pregunta" : /borra/.test(pedido) ? "riesgo" : "lento";
+  const nombre = /archivos adjuntos/.test(pedido) ? "archivos" : /inmobiliario/.test(pedido) ? "inmobiliario" : /moneda/.test(pedido) ? "pregunta" : /borra/.test(pedido) ? "riesgo" : "lento";
   const paso = mensajes.slice(iUser + 1).filter((m) => m.role === "assistant").length;
-  return GUIONES[nombre][paso] || { razon: "", texto: "(fin del guion)", tools: [] };
+  const g = GUIONES[nombre][paso];
+  return typeof g === "function" ? g(mensajes) : g || { razon: "", texto: "(fin del guion)", tools: [] };
 }
 
 const pedidos = [];
+const visiones = [];
 function proveedor() {
   return http.createServer(async (req, res) => {
     let cuerpo = "";
     for await (const c of req) cuerpo += c;
     const b = JSON.parse(cuerpo || "{}");
+    // Visión (sin streaming, con la imagen en el mensaje): responde la tabla como CSV.
+    if (b.stream === false && JSON.stringify(b.messages || []).includes("image_url")) {
+      visiones.push(b);
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ choices: [{ finish_reason: "stop", message: { role: "assistant", content: "```csv\nConcepto,Importe\nAlquiler,1500\nLuz,120.5\n```\nDudas: ninguna." } }], usage: { prompt_tokens: 1200, completion_tokens: 30 } }));
+      return;
+    }
     pedidos.push(b);
     const g = elegirGuion(b.messages || []);
     res.writeHead(200, { "Content-Type": "text/event-stream" });
@@ -128,14 +151,17 @@ function esperar(cond, ms, que) {
   });
 }
 function afirmar(c, msg) { if (!c) throw new Error("Falló: " + msg); console.log("  ✓ " + msg); }
+const PNG_1X1 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
 async function main() {
   const prov = proveedor();
   await new Promise((r) => prov.listen(0, "127.0.0.1", r));
   const puerto = 3100 + Math.floor(Math.random() * 500);
-  const memoria = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "glm-mem-")), "memoria.md");
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "glm-mem-"));
+  const memoria = path.join(tmp, "memoria.md"), feedback = path.join(tmp, "feedback.jsonl"), trabajo = path.join(tmp, "trabajo");
   const srv = spawn(process.execPath, [path.join(ROOT, "server.mjs")], {
     env: { ...process.env, PORT: String(puerto), LLM_BASE_URL: `http://127.0.0.1:${prov.address().port}/v1`, LLM_API_KEY: "clave-de-prueba", LLM_MODEL: "glm-prueba", MEMORIA_FILE: memoria,
+      FEEDBACK_FILE: feedback, TRABAJO_DIR: trabajo, LLM_VISION_MODEL: "glm-vision-prueba",
       LLM_SEND_EFFORT: "true", LLM_TOOL_STREAM: "true", LLM_THINKING: "enabled", LLM_CLEAR_THINKING: "true" },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -269,6 +295,70 @@ async function main() {
     await pagina.press("#entrada", "Enter");
     await pagina.waitForSelector(".msg.aviso >> text=C-01 ya está Hecho");
     afirmar(true, "pedir por chat un ítem ya hecho avisa sin llamar al modelo");
+
+    const conf = await (await fetch(url + "/api/config")).json();
+    if (!conf.python || !conf.python.disponible || !conf.python.libs.pandas) console.log("7) Sin Python con pandas en este equipo: se omite el escenario de archivos");
+    else {
+      console.log("7) Archivos y fotos: CSV + captura pegada → Python → importar → visión → importar; 👎 con comentario; «No conforme»");
+      await pagina.click("#nuevo");
+      await pagina.setInputFiles("#archivo", { name: "ventas.csv", mimeType: "text/csv", buffer: Buffer.from("Producto;Monto;Código\nA;1.234,50;007\nB;10,25;008\nA;5,00;009\n", "utf8") });
+      await pagina.evaluate((b64) => {
+        const bin = atob(b64), bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const dt = new DataTransfer();
+        dt.items.add(new File([bytes], "image.png", { type: "image/png" }));
+        document.getElementById("entrada").dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+      }, PNG_1X1);
+      await esperar(() => pagina.evaluate(() => document.querySelectorAll(".adj").length === 2 && !document.querySelector(".adj .spinner")), 15000, "subida de adjuntos");
+      const chips = await pagina.$$eval(".adj", (n) => n.map((x) => x.textContent));
+      afirmar(/ventas\.csv.*3 filas × 3 col\./.test(chips[0]), "el CSV se sube con su vista previa (" + chips[0].replace(/×$/, "") + ")");
+      afirmar(/^📷captura-\d{8}-\d{6}\.png1×1/.test(chips[1]), "la captura pegada se adjunta con nombre de fecha y hora");
+      await pagina.screenshot({ path: path.join(CAPTURAS, "10-adjuntos.png") });
+      const antes3 = pedidos.length;
+      await pagina.fill("#entrada", "Resume las ventas por producto y pasa al libro la tabla de la captura");
+      await pagina.press("#entrada", "Enter");
+      await pagina.waitForSelector(".turno:last-child .pie", { timeout: 40000 });
+      afirmar(await pagina.isHidden("#adjuntos"), "los adjuntos salen con el mensaje");
+      afirmar(await pagina.isVisible(".msg.usuario .adj-lista img") && /📄 ventas\.csv/.test(await pagina.textContent(".msg.usuario .adj-lista")), "la burbuja muestra la miniatura y el archivo");
+      const primero = pedidos[antes3].messages.find((m) => m.role === "user" && /ARCHIVOS ADJUNTOS/.test(m.content));
+      afirmar(primero && /"archivo":"archivos\/ventas\.csv"/.test(primero.content) && /"decimal":","/.test(primero.content), "el modelo recibe los adjuntos con su vista previa");
+      const lineas = await pagina.$$eval(".turno:last-child .herr", (n) => n.map((x) => x.querySelector(".txt").textContent + (x.classList.contains("error") ? " [error]" : "")));
+      afirmar(lineas.some((l) => /^Python: Total por producto \(/.test(l)), "Python corrió de verdad (" + lineas.find((l) => /^Python/.test(l)) + ")");
+      afirmar(lineas.some((l) => l === "Importado en Ventas por producto!A1:B3: 2 filas × 2 col. (hoja nueva)"), "el resumen se importó al libro");
+      afirmar(lineas.some((l) => /^Imagen leída con glm-vision-prueba · tabla de 2 filas → captura-.*-tabla\.csv$/.test(l)), "la captura se leyó con el modelo de visión");
+      afirmar(lineas.some((l) => l === "Importado en Desde foto!A1:B3: 2 filas × 2 col. (hoja nueva)") && !lineas.some((l) => /\[error\]/.test(l)), "la tabla de la captura llegó al libro, sin errores");
+      afirmar(await pagina.evaluate(() => window.__excel.celda("Ventas por producto", "B2")) === 1239.5, "Ventas por producto!B2 = 1239.5 (coma decimal bien leída)");
+      afirmar(await pagina.evaluate(() => window.__excel.celda("Desde foto", "B3")) === 120.5, "Desde foto!B3 = 120.5");
+      afirmar(visiones.length === 1 && visiones[0].model === "glm-vision-prueba" && /data:image\/png;base64,/.test(JSON.stringify(visiones[0].messages)), "la foto viaja como imagen al modelo de visión configurado");
+      await pagina.click(".turno:last-child .herr >> text=ver salida");
+      afirmar(/total 1249\.75/.test(await pagina.textContent(".turno:last-child .herr details:has(summary:text-is('ver salida')) pre")), "«ver salida» muestra lo que imprimió Python");
+      await pagina.screenshot({ path: path.join(CAPTURAS, "11-archivos.png") });
+
+      await pagina.click(".turno:last-child .pie .fb >> text=👎");
+      await pagina.fill(".fb-caja textarea", "Quiero los montos con dos decimales y el total al final");
+      await pagina.check(".fb-caja input[type=checkbox]");
+      await pagina.screenshot({ path: path.join(CAPTURAS, "12-feedback.png") });
+      await pagina.click(".fb-caja >> text=Enviar");
+      await pagina.waitForSelector(".fb-nota >> text=👎 registrado · guardado como preferencia");
+      const fb = fs.readFileSync(feedback, "utf8").trim().split("\n").map((l) => JSON.parse(l)).at(-1);
+      afirmar(fb.valor === -1 && fb.tipo === "chat" && /dos decimales/.test(fb.comentario) && /Resume las ventas/.test(fb.pedido), "el 👎 queda en feedback.jsonl con el pedido y el comentario");
+      afirmar(fb.herramientas.some((h) => h.nombre === "ejecutar_python" && h.ok) && fb.herramientas.some((h) => h.nombre === "ver_imagen" && h.ok), "y con las herramientas que se usaron");
+      afirmar(/dos decimales/.test(fs.readFileSync(memoria, "utf8")), "«Guardar como preferencia» lo agrega a la memoria");
+
+      await pagina.click("#verBacklog");
+      if (await pagina.isHidden("#backlog")) await pagina.click("#verBacklog");
+      await pagina.click(".bl-item:has(.bl-id:text-is('C-01')) summary");
+      await pagina.click(".bl-item:has(.bl-id:text-is('C-01')) >> text=↺ No conforme");
+      await pagina.fill(".bl-acciones input", "El ajuste debería quedar en una celda de supuestos");
+      await pagina.click(".bl-acciones >> text=Reabrir");
+      await pagina.waitForSelector(".msg.sistema >> text=C-01 vuelve a Pendiente");
+      const ev = await pagina.evaluate(() => String(window.__excel.celda("Backlog", "M2")));
+      afirmar(await pagina.evaluate(() => String(window.__excel.celda("Backlog", "L2")).replace(/^'/, "")) === "Pendiente" && /Usuario \(\d{4}-\d{2}-\d{2}\): El ajuste debería quedar en una celda de supuestos · Antes: Verificado/.test(ev), "«No conforme» reabre C-01 con el comentario y la evidencia anterior");
+      afirmar(await pagina.evaluate(() => document.querySelector(".bl-item input[type=checkbox]").checked) && /Implementar \(1\)/.test(await pagina.textContent("#blImplementar")), "C-01 queda marcado para implementar de nuevo");
+      const fb2 = fs.readFileSync(feedback, "utf8").trim().split("\n").map((l) => JSON.parse(l)).at(-1);
+      afirmar(fb2.tipo === "backlog" && fb2.item === "C-01" && fb2.valor === -1, "y queda registrado como feedback del backlog");
+      await pagina.screenshot({ path: path.join(CAPTURAS, "13-no-conforme.png") });
+    }
     afirmar(erroresConsola.length === 0, "sin errores de JavaScript en la página" + (erroresConsola.length ? ": " + erroresConsola.join(" | ") : ""));
     console.log("\nCapturas en " + CAPTURAS);
   } finally {

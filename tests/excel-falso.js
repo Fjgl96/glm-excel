@@ -6,6 +6,7 @@
   "use strict";
 
   var MAX_FILAS = 1048576;
+  var PNG_1X1 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
   function colANum(c) { var n = 0; for (var i = 0; i < c.length; i++) n = n * 26 + (c.charCodeAt(i) - 64); return n; }
   function numACol(n) { var s = ""; while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
   function errorExcel(code, msg) { var e = new Error(msg); e.code = code; return e; }
@@ -57,7 +58,7 @@
 
   function crearExcelFalso(inicial) {
     inicial = inicial || {};
-    var libro = { hojas: [], activa: null, seleccion: null, nombres: [], tablas: [], escrituras: [], codigo: [] };
+    var libro = { hojas: [], activa: null, seleccion: null, nombres: [], tablas: [], escrituras: [], codigo: [], capturas: [] };
 
     function Hoja(nombre) {
       this.nombre = nombre; this.celdas = {}; this.formatos = {}; this.graficos = []; this.visibility = "Visible"; this.congelado = null;
@@ -146,6 +147,18 @@
           libro.escrituras.push({ hoja: h.nombre, dir: direccion(c0, r0, c1, r1), copiaDe: src.address, tipo: tipo });
         },
         clear: function () { for (var i = 0; i < filas; i++) for (var j = 0; j < cols; j++) delete h.celdas[clave(i, j)]; },
+        // Celdas usadas dentro de este rango (como Range.getUsedRangeOrNullObject de Office.js).
+        getUsedRangeOrNullObject: function () {
+          var a = Infinity, b = Infinity, c = 0, d = 0;
+          for (var i = 0; i < filas; i++) for (var j = 0; j < cols; j++) {
+            var v = h.celdas[clave(i, j)];
+            if (v === "" || v == null) continue;
+            a = Math.min(a, c0 + j); b = Math.min(b, r0 + i); c = Math.max(c, c0 + j); d = Math.max(d, r0 + i);
+          }
+          return c ? rango(h, a, b, c, d) : { isNullObject: true, load: function () { return this; } };
+        },
+        // Imagen del rango (PNG de 1×1 en el simulador).
+        getImage: function () { libro.capturas.push(h.nombre + "!" + direccion(c0, r0, c1, r1)); return { value: PNG_1X1 }; },
         select: function () { libro.seleccion = { h: h, dir: direccion(c0, r0, c1, r1) }; },
         __interno: { h: h, c0: c0, r0: r0, c1: c1, r1: r1 },
       };
