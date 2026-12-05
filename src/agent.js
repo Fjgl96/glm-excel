@@ -49,6 +49,7 @@
     ],
     razonamiento: [
       "# Razonamiento",
+      "- Elige la comprobación según el pedido. Para cifras y fórmulas lee las celdas de resultado y sus controles. Para presentación o legibilidad usa ver_imagen sobre el bloque terminado con una pregunta concreta. Si observas un defecto, corrígelo dentro del alcance pedido y vuelve a mirar ese bloque. Si la visión falla, indica qué aspecto quedó pendiente.",
       "- Piensa solo lo necesario para el SIGUIENTE paso. No redactes en tu razonamiento las fórmulas de todo el modelo: decide el siguiente bloque y escríbelo con la herramienta.",
       "- Si una herramienta devuelve error, léelo, corrige y reintenta. Si falla dos veces por lo mismo, cambia de enfoque o explícale al usuario.",
     ],
@@ -131,12 +132,13 @@
   var PROMPT_VERIFICADOR = [
     "# Rol: VERIFICADOR independiente (solo lectura)",
     "Compruebas si el CRITERIO DE ACEPTACIÓN de un ítem se cumple AHORA en el libro. No confíes en el informe del ejecutor: lee las celdas tú mismo.",
+    "Para criterios visuales usa ver_imagen con hoja, rango y pregunta concreta. La captura permite comprobar el aspecto; comprueba las cifras y fórmulas con lecturas de celdas.",
     "1. Lee lo mínimo para evaluar el criterio (leer_rango, buscar, patrones_formulas; diagnostico_libro si el criterio habla de errores, controles o nombres).",
     "2. Comprueba también que el cambio no rompió nada cerca: errores de Excel nuevos o controles en REVISAR en las hojas tocadas.",
     "3. Llama a veredicto con cumple=true o false, la evidencia (celdas y valores que leíste) y, si no se cumple, qué falta exactamente.",
     "Sé estricto: si una parte del criterio no se cumple o no la pudiste comprobar, cumple=false. Tu única salida es la herramienta veredicto.",
   ].join("\n");
-  var LECTURA = ["resumen_libro", "seleccion_actual", "leer_rango", "leer_csv", "leer_tabla", "buscar", "diagnostico_libro", "mapa_hoja", "patrones_formulas", "backlog_leer"];
+  var LECTURA = ["resumen_libro", "seleccion_actual", "leer_rango", "leer_csv", "leer_tabla", "buscar", "diagnostico_libro", "mapa_hoja", "patrones_formulas", "backlog_leer", "ver_imagen"];
   var ROLES = {
     revisor: {
       nombre: "Revisor", prompt: PROMPT_REVISOR, secciones: ["identidad", "excel", "seguridad"], skills: ["revision-modelo"],
@@ -504,7 +506,7 @@
       var h = ctx.workbook.worksheets.getActiveWorksheet(); h.load("name");
       var r = ctx.workbook.getSelectedRange(); r.load("address,rowCount,columnCount");
       await ctx.sync();
-      var o = { hoja_activa: h.name, seleccion: limpiarDireccion(r.address) };
+      var o = { hoja_activa: h.name, seleccion: limpiarDireccion(r.address), filas_seleccion: r.rowCount, columnas_seleccion: r.columnCount };
       if (r.rowCount * r.columnCount <= 50) {
         r.load("values,formulas"); await ctx.sync();
         o.valores_seleccion = r.values;
@@ -974,6 +976,10 @@
           var b64 = await Excel.run(async function (ctx) {
             var h = hojaPor(ctx, a.hoja);
             var r = a.rango ? h.getRange(limpiarDireccion(a.rango)) : h.getUsedRange(true);
+            if (typeof r.getImage !== "function") throw new Error("Esta versión de Excel no permite capturar rangos. Revisa formatos con leer_rango y señala la limitación visual.");
+            r.load("rowCount,columnCount");
+            await ctx.sync();
+            if (r.rowCount * r.columnCount > LIMITES.celdasLectura) throw new Error("Captura demasiado extensa. Selecciona un bloque más pequeño del informe.");
             var img = r.getImage(); await ctx.sync();
             return img.value;
           });
@@ -1269,6 +1275,7 @@
     var empujones = 0;
     function abortado() { return opciones.signal && opciones.signal.aborted; }
 
+    var lecturaEntregada = false;
     for (var paso = 0; paso < maxPasos; paso++) {
       if (abortado()) throw errorAbortado();
       var esfuerzo = elegirEsfuerzo(opciones.velocidad || "equilibrado", estado);
@@ -1342,7 +1349,7 @@
         return { texto: texto, uso: uso };
       }
 
-      var planCompleto = false, cierre = null;
+      var planCompleto = false, cierre = null, lecturaEnPaso = false;
       for (var k = 0; k < asis.tool_calls.length; k++) {
         var c = asis.tool_calls[k], nombre = c.function.name, args = null, resultado;
         if (abortado()) { repararHistorial(historial); throw errorAbortado(); }
@@ -1353,10 +1360,20 @@
           var problema = rol && !permitidas[nombre]
             ? "La herramienta " + nombre + " no está disponible para el rol " + ROLES[rol].nombre + "."
             : validarLimites(nombre, args);
+          if (!problema && nombre === "ver_imagen" && (rol === "revisor" || rol === "verificador") &&
+              (!args.hoja || !args.rango || args.archivo || args.salida === "tabla")) {
+            problema = "Para revisar el libro indica hoja, rango y una pregunta visual. Usa la salida descriptiva.";
+          }
           if (problema) resultado = { error: problema };
           else if (terminarCon && nombre === terminarCon) {
-            cierre = normalizarCierre(args);
-            resultado = { ok: true };
+            var candidato = normalizarCierre(args);
+            if (rol === "verificador" && candidato.cumple &&
+                (!lecturaEntregada || !String(candidato.evidencia || "").trim())) {
+              resultado = { error: "Lee el rango o la estructura pertinente, revisa el resultado y cita la evidencia antes de confirmar el criterio." };
+            } else {
+              cierre = candidato;
+              resultado = { ok: true };
+            }
           } else if (nombre === "plan_pasos") {
             var pasosPlan = Array.isArray(args.pasos) ? args.pasos : [];
             if (hooks.alPlan) hooks.alPlan(pasosPlan);
@@ -1371,12 +1388,15 @@
           } else {
             if (hooks.alPaso) hooks.alPaso(nombre, args);
             resultado = await ejecutar(nombre, args);
+            if (rol === "verificador" && LECTURA.indexOf(nombre) >= 0 && nombre !== "backlog_leer" &&
+                resultado && !resultado.error && resultado.ok !== false) lecturaEnPaso = true;
           }
         }
         if (resultado && resultado.error) estado.huboError = true;
         if (hooks.alResultado) hooks.alResultado(nombre, args || {}, resultado);
         historial.push({ role: "tool", tool_call_id: c.id, content: recortarTexto(JSON.stringify(resultado), LIMITES.resultadoCaracteres) });
       }
+      if (lecturaEnPaso) lecturaEntregada = true;
       if (cierre) return { texto: texto, uso: uso, veredicto: cierre };
       // Respuesta final que además marca el plan como terminado: no hace falta otra llamada.
       var soloPlan = asis.tool_calls.every(function (x) { return x.function.name === "plan_pasos"; });

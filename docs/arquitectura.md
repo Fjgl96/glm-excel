@@ -1,5 +1,32 @@
 # Análisis integral y arquitectura (v0.6)
 
+## Qué podemos afirmar sobre Claude para Excel
+
+**La arquitectura interna exacta de Claude y la implementación privada del complemento quedan fuera de lo que estas fuentes permiten verificar.** Una explicación del propio modelo sobre cómo hizo una suma puede diferir del mecanismo observado por los investigadores. La evidencia sobre un experimento tampoco permite reconstruir todas las versiones del producto. Fuentes consultadas el 5 de diciembre de 2026. [Investigación de interpretabilidad de Anthropic](https://www.anthropic.com/research/tracing-thoughts-language-model)
+
+En este esquema, **[API]** indica un contrato público, **[LIT]** un concepto de literatura técnica y **[INF]** una abstracción funcional. **[Local]** identifica comportamiento implementado en glm-excel.
+
+```mermaid
+flowchart TD
+    A["Panel e historial preparado [Local]"] --> B["Solicitud con herramientas [Local]"]
+    B --> C["Generación condicionada por contexto [LIT]"]
+    C --> D{"¿Texto o herramienta? [INF]"}
+    D -->|Texto| E["Mostrar respuesta o solicitar veredicto [Local]"]
+    D -->|Herramienta| F["Validar rol y argumentos [Local]"]
+    F --> G["Ejecutar en Excel o devolver error [Local]"]
+    G --> A
+```
+
+| Capa | Qué documenta la fuente | Aplicación al complemento |
+|---|---|---|
+| 1. Cliente | El tutorial del producto muestra citas que llevan a celdas, seguimiento de referencias y tareas de varios pasos. [Claude Academy](https://academy.claude.com/tutorials/getting-started-with-claude-in-excel) | El cliente decide qué selección, metadatos e historial preparado envía. El tamaño de lote es una decisión local. |
+| 2. API [API] | Messages acepta bloques tipados. Un prefijo reutilizado mediante caché sigue ocupando contexto. [Contexto](https://platform.claude.com/docs/en/build-with-claude/context-windows) · [Caché](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) | glm-excel usa un proveedor compatible con OpenAI. La correspondencia entre protocolos es conceptual. |
+| 3. Modelo [LIT] | Atención y generación autorregresiva describen una familia de modelos. [Attention Is All You Need](https://arxiv.org/abs/1706.03762) | El diagrama omite conteos de capas, parámetros, composición exacta de entrenamiento y tokenizador de Claude. |
+| 4. Parada [API] | Anthropic distingue fin de turno, solicitud de herramienta, salida truncada, pausa y agotamiento de contexto, entre otros motivos. [Motivos de parada](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons) | El agente interpreta el campo del proveedor activo. Una pausa de herramienta de servidor tiene semántica propia. |
+| 5. Ejecución | En Anthropic el cliente empareja cada resultado con su llamada. Office.js expone fórmulas, valores y tipos de celda. [Herramientas de cliente](https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls) · [Excel.Range](https://learn.microsoft.com/en-us/javascript/api/excel/excel.range) | Excel ejecuta la operación. Para aprobar un ítem, el verificador independiente debe haber recibido una lectura del libro en un paso anterior y aportar evidencia. |
+
+**Autonomía y alcance de la verificación.** El revisor propone un criterio, el ejecutor modifica el libro y el verificador puede volver a leerlo sin pedir intervención. Si afirma que cumple demasiado pronto, recibe un error recuperable. Una lectura exitosa y una cita escrita permiten continuar la evaluación, pero la correspondencia entre el rango leído y el criterio todavía depende del verificador. Por ejemplo, comprobar un supuesto en D8 y comprobar que el control de balance en D32 quedó en cero son dos observaciones distintas.
+
 Este documento explica cómo trabaja el asistente y qué reglas sigue el modelo. Tiene tres partes:
 
 - **v0.4, trabajar por partes y en vivo** (secciones 1 a 9). Por qué la primera versión era lenta y se cortaba con «El modelo se quedó sin tokens de salida», y cómo se resolvió. La idea es la misma de Claude para Excel: un agente que trabaja por partes, muestra lo que hace en vivo, verifica cada paso y nunca se queda colgado sin decir nada.

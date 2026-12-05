@@ -612,7 +612,9 @@
   // Ítems del backlog que menciona un pedido como «implementa C-01 y C-03».
   function idsPedidos(texto) {
     var t = String(texto || "");
-    if (!/implement|aplica|avanz|corrig|hazl|resuelv|ejecut|arregl/i.test(t)) return null;
+    // El atajo inicia escrituras. Las preguntas y pedidos mixtos pasan al chat con su contexto.
+    if (!/^(?:por favor[, ]+)?(?:implementa|aplica|avanza|corrige|hazlo|resuelve|ejecuta|arregla)\b/i.test(t.trim()) ||
+        /[?¿]|\b(?:sin|no|antes|excepto|salvo)\b/i.test(t)) return null;
     var ids = (t.toUpperCase().match(/\b[CMR]-\d{1,3}\b/g) || []).map(function (x) { var p = x.split("-"); return p[0] + "-" + (p[1].length < 2 ? "0" + p[1] : p[1]); });
     var unicos = ids.filter(function (x, i) { return ids.indexOf(x) === i; });
     return unicos.length ? unicos : null;

@@ -231,6 +231,16 @@ test("backlog_actualizar: cambia solo estado, evidencia y fecha; Deshacer vuelve
 });
 
 // ---------- Roles ----------
+test("una consulta sobre implementar un ítem conserva la ruta de chat", () => {
+  assert.equal(A.AN.idsPedidos("¿Cómo implementarías C-01?"), null);
+  assert.equal(A.AN.idsPedidos("No implementes C-01 todavía"), null);
+  assert.equal(A.AN.idsPedidos("Implementa C-01 excepto C-02"), null);
+  assert.deepEqual(A.AN.idsPedidos("Por favor, implementa C-01"), ["C-01"]);
+});
+
+test("el revisor y el verificador pueden inspeccionar un rango como imagen", () => {
+  for (const rol of ["revisor", "verificador"]) assert.ok(nombres(A.herramientasPara(rol)).includes("ver_imagen"));
+});
 test("roles: cada uno ve solo sus herramientas y su prompt", () => {
   const rev = nombres(A.herramientasPara("revisor"));
   assert.ok(rev.includes("backlog_agregar") && rev.includes("diagnostico_libro"));
@@ -276,11 +286,14 @@ test("verificador: si responde con texto se le recuerda cerrar con veredicto (cu
   const x = libroModelo();
   const f = modeloRoles({ verificador: [
     { content: "Creo que cumple." },
+    { tool_calls: [llamada("sin-lectura", "veredicto", { cumple: true, evidencia: "D32 = OK" })] },
+    { tool_calls: [llamada("lectura", "leer_rango", { hoja: "Modelo", rango: "D32" })] },
     { tool_calls: [llamada("1", "veredicto", { cumple: "sí", evidencia: "D32 = OK" })] },
   ] });
   const h = [{ role: "system", content: A.sistemaRol("verificador") }, { role: "user", content: "ÍTEM: x" }];
   const r = await A.ejecutarAgente(h, A.crearEjecutor(x.Excel), { fetch: f, rol: "verificador" });
   assert.deepEqual(r.veredicto, { cumple: true, evidencia: "D32 = OK" });
+  assert.match(f.enviados.verificador[2].messages.at(-1).content, /Lee el rango/);
   assert.match(f.enviados.verificador[1].messages.at(-1).content, /Termina llamando a la herramienta veredicto/);
 });
 
@@ -340,6 +353,7 @@ test("implementarItem: si el verificador rechaza, el ejecutor reintenta con lo q
     ],
     verificador: [
       { tool_calls: [llamada("v1", "veredicto", { cumple: false, evidencia: "D8 = 8.5", faltante: "D8 sigue en 8.5" })] },
+      { tool_calls: [llamada("lectura", "leer_rango", { hoja: "Modelo", rango: "D8" })] },
       { tool_calls: [llamada("v2", "veredicto", { cumple: true, evidencia: "D8 = 10.5" })] },
     ],
   });
