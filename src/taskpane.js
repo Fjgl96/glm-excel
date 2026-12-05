@@ -9,7 +9,7 @@
   // ---------- Estado ----------
   var historial = [];
   var ejecutor = null;            // uno por conversación: guarda las instantáneas para Deshacer
-  var skills = [];
+  var skills = [], guias = [];
   var memoria = "";
   var recursosListos = Promise.resolve();
   var ocupado = false;
@@ -84,14 +84,16 @@
   }
 
   // ---------- Conversación ----------
-  function promptSistema() { return A.construirSystemPrompt(skills, memoria); }
+  function promptSistema() { return A.construirSystemPrompt(skills, memoria, guias); }
 
   async function cargarRecursos() {
     var r = await Promise.all([
       fetch("/api/skills").then(function (x) { return x.ok ? x.json() : []; }).catch(function () { return []; }),
       fetch("/api/memoria").then(function (x) { return x.ok ? x.json() : {}; }).catch(function () { return {}; }),
+      fetch("/api/guias").then(function (x) { return x.ok ? x.json() : []; }).catch(function () { return []; }),
     ]);
     skills = Array.isArray(r[0]) ? r[0] : [];
+    guias = Array.isArray(r[2]) ? r[2] : [];
     memoria = (r[1] && r[1].texto) || "";
     if (historial[0] && historial[0].role === "system") historial[0].content = promptSistema();
   }
@@ -164,6 +166,7 @@
     veredicto: "Emitiendo el veredicto",
     listar_archivos: "Revisando la carpeta de trabajo", ejecutar_python: "Ejecutando Python", importar_tabla: "Importando",
     exportar_rango: "Exportando", ver_imagen: "Mirando la imagen",
+    leer_guia: "Consultando la guía", leer_dimensiones: "Revisando anchos y altos de",
   };
   var NOMBRES_SENAL = {
     errores_excel: "con errores de Excel", control_revisar: "controles en REVISAR", nombre_roto: "nombres rotos",
@@ -191,6 +194,7 @@
         return "Copiando " + donde(a.hoja_origen, a.origen) + " → " + donde(a.hoja_destino || a.hoja_origen, a.destino) +
           (a.tipo && a.tipo !== "todo" ? " (" + a.tipo + ")" : "");
       case "leer_skill": return "Cargando la skill «" + (a.nombre || "") + "»";
+      case "leer_guia": return "Consultando la guía «" + (a.nombre || "") + "»";
       case "buscar": return "Buscando «" + (a.texto || "") + "»" + (a.hoja ? " en " + a.hoja : "");
       case "guardar_preferencia": return "Guardando tu preferencia: " + recortar(a.texto, 80);
       case "mapa_hoja": return "Mapeando la hoja «" + (a.hoja || "") + "»";
@@ -229,10 +233,12 @@
       case "resumen_libro": case "listar_hojas": return "Libro mapeado";
       case "seleccion_actual": return "Selección leída: " + donde(r.hoja, r.rango);
       case "crear_hoja": return r.ya_existia ? "La hoja «" + (a.nombre || "") + "» ya existía" : "Hoja «" + (a.nombre || "") + "» creada";
-      case "dar_formato": return "Formato aplicado a " + donde(a.hoja, a.rango);
+      case "dar_formato": return "Formato aplicado a " + donde(a.hoja, a.rango) + (r.ancho_aplicado ? " · ancho " + r.ancho_aplicado.caracteres + " car. (" + r.ancho_aplicado.puntos + " pt)" : "");
       case "crear_tabla": return "Tabla «" + (r.tabla || a.nombre || "") + "» creada en " + donde(a.hoja, a.rango);
       case "ejecutar_officejs": return "Código ejecutado: " + (a.descripcion || "Office.js");
       case "leer_skill": return "Skill «" + (a.nombre || "") + "» cargada";
+      case "leer_guia": return "Guía «" + (a.nombre || "") + "» consultada";
+      case "leer_dimensiones": return "Anchos y altos leídos en " + donde(a.hoja, r.rango || a.rango || "rango usado");
       case "guardar_preferencia": return "Preferencia guardada: " + recortar(a.texto, 80);
       case "diagnostico_libro": {
         var c = r.conteo || {}, total = 0, partes = [];
@@ -873,7 +879,7 @@
           .then(function (t) { if (t) textosSkills[n] = t; }).catch(function () { /* sin la skill: el rol trae sus reglas */ });
       }));
     }
-    return { textosSkills: textosSkills, skills: skills, memoria: memoria };
+    return { textosSkills: textosSkills, skills: skills, memoria: memoria, guias: guias };
   }
   function opcionesRol(extra) {
     var o = { velocidad: $("velocidad").value, confirmacion: $("confirmacion").value, signal: controlador.signal };

@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const STATIC_DIR = path.join(ROOT, "src");
 const SKILLS_DIR = path.join(ROOT, "skills");
+const GUIAS_DIR = path.join(ROOT, "conocimiento");
 const RUNNER = path.join(ROOT, "python", "runner.py");
 const VERSION = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version || ""; } catch { return ""; } })();
 const MAX_ARCHIVO = 25 * 1024 * 1024;     // por archivo subido
@@ -95,6 +96,19 @@ export function listarSkills(dir = SKILLS_DIR) {
     const meta = {};
     if (m) for (const l of m[1].split(/\r?\n/)) { const i = l.indexOf(":"); if (i > 0) meta[l.slice(0, i).trim()] = l.slice(i + 1).trim(); }
     return { nombre: meta.name || d.name, descripcion: meta.description || "", carpeta: d.name };
+  }).filter(Boolean);
+}
+
+// ---------- Guías de conocimiento de Excel: conocimiento/<nombre>.md con frontmatter ----------
+// Los .md sin frontmatter (p. ej. README.md) no se listan.
+export function listarGuias(dir = GUIAS_DIR) {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isFile() && d.name.endsWith(".md")).map((d) => {
+    const m = /^---\s*\r?\n([\s\S]*?)\r?\n---/.exec(fs.readFileSync(path.join(dir, d.name), "utf8"));
+    if (!m) return null;
+    const meta = {};
+    for (const l of m[1].split(/\r?\n/)) { const i = l.indexOf(":"); if (i > 0) meta[l.slice(0, i).trim()] = l.slice(i + 1).trim(); }
+    return { nombre: meta.name || d.name.slice(0, -3), descripcion: meta.description || "", archivo: d.name };
   }).filter(Boolean);
 }
 
@@ -498,7 +512,7 @@ function registrar(payload, t0, usage, finish, extra = "") {
 }
 
 // ---------- Handler ----------
-export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKILLS_DIR) {
+export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKILLS_DIR, guiasDir = GUIAS_DIR) {
   let pythonOcupado = false;
   async function llamarProveedor(payload, signal) {
     const pedir = (p) => fetchImpl(`${cfg.baseUrl}/chat/completions`, {
@@ -689,6 +703,15 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
 
       if (url.pathname === "/api/skills" && req.method === "GET") {
         return send(res, 200, listarSkills(skillsDir).map(({ nombre, descripcion }) => ({ nombre, descripcion })));
+      }
+      if (url.pathname === "/api/guias" && req.method === "GET") {
+        return send(res, 200, listarGuias(guiasDir).map(({ nombre, descripcion }) => ({ nombre, descripcion })));
+      }
+      if (url.pathname.startsWith("/api/guias/") && req.method === "GET") {
+        const nombre = decodeURIComponent(url.pathname.slice("/api/guias/".length));
+        const g = listarGuias(guiasDir).find((x) => x.nombre === nombre || x.archivo === nombre);
+        if (!g) return send(res, 404, { error: "Guía no encontrada" });
+        return send(res, 200, fs.readFileSync(path.join(guiasDir, g.archivo), "utf8"), "text/markdown; charset=utf-8");
       }
       if (url.pathname.startsWith("/api/skills/") && req.method === "GET") {
         const nombre = decodeURIComponent(url.pathname.slice("/api/skills/".length));

@@ -63,6 +63,7 @@ El análisis completo del diseño está en [docs/arquitectura.md](docs/arquitect
   - `resumen_libro`: mapa del libro que se envía automáticamente al empezar.
   - `leer_rango`: valores, fórmulas y formatos.
   - `leer_csv`, `leer_tabla`, `buscar` y `seleccion_actual`.
+  - `leer_dimensiones`: anchos de columna (en caracteres y en puntos), altos de fila, ocultas, celdas combinadas y paneles inmovilizados.
 - **Análisis de modelos grandes** (calculado por código, sin gastar tokens):
   - `mapa_hoja`: secciones, ejes de tiempo, bloques de supuestos y controles.
   - `patrones_formulas`: agrupa las fórmulas de cada fila y marca lo que rompe el patrón.
@@ -70,9 +71,10 @@ El análisis completo del diseño está en [docs/arquitectura.md](docs/arquitect
 - **Backlog**: `backlog_leer`, `backlog_agregar` y `backlog_actualizar`.
 - **Archivos y fotos**: `listar_archivos`, `ejecutar_python`, `importar_tabla`, `exportar_rango` y `ver_imagen`.
 - **Escritura**:
-  - `escribir_rango`: crea la hoja si no existe, no sobrescribe sin permiso y devuelve los errores de Excel que aparecieron.
+  - `escribir_rango`: crea la hoja si no existe, no sobrescribe sin permiso y devuelve los errores de Excel que aparecieron. No escribe fórmulas con nombres en español ni con `;`, y pone formato texto a los códigos con ceros a la izquierda o de más de 15 dígitos.
   - `copiar_rango`: extiende fórmulas.
-  - `crear_hoja`, `dar_formato` y `crear_tabla`.
+  - `dar_formato`: fuente, relleno, formato de número, alineación, ancho de columnas en caracteres (lo convierte a puntos) y alto de filas.
+  - `crear_hoja` y `crear_tabla`.
 - `ejecutar_officejs` para todo lo demás: gráficos, tablas dinámicas, validación, formato condicional y formato en lote.
 
 **Skills con receta exacta** (carpeta `skills/`). El modelo ve solo el catálogo y carga la skill que necesita. Las de construcción traen el mapa de celdas, las fórmulas y el orden de pasos, así el modelo no tiene que diseñar el modelo financiero desde cero. Las de revisión fijan el estándar del backlog:
@@ -86,6 +88,25 @@ El análisis completo del diseño está en [docs/arquitectura.md](docs/arquitect
 | `implementar-backlog` | Cómo implementar un ítem y comprobarlo, con recetas para los arreglos frecuentes |
 | `estandares-modelado` | Estándares de estructura, escenarios, fórmulas copiables, controles, formato y gobierno del modelo |
 | `analisis-archivos` | Recetas para archivos y fotos: limpiar formatos en español, pivotes, conciliación, PDF y tablas fotografiadas |
+
+**Conocimiento de Excel y criterio** (carpeta `conocimiento/`). Un modelo puede saber de finanzas y aun así romper un libro por no conocer Excel como plataforma. El ejemplo típico: la interfaz de Excel muestra el ancho de columna en **caracteres** (8,43), pero Office.js lo lee y escribe en **puntos** (48). Si el modelo pone `columnWidth = 15` pensando en caracteres, deja una columna de unos 2 caracteres. Este conocimiento se trabaja en tres capas:
+
+1. **En el prompt, siempre** (sección «Conocimiento esencial de Excel», también en los roles revisor y ejecutor): unidades, `numberFormat` en en-US, fechas como números de serie, códigos con ceros como texto, 15 dígitos de precisión, matrices dinámicas y límites.
+2. **Guías con carga progresiva**: el modelo ve el catálogo y lee la que necesita con `leer_guia`.
+
+   | Guía | Contenido |
+   |---|---|
+   | `unidades-y-dimensiones` | caracteres, puntos y píxeles; conversiones; anchos recomendados; autoajuste |
+   | `formulas-y-configuracion-regional` | `formulas` vs `formulasLocal`, tabla español-inglés, matrices dinámicas, volátiles, errores |
+   | `tipos-de-datos-y-formatos` | fechas, texto vs número, precisión, códigos de formato de número, colores |
+   | `office-js` | load/sync, lotes, NullObject, límites de tamaño, errores de la API, deshacer |
+   | `limites-y-nombres` | límites de la cuadrícula; reglas para nombres de hoja, tabla y nombres definidos |
+   | `formato-y-presentacion` | estructura, alineación, celdas combinadas, encabezados, impresión |
+   | `criterio-de-decision` | preguntar o actuar, elegir herramienta, verificar, informar |
+
+3. **En las herramientas, por código**: `dar_formato` convierte caracteres a puntos, rechaza anchos y altos fuera de los límites de Excel y pone un tope de 60 caracteres al autoajustar. `escribir_rango` rechaza `=SUMA(...)` o `;` antes de pedir confirmación y dice el nombre en inglés, aplica `@` a RUC, DNI o cuentas largas, y avisa de fechas y números enviados como texto.
+
+Diferencia con `skills/`: una skill es un procedimiento para una tarea (armar un DCF); una guía es conocimiento de Excel que aplica a cualquier tarea. Para contribuir una guía, ver `conocimiento/README.md`.
 
 **Más funciones**
 
@@ -144,7 +165,7 @@ Los cambios del panel se cargan al cerrar y volver a abrir el panel. Si cambió 
 ## Pruebas
 
 ```bash
-npm test         # 76 pruebas: servidor, agente, recetas, análisis de modelos, backlog, panel de agentes, archivos, Python, visión y feedback
+npm test         # 86 pruebas: servidor, agente, recetas, análisis de modelos, backlog, panel de agentes, archivos, Python, visión, feedback y conocimiento de Excel
 npm run e2e      # el panel real en Chromium con un proveedor y un Excel simulados (requiere playwright)
 ```
 
@@ -213,6 +234,7 @@ src/analisis.js        Mapa de hojas, patrones de fórmulas, diagnóstico y back
 src/taskpane.*         Interfaz del chat en vivo
 src/functions.js       =GLM.PREGUNTAR / CLASIFICAR / EXTRAER
 skills/                Skills (SKILL.md) con receta paso a paso
+conocimiento/          Guías de conocimiento de Excel que el modelo consulta con leer_guia
 docs/arquitectura.md   Análisis integral y diseño
 tests/                 Pruebas (node --test), Excel simulado y prueba del panel en navegador
 Abrir-Asistente-GLM.cmd  Arranca el servidor y abre Excel con el complemento
