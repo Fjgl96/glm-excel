@@ -32,13 +32,100 @@
     "- Incluye controles (checks) cuando aplique, p. ej. balance que cuadra o suma de flujos.",
     "- Antes de sobrescribir datos existentes, dilo. No borres nada salvo pedido explícito.",
     "",
+    "",
+    "CONOCIMIENTO ESENCIAL DE EXCEL",
+    "- UNIDADES: Office.js mide format.columnWidth y format.rowHeight en PUNTOS. La interfaz de Excel muestra el ancho de columna en CARACTERES (ancho del dígito 0 de la fuente Normal). Ancho estándar: 8.43 car. = 64 px = 48 pt (Calibri 11). En dar_formato usa ancho_columna en caracteres (la herramienta convierte). En ejecutar_officejs convierte tú: puntos = (caracteres*7+5)*0.75. Alto de fila y tamaño de fuente: puntos (fila estándar ~15 pt). Máximos: 255 caracteres de ancho, 409 pt de alto.",
+    "- IDIOMA DE FÓRMULAS: range.formulas usa nombres en inglés y coma (SUM, IF, VLOOKUP). Nunca SUMA, SI, BUSCARV ni punto y coma, aunque el usuario tenga Excel en español. numberFormat también es en-US: '#,##0.00'.",
+    "- FECHAS son números de serie (45658 = 2025-01-01). Escríbelas con =DATE(a,m,d) o serie + formato; el texto '05/03/2025' es ambiguo según la región.",
+    "- TEXTO: códigos con ceros a la izquierda (RUC, DNI, SKU) o de más de 15 dígitos van como texto con formato '@'. Excel guarda solo 15 cifras significativas. Envía los números como números JSON, no como texto con separadores.",
+    "- Compara montos con tolerancia o ROUND (coma flotante). Evita celdas combinadas (usa CenterAcrossSelection) y funciones volátiles (OFFSET, INDIRECT, TODAY, NOW).",
+    "- Matrices dinámicas (FILTER, UNIQUE, SORT, SEQUENCE): una fórmula en una sola celda que se desborda; el área de destino debe estar vacía (#SPILL!).",
+    "- Límites: 1.048.576 filas x 16.384 columnas (XFD); nombre de hoja <= 31 caracteres sin : \\ / ? * [ ]; nombres de tabla y nombres definidos sin espacios y que no parezcan una celda (TIR2025 no sirve).",
+    "- Muchos cambios de Office.js no se pueden deshacer con Ctrl+Z: sé conservador.",
+    "",
+    "CRITERIO",
+    "- Antes de escribir, lee: respeta la estructura, estilos, anchos y convenciones que el libro ya tiene; si usa otra convención de colores o formatos, síguela.",
+    "- Pregunta solo si la respuesta cambia el resultado y no se puede deducir (sobrescribir o borrar datos, supuesto de negocio crítico, dos interpretaciones reales). En lo demás decide un valor razonable, hazlo y di qué supusiste.",
+    "- Cambio mínimo: haz lo pedido, no reformatees ni 'mejores' lo que no se pidió; propónlo al final. Prefiere fórmulas a valores calculados por ti.",
+    "- Tras cada escritura revisa 'errores_en_celdas' y 'avisos' del resultado; no digas que terminaste si quedan errores.",
+    "- Si dudas de un detalle técnico (unidades, formatos de número, fechas, fórmulas, límites, API de Office.js), consulta la GUÍA correspondiente con leer_guia antes de actuar.",
+    "",
     "Las direcciones van sin nombre de hoja (p. ej. 'B2:D10'); la hoja va en su propio parámetro.",
   ].join("\n");
 
-  function construirSystemPrompt(skills) {
-    if (!skills || !skills.length) return SYSTEM_PROMPT;
-    return SYSTEM_PROMPT + "\n\nSKILLS DISPONIBLES (carga la que encaje con leer_skill):\n" +
+  function construirSystemPrompt(skills, guias) {
+    var sp = SYSTEM_PROMPT;
+    if (guias && guias.length) sp += "\n\nGUÍAS DE CONOCIMIENTO DE EXCEL (consúltalas con leer_guia cuando el tema aplique):\n" +
+      guias.map(function (g) { return "- " + g.nombre + ": " + g.descripcion; }).join("\n");
+    if (skills && skills.length) sp += "\n\nSKILLS DISPONIBLES (carga la que encaje con leer_skill):\n" +
       skills.map(function (k) { return "- " + k.nombre + ": " + k.descripcion; }).join("\n");
+    return sp;
+  }
+
+  // ---------- Unidades: Excel muestra el ancho en caracteres, Office.js lo mide en puntos ----------
+  // Fórmulas de ECMA-376 (18.3.1.13) con el ancho máximo de dígito (MDW) de Calibri 11 = 7 px, a 96 ppp.
+  var MDW_PX = 7, PT_POR_PX = 0.75;
+  var MAX_ANCHO_CAR = 255, MAX_ALTO_PT = 409;
+  function caracteresAPixeles(car, mdw) {
+    mdw = mdw || MDW_PX; car = Number(car);
+    if (!(car > 0)) return 0;
+    return car < 1 ? Math.round(car * (mdw + 5)) : Math.round(car * mdw + 5);
+  }
+  function caracteresAPuntos(car, mdw) { return caracteresAPixeles(car, mdw) * PT_POR_PX; }
+  function puntosACaracteres(pt, mdw) {
+    mdw = mdw || MDW_PX;
+    var px = Math.round(Number(pt) / PT_POR_PX);
+    if (!(px > 0)) return 0;
+    if (px < mdw + 5) return Math.round(px / (mdw + 5) * 100) / 100;
+    return Math.floor((px - 5) / mdw * 100 + 0.5) / 100;
+  }
+
+  // ---------- Revisión de lo que se va a escribir ----------
+  // Nombres de función en español que en range.formulas (inglés) darían #NAME?.
+  var FUNCIONES_ES_EN = {
+    "SUMA": "SUM", "SI": "IF", "SI.ERROR": "IFERROR", "SI.CONJUNTO": "IFS", "SI.ND": "IFNA", "Y": "AND", "O": "OR", "NO": "NOT",
+    "BUSCARV": "VLOOKUP", "BUSCARH": "HLOOKUP", "BUSCARX": "XLOOKUP", "INDICE": "INDEX", "COINCIDIR": "MATCH", "COINCIDIRX": "XMATCH",
+    "CONTAR": "COUNT", "CONTARA": "COUNTA", "CONTAR.SI": "COUNTIF", "CONTAR.SI.CONJUNTO": "COUNTIFS", "CONTAR.BLANCO": "COUNTBLANK",
+    "SUMAR.SI": "SUMIF", "SUMAR.SI.CONJUNTO": "SUMIFS", "SUMAPRODUCTO": "SUMPRODUCT", "SUBTOTALES": "SUBTOTAL", "AGREGAR": "AGGREGATE",
+    "PROMEDIO": "AVERAGE", "PROMEDIO.SI": "AVERAGEIF", "PROMEDIO.SI.CONJUNTO": "AVERAGEIFS", "MAX.SI.CONJUNTO": "MAXIFS", "MIN.SI.CONJUNTO": "MINIFS",
+    "REDONDEAR": "ROUND", "REDONDEAR.MAS": "ROUNDUP", "REDONDEAR.MENOS": "ROUNDDOWN", "REDOND.MULT": "MROUND", "ENTERO": "INT", "RESIDUO": "MOD", "POTENCIA": "POWER", "RAIZ": "SQRT",
+    "FECHA": "DATE", "HOY": "TODAY", "AHORA": "NOW", "AÑO": "YEAR", "MES": "MONTH", "DIA": "DAY", "FIN.MES": "EOMONTH", "FECHA.MES": "EDATE", "DIAS.LAB": "NETWORKDAYS", "DIASEM": "WEEKDAY", "SIFECHA": "DATEDIF",
+    "TEXTO": "TEXT", "VALOR": "VALUE", "CONCATENAR": "CONCATENATE", "UNIRCADENAS": "TEXTJOIN", "IZQUIERDA": "LEFT", "DERECHA": "RIGHT", "EXTRAE": "MID", "LARGO": "LEN",
+    "ESPACIOS": "TRIM", "SUSTITUIR": "SUBSTITUTE", "HALLAR": "SEARCH", "ENCONTRAR": "FIND", "MAYUSC": "UPPER", "MINUSC": "LOWER", "NOMPROPIO": "PROPER",
+    "ESBLANCO": "ISBLANK", "ESERROR": "ISERROR", "ESNUMERO": "ISNUMBER", "ESTEXTO": "ISTEXT",
+    "VNA": "NPV", "TIR": "IRR", "VNA.NO.PER": "XNPV", "TIR.NO.PER": "XIRR", "PAGO": "PMT", "VA": "PV", "VF": "FV", "TASA": "RATE",
+    "FILTRAR": "FILTER", "ORDENAR": "SORT", "ORDENARPOR": "SORTBY", "UNICOS": "UNIQUE", "SECUENCIA": "SEQUENCE",
+    "DESREF": "OFFSET", "INDIRECTO": "INDIRECT", "TRANSPONER": "TRANSPOSE", "FILA": "ROW", "COLUMNA": "COLUMN", "ELEGIR": "CHOOSE", "CAMBIAR": "SWITCH",
+  };
+  var RE_ERROR_EXCEL = /^#(NULL!|DIV\/0!|VALUE!|REF!|NAME\?|NUM!|N\/A|SPILL!|CALC!|FIELD!|BLOCKED!|CONNECT!|BUSY!|UNKNOWN!|GETTING_DATA)/;
+
+  // Devuelve { errores: [...], avisos: [...], texto: [[i,j],...] }.
+  // errores: la escritura no debe hacerse. texto: celdas que deben ir con formato "@" para no perder datos.
+  function revisarEscritura(m, dir) {
+    var errores = [], avisos = [], texto = [];
+    var fechasAmbiguas = [], numerosComoTexto = [];
+    m.forEach(function (fila, i) { fila.forEach(function (v, j) {
+      var c = dir ? celdaRel(dir, i, j) : "[" + i + "," + j + "]";
+      if (typeof v !== "string") return;
+      if (v.charAt(0) === "=") {
+        // Quita textos entre comillas, nombres de hoja entre comillas simples y constantes matriciales {..}.
+        var f = v.replace(/"(?:[^"]|"")*"/g, '""').replace(/'(?:[^']|'')*'!/g, "H!").replace(/\{[^}]*\}/g, "{}");
+        if (f.indexOf(";") >= 0) errores.push(c + " " + v.slice(0, 60) + ": usa coma como separador de argumentos, no punto y coma (range.formulas es en inglés).");
+        var re = /(^|[^A-Za-z0-9_.ÁÉÍÓÚÑáéíóúñ])([A-Za-zÁÉÍÓÚÑáéíóúñ][A-Za-z0-9_.ÁÉÍÓÚÑáéíóúñ]*)\s*\(/g, x;
+        while ((x = re.exec(f))) {
+          var nombre = x[2].toUpperCase();
+          if (FUNCIONES_ES_EN[nombre]) { errores.push(c + " " + v.slice(0, 60) + ": " + nombre + " es el nombre en español; usa " + FUNCIONES_ES_EN[nombre] + "."); break; }
+        }
+        return;
+      }
+      var t = v.trim();
+      if (/^0\d+$/.test(t) || /^\d{16,}$/.test(t)) texto.push([i, j]);
+      else if (/^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}$/.test(t) && fechasAmbiguas.length < 5) fechasAmbiguas.push(c + " '" + t + "'");
+      else if (/^-?\d{1,3}([.,]\d{3})+([.,]\d+)?$/.test(t) && numerosComoTexto.length < 5) numerosComoTexto.push(c + " '" + t + "'");
+    }); });
+    if (fechasAmbiguas.length) avisos.push("Fechas escritas como texto (" + fechasAmbiguas.join(", ") + "): Excel las interpreta según la configuración regional (día/mes o mes/día). Mejor usa =DATE(año,mes,día) o el número de serie con formato de fecha. Verifica cómo quedaron.");
+    if (numerosComoTexto.length) avisos.push("Números enviados como texto con separadores (" + numerosComoTexto.join(", ") + "): envíalos como número JSON (1234.5) para evitar que se lean mal o queden como texto.");
+    return { errores: errores, avisos: avisos, texto: texto };
   }
 
   // ---------- Llamada al proxy local ----------
@@ -83,12 +170,24 @@
     }, ["pasos"]),
     fn("leer_skill", "Carga las instrucciones completas de una skill del catálogo (ver lista en el prompt).", { nombre: S }, ["nombre"]),
     fn("crear_hoja", "Crea una hoja nueva (si no existe) y la activa.", { nombre: S }, ["nombre"]),
-    fn("dar_formato", "Aplica formato a un rango.", {
+    fn("dar_formato", "Aplica formato a un rango: fuente, relleno, formato de número, alineación, ancho de columnas y alto de filas.", {
       hoja: S, rango: S,
       negrita: { type: "boolean" }, color_fondo: { type: "string", description: "Color hex, p. ej. #DDEBF7" },
-      color_fuente: S, formato_numero: { type: "string", description: "Formato de número, p. ej. #,##0.00 o 0.0%" },
-      autoajustar: { type: "boolean", description: "Autoajustar ancho de columnas" },
+      color_fuente: S, tamano_fuente: { type: "number", description: "En puntos" },
+      formato_numero: { type: "string", description: "Código de formato en-US (invariante), p. ej. #,##0.00 o 0.0% o yyyy-mm-dd o @ para texto" },
+      alineacion_horizontal: { type: "string", enum: ["General", "Left", "Center", "Right", "CenterAcrossSelection", "Justify"] },
+      alineacion_vertical: { type: "string", enum: ["Top", "Center", "Bottom"] },
+      ajustar_texto: { type: "boolean", description: "Ajustar texto (wrap) dentro de la celda" },
+      ancho_columna: { type: "number", description: "Ancho de las columnas del rango en CARACTERES, como lo muestra Excel (estándar 8.43). La herramienta lo convierte a puntos." },
+      alto_fila: { type: "number", description: "Alto de las filas del rango en PUNTOS (estándar ~15)." },
+      autoajustar: { type: "boolean", description: "Autoajustar el ancho de las columnas según el contenido del rango (pasa el rango de datos, no la columna entera)" },
+      ancho_maximo: { type: "number", description: "Tope en caracteres al autoajustar (por defecto 60)" },
+      autoajustar_filas: { type: "boolean", description: "Autoajustar el alto de las filas (útil con ajustar_texto)" },
     }, ["hoja", "rango"]),
+    fn("leer_dimensiones", "Lee anchos de columna (en caracteres y puntos), altos de fila, filas/columnas ocultas, celdas combinadas y paneles inmovilizados de un rango. Úsala antes de cambiar anchos o para imitar el estilo existente.", {
+      hoja: S, rango: { type: "string", description: "Vacío = rango usado" },
+    }, ["hoja"]),
+    fn("leer_guia", "Carga una guía de conocimiento de Excel (unidades, fórmulas, formatos, límites, Office.js, criterio). Ver lista en el prompt.", { nombre: S }, ["nombre"]),
     fn("crear_tabla", "Convierte un rango con encabezados en una tabla de Excel.", { hoja: S, rango: S, nombre: S }, ["hoja", "rango"]),
     fn("ejecutar_officejs",
       "Ejecuta código JavaScript de Office.js (API de Excel) dentro del libro. Úsalo para cualquier cosa que no cubran las otras herramientas: gráficos, tablas dinámicas, validación, formato condicional, ordenar/filtrar, nombres, etc. " +
@@ -266,6 +365,8 @@
       escribir_rango: function (a) {
         var m = normalizarMatriz(a.valores);
         var dir = ajustarRango(a.rango, m.length, m[0].length);
+        var rev = revisarEscritura(m, dir);
+        if (rev.errores.length) return Promise.resolve({ error: "No escribí nada. Corrige: " + rev.errores.slice(0, 5).join(" | ") });
         return Excel.run(async function (ctx) {
           var r = hojaPor(ctx, a.hoja).getRange(dir);
           if (!a.sobrescribir) {
@@ -274,8 +375,23 @@
             r.formulas.forEach(function (fila, i) { fila.forEach(function (f, j) { if (f !== "" && f !== null && ocupadas.length < 10) ocupadas.push(celdaRel(dir, i, j) + "=" + String(f).slice(0, 40)); }); });
             if (ocupadas.length) return { error: "Protección contra sobrescritura: " + dir + " ya tiene contenido (" + ocupadas.join("; ") + "). Elige otro rango o, si el usuario lo aprobó, repite con sobrescribir=true." };
           }
-          r.formulas = m; r.load("address"); await ctx.sync();
-          return { ok: true, escrito: limpiarDireccion(r.address) };
+          // Códigos con ceros a la izquierda o > 15 dígitos: formato texto antes de escribir, para no perder datos.
+          if (rev.texto.length) {
+            r.load("numberFormat"); await ctx.sync();
+            var nf = r.numberFormat.map(function (f) { return f.slice(); });
+            rev.texto.forEach(function (p) { nf[p[0]][p[1]] = "@"; });
+            r.numberFormat = nf;
+          }
+          r.formulas = m; r.load("address,values"); await ctx.sync();
+          var out = { ok: true, escrito: limpiarDireccion(r.address) };
+          var errs = [];
+          (r.values || []).forEach(function (fila, i) { fila.forEach(function (v, j) {
+            if (typeof v === "string" && RE_ERROR_EXCEL.test(v) && errs.length < 10) errs.push(celdaRel(dir, i, j) + " " + v);
+          }); });
+          if (errs.length) out.errores_en_celdas = errs;
+          if (rev.texto.length) out.texto_forzado = rev.texto.slice(0, 20).map(function (p) { return celdaRel(dir, p[0], p[1]); });
+          if (rev.avisos.length) out.avisos = rev.avisos;
+          return out;
         });
       },
       leer_csv: function (a) {
@@ -316,21 +432,92 @@
         });
       },
       dar_formato: function (a) {
+        if (a.ancho_columna !== undefined && !(a.ancho_columna >= 0 && a.ancho_columna <= MAX_ANCHO_CAR))
+          return Promise.resolve({ error: "ancho_columna va en caracteres, entre 0 y " + MAX_ANCHO_CAR + " (estándar 8.43). Recibí " + a.ancho_columna + "." });
+        if (a.alto_fila !== undefined && !(a.alto_fila >= 0 && a.alto_fila <= MAX_ALTO_PT))
+          return Promise.resolve({ error: "alto_fila va en puntos, entre 0 y " + MAX_ALTO_PT + " (estándar ~15). Recibí " + a.alto_fila + "." });
         return Excel.run(async function (ctx) {
           var r = hojaPor(ctx, a.hoja).getRange(limpiarDireccion(a.rango));
+          var out = { ok: true };
           if (a.negrita !== undefined) r.format.font.bold = !!a.negrita;
           if (a.color_fondo) r.format.fill.color = a.color_fondo;
           if (a.color_fuente) r.format.font.color = a.color_fuente;
+          if (a.tamano_fuente) r.format.font.size = Number(a.tamano_fuente);
+          if (a.alineacion_horizontal) r.format.horizontalAlignment = a.alineacion_horizontal;
+          if (a.alineacion_vertical) r.format.verticalAlignment = a.alineacion_vertical;
+          if (a.ajustar_texto !== undefined) r.format.wrapText = !!a.ajustar_texto;
           if (a.formato_numero) {
             r.load("rowCount,columnCount"); await ctx.sync();
             var fila = []; for (var j = 0; j < r.columnCount; j++) fila.push(a.formato_numero);
             var mat = []; for (var i = 0; i < r.rowCount; i++) mat.push(fila.slice());
             r.numberFormat = mat;
           }
-          if (a.autoajustar) r.format.autofitColumns();
+          if (a.ancho_columna !== undefined) {
+            var pt = caracteresAPuntos(a.ancho_columna);
+            r.format.columnWidth = pt;
+            out.ancho_aplicado = { caracteres: puntosACaracteres(pt), puntos: pt };
+          } else if (a.autoajustar) {
+            r.format.autofitColumns();
+            // Tope: un título largo no debe producir una columna gigante.
+            var topePt = caracteresAPuntos(a.ancho_maximo || 60);
+            r.load("columnCount"); await ctx.sync();
+            var cols = [];
+            for (var k = 0; k < Math.min(r.columnCount, 200); k++) { var c = r.getColumn(k); c.format.load("columnWidth"); cols.push(c); }
+            await ctx.sync();
+            var recortadas = 0;
+            cols.forEach(function (c) { if (c.format.columnWidth > topePt) { c.format.columnWidth = topePt; recortadas++; } });
+            if (recortadas) out.aviso = recortadas + " columna(s) superaban " + (a.ancho_maximo || 60) + " caracteres y se limitaron; considera ajustar_texto.";
+          }
+          if (a.alto_fila !== undefined) r.format.rowHeight = Number(a.alto_fila);
+          else if (a.autoajustar_filas) r.format.autofitRows();
           await ctx.sync();
-          return { ok: true };
+          return out;
         });
+      },
+      leer_dimensiones: function (a) {
+        return Excel.run(async function (ctx) {
+          var h = hojaPor(ctx, a.hoja); h.load("standardWidth,standardHeight");
+          var r = a.rango ? h.getRange(limpiarDireccion(a.rango)) : h.getUsedRange(true);
+          r.load("address,rowCount,columnCount"); await ctx.sync();
+          var nc = Math.min(r.columnCount, 100), nf = Math.min(r.rowCount, 300);
+          var cols = [], filas = [];
+          for (var j = 0; j < nc; j++) { var c = r.getColumn(j); c.load("address,columnHidden"); c.format.load("columnWidth"); cols.push(c); }
+          for (var i = 0; i < nf; i++) { var f = r.getRow(i); f.load("address,rowHidden"); f.format.load("rowHeight"); filas.push(f); }
+          await ctx.sync();
+          var out = {
+            rango: limpiarDireccion(r.address),
+            ancho_estandar_caracteres: h.standardWidth, alto_estandar_pt: h.standardHeight,
+            columnas: cols.map(function (c) {
+              var o = { columna: (/^[A-Z]+/.exec(limpiarDireccion(c.address)) || [""])[0], ancho_caracteres: puntosACaracteres(c.format.columnWidth), ancho_pt: c.format.columnWidth };
+              if (c.columnHidden) o.oculta = true;
+              return o;
+            }),
+          };
+          // Solo filas con alto distinto del estándar u ocultas, para ahorrar tokens.
+          var especiales = [];
+          filas.forEach(function (f) {
+            var n = Number((/\d+/.exec(limpiarDireccion(f.address)) || [0])[0]);
+            if (f.rowHidden) especiales.push({ fila: n, oculta: true });
+            else if (h.standardHeight && Math.abs(f.format.rowHeight - h.standardHeight) > 0.5) especiales.push({ fila: n, alto_pt: f.format.rowHeight });
+          });
+          if (especiales.length) out.filas_no_estandar = especiales.slice(0, 100);
+          if (r.columnCount > nc || r.rowCount > nf) out.nota = "Se revisaron las primeras " + nc + " columnas y " + nf + " filas.";
+          // APIs más nuevas (ExcelApi 1.7 y 1.13): si no existen, se omiten.
+          try {
+            var comb = r.getMergedAreasOrNullObject(); comb.load("address");
+            var cong = h.freezePanes.getLocationOrNullObject(); cong.load("address");
+            await ctx.sync();
+            if (!comb.isNullObject) out.celdas_combinadas = String(comb.address).split(",").map(limpiarDireccion);
+            if (!cong.isNullObject) out.paneles_inmovilizados = limpiarDireccion(cong.address);
+          } catch (e) { /* versión de Excel sin estas APIs */ }
+          return out;
+        });
+      },
+      leer_guia: async function (a) {
+        var f = opcionesEj.fetch || root.fetch;
+        var r = await f((opcionesEj.baseUrl || "") + "/api/guias/" + encodeURIComponent(String(a.nombre || "")));
+        if (!r.ok) return { error: "No existe la guía '" + a.nombre + "'." };
+        return { guia: a.nombre, contenido: await r.text() };
       },
       crear_tabla: function (a) {
         return Excel.run(async function (ctx) {
@@ -401,6 +588,8 @@
     SYSTEM_PROMPT: SYSTEM_PROMPT, resumenLibro: resumenLibro, contextoTurno: contextoTurno, construirSystemPrompt: construirSystemPrompt, HERRAMIENTAS: HERRAMIENTAS, HERRAMIENTAS_ESCRITURA: HERRAMIENTAS_ESCRITURA,
     llamarModelo: llamarModelo, crearEjecutor: crearEjecutor, ejecutarAgente: ejecutarAgente,
     ajustarRango: ajustarRango, limpiarDireccion: limpiarDireccion, normalizarMatriz: normalizarMatriz,
+    caracteresAPixeles: caracteresAPixeles, caracteresAPuntos: caracteresAPuntos, puntosACaracteres: puntosACaracteres,
+    revisarEscritura: revisarEscritura, FUNCIONES_ES_EN: FUNCIONES_ES_EN,
   };
   root.GLMAgent = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

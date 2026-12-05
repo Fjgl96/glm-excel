@@ -12,6 +12,8 @@ Qué trae:
   - `escribir_rango`, que **no sobrescribe** celdas con contenido salvo que lo autorices. También `copiar_rango` (rellena o arrastra fórmulas y copia formatos), `crear_hoja`, `dar_formato` y `crear_tabla`.
   - `plan_pasos`: el modelo muestra en el panel su lista de pasos y la va marcando.
   - **Skills con carga progresiva** (carpeta `skills/`): el modelo solo ve el nombre y la descripción de cada skill, y carga las instrucciones completas con `leer_skill` cuando el pedido encaja. Incluye `proyecto-inmobiliario`, `modelo-dcf`, `tres-estados` y `auditoria-libro`. Para crear una nueva, añade `skills/<nombre>/SKILL.md` con `name` y `description` en el encabezado.
+  - **Base de conocimiento de Excel** (carpeta `conocimiento/`): ver la sección más abajo.
+  - `leer_dimensiones` y `dar_formato` con anchos de columna en caracteres (como los muestra Excel) que se convierten a puntos (como los pide Office.js), alto de filas, alineación y ajuste de texto.
   - `ejecutar_officejs`: el modelo escribe código de la API de Excel para lo que no cubren las otras herramientas, como gráficos, tablas dinámicas, validación, formato condicional u ordenar. Ves el código y lo apruebas antes de que se ejecute.
   - Defensa contra *prompt injection*: el contenido de las celdas se trata como dato, nunca como instrucción.
   - Un prompt de sistema con buenas prácticas de modelado financiero: supuestos separados, nada de números fijos en fórmulas, formato de entradas y controles.
@@ -51,7 +53,30 @@ Luego ve a **Inicio > Asistente GLM > Abrir chat**, o escribe `=GLM.PREGUNTAR("�
 npm test
 ```
 
-Las pruebas (19) cubren el proxy, las skills (que la key no se filtre, rutas y errores), el bucle del agente con un Excel simulado (incluido el rechazo de cambios) y las funciones de celda.
+Las pruebas (25) cubren la conversión de unidades, la revisión de escrituras, las guías de conocimiento, el proxy, las skills (que la key no se filtre, rutas y errores), el bucle del agente con un Excel simulado (incluido el rechazo de cambios) y las funciones de celda.
+
+## Conocimiento de Excel y criterio
+
+Un modelo puede saber de finanzas y aun así romper un libro por no conocer Excel como plataforma. El ejemplo típico: la interfaz de Excel muestra el ancho de columna en **caracteres** (8,43), pero Office.js lo lee y escribe en **puntos** (48). Si el modelo pone `columnWidth = 15` pensando en caracteres, deja una columna de unos 2 caracteres. El complemento trabaja este conocimiento en tres capas:
+
+1. **En el prompt, siempre**: un bloque corto de conocimiento esencial (unidades, fórmulas en inglés con coma, fechas como números de serie, texto con ceros a la izquierda, 15 dígitos de precisión, límites) y de criterio (cuándo preguntar y cuándo decidir, cambio mínimo, respetar el estilo del libro, verificar).
+2. **Guías con carga progresiva** (`conocimiento/*.md`): el modelo ve el nombre y la descripción de cada una y la lee con `leer_guia` cuando el tema aplica.
+
+   | Guía | Contenido |
+   |---|---|
+   | `unidades-y-dimensiones` | caracteres, puntos y píxeles; conversiones; anchos recomendados; autoajuste |
+   | `formulas-y-configuracion-regional` | `formulas` vs `formulasLocal`, tabla español-inglés, matrices dinámicas, volátiles, errores |
+   | `tipos-de-datos-y-formatos` | fechas, texto vs número, precisión, códigos de formato de número, colores |
+   | `office-js` | load/sync, lotes, NullObject, límites de tamaño, errores de la API, deshacer |
+   | `limites-y-nombres` | límites de la cuadrícula; reglas para nombres de hoja, tabla y nombres definidos |
+   | `formato-y-presentacion` | estructura, alineación, celdas combinadas, encabezados, impresión |
+   | `criterio-de-decision` | preguntar o actuar, elegir herramienta, verificar, informar |
+
+3. **En las herramientas, por código** (lo que no conviene dejar a la memoria del modelo):
+   - `dar_formato` recibe el ancho en caracteres y lo convierte a puntos; rechaza anchos o altos fuera de los límites de Excel; al autoajustar pone un tope (60 caracteres por defecto).
+   - `escribir_rango` no escribe fórmulas con nombres en español (`SUMA`, `BUSCARV`…) ni con `;` como separador, y dice el equivalente en inglés. Aplica formato texto `@` a códigos con ceros a la izquierda o de más de 15 dígitos. Avisa de fechas y números enviados como texto, y tras escribir devuelve las celdas que quedaron con error (`#DIV/0!`, `#REF!`…).
+
+Para añadir conocimiento, crea `conocimiento/<tema>.md` con `name` y `description` en el encabezado (ver `conocimiento/README.md`). Diferencia con `skills/`: una skill es un procedimiento para una tarea (armar un DCF); una guía es conocimiento de Excel que aplica a cualquier tarea.
 
 ## Supuestos y límites del prototipo
 
@@ -101,6 +126,7 @@ src/agent.js        Herramientas sobre el libro y bucle del agente
 src/functions.js    =GLM.PREGUNTAR / CLASIFICAR / EXTRAER
 src/taskpane.*      Interfaz del chat
 skills/             Skills (SKILL.md) que el modelo carga bajo demanda
+conocimiento/       Guías de conocimiento de Excel que el modelo consulta con leer_guia
 tests/test.mjs      Pruebas (node --test)
 ```
 

@@ -11,18 +11,35 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const STATIC_DIR = path.join(ROOT, "src");
 const SKILLS_DIR = path.join(ROOT, "skills");
+const GUIAS_DIR = path.join(ROOT, "conocimiento");
 
-// Skills: carpetas skills/<nombre>/SKILL.md con frontmatter (name, description).
+function leerFrontmatter(txt) {
+  const m = /^---\s*\r?\n([\s\S]*?)\r?\n---/.exec(txt);
+  if (!m) return null;
+  const meta = {};
+  for (const l of m[1].split(/\r?\n/)) { const i = l.indexOf(":"); if (i > 0) meta[l.slice(0, i).trim()] = l.slice(i + 1).trim(); }
+  return meta;
+}
+
+// Skills (procedimientos): carpetas skills/<nombre>/SKILL.md con frontmatter (name, description).
 export function listarSkills(dir = SKILLS_DIR) {
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => {
     const f = path.join(dir, d.name, "SKILL.md");
     if (!fs.existsSync(f)) return null;
-    const txt = fs.readFileSync(f, "utf8");
-    const m = /^---\s*\n([\s\S]*?)\n---/.exec(txt);
-    const meta = {};
-    if (m) for (const l of m[1].split(/\r?\n/)) { const i = l.indexOf(":"); if (i > 0) meta[l.slice(0, i).trim()] = l.slice(i + 1).trim(); }
+    const meta = leerFrontmatter(fs.readFileSync(f, "utf8")) || {};
     return { nombre: meta.name || d.name, descripcion: meta.description || "" , carpeta: d.name };
+  }).filter(Boolean);
+}
+
+// Guías (conocimiento de Excel): archivos conocimiento/<nombre>.md con frontmatter.
+// Los .md sin frontmatter (p. ej. README.md) no se listan.
+export function listarGuias(dir = GUIAS_DIR) {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isFile() && d.name.endsWith(".md")).map((d) => {
+    const meta = leerFrontmatter(fs.readFileSync(path.join(dir, d.name), "utf8"));
+    if (!meta) return null;
+    return { nombre: meta.name || d.name.slice(0, -3), descripcion: meta.description || "", archivo: d.name };
   }).filter(Boolean);
 }
 
@@ -78,7 +95,7 @@ function readBody(req, limit = 5_000_000) {
   });
 }
 
-export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKILLS_DIR) {
+export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKILLS_DIR, guiasDir = GUIAS_DIR) {
   return async function handler(req, res) {
     try {
       const url = new URL(req.url, "https://localhost");
@@ -96,6 +113,16 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         const k = listarSkills(skillsDir).find((x) => x.nombre === nombre || x.carpeta === nombre);
         if (!k) return send(res, 404, { error: "Skill no encontrada" });
         return send(res, 200, fs.readFileSync(path.join(skillsDir, k.carpeta, "SKILL.md"), "utf8"), "text/markdown; charset=utf-8");
+      }
+
+      if (url.pathname === "/api/guias" && req.method === "GET") {
+        return send(res, 200, listarGuias(guiasDir).map(({ nombre, descripcion }) => ({ nombre, descripcion })));
+      }
+      if (url.pathname.startsWith("/api/guias/") && req.method === "GET") {
+        const nombre = decodeURIComponent(url.pathname.slice("/api/guias/".length));
+        const g = listarGuias(guiasDir).find((x) => x.nombre === nombre || x.archivo === nombre);
+        if (!g) return send(res, 404, { error: "Guía no encontrada" });
+        return send(res, 200, fs.readFileSync(path.join(guiasDir, g.archivo), "utf8"), "text/markdown; charset=utf-8");
       }
 
       if (url.pathname === "/api/chat" && req.method === "POST") {

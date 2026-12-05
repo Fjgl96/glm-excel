@@ -257,3 +257,105 @@ test("skills: catálogo en el prompt y carga bajo demanda", async () => {
 test("el prompt trata el contenido de celdas como datos (prompt injection)", () => {
   assert.match(A.SYSTEM_PROMPT, /DATO, nunca instrucciones/);
 });
+
+// ---------- Conocimiento de Excel: unidades, revisión de escrituras, dimensiones y guías ----------
+test("unidades: el ancho en caracteres se convierte a puntos como Excel (8.43 car = 64 px = 48 pt)", () => {
+  assert.equal(A.caracteresAPixeles(8.43), 64);
+  assert.equal(A.caracteresAPuntos(8.43), 48);
+  assert.equal(A.puntosACaracteres(48), 8.43);
+  assert.equal(A.caracteresAPuntos(20), 108.75);
+  assert.equal(A.puntosACaracteres(A.caracteresAPuntos(35)), 35);
+  assert.equal(A.caracteresAPuntos(0), 0);
+  // 15 "caracteres" escritos por error como puntos dan una columna de ~2 caracteres
+  assert.ok(A.puntosACaracteres(15) < 3);
+});
+
+test("revisarEscritura rechaza fórmulas en español o con punto y coma, y protege códigos", () => {
+  const r = A.revisarEscritura([["=SUMA(A1:A2)", "=IF(A1>0;1;0)", "=SUM({1,2;3,4})", '=IF(A1="a;b",1,0)', "='Pago (S/)'!A1*2", "00123", "1234567890123456789", "05/03/2025", "Lima"]], "B2");
+  assert.equal(r.errores.length, 2);
+  assert.match(r.errores[0], /^B2 .*SUMA.*SUM/);
+  assert.match(r.errores[1], /^C2 .*coma/);
+  assert.deepEqual(r.texto, [[0, 5], [0, 6]]);
+  assert.match(r.avisos.join(" "), /I2 '05\/03\/2025'.*DATE/);
+});
+
+function excelDimensiones() {
+  const ops = [];
+  const anchos = [48, 400]; // B: estándar, C: autoajustada demasiado ancha
+  const col = (j) => ({ address: `Datos!${"BC"[j]}1:${"BC"[j]}3`, columnHidden: false, load() {},
+    format: { load() {}, get columnWidth() { return anchos[j]; }, set columnWidth(v) { anchos[j] = v; ops.push(["ancho", "BC"[j], v]); } } });
+  const fila = (i) => ({ address: `Datos!B${i + 1}:C${i + 1}`, rowHidden: i === 2, load() {}, format: { load() {}, rowHeight: i === 0 ? 30 : 15 } });
+  const formato = { font: {}, fill: {}, autofitColumns() { ops.push(["autofit"]); }, autofitRows() { ops.push(["autofitRows"]); } };
+  const rango = { address: "Datos!B1:C3", rowCount: 3, columnCount: 2, load() {}, format: formato, getColumn: col, getRow: fila,
+    numberFormat: [["General", "General"], ["General", "General"], ["General", "General"]],
+    getMergedAreasOrNullObject: () => ({ isNullObject: false, address: "Datos!B1:C1", load() {} }) };
+  Object.defineProperty(formato, "columnWidth", { set(v) { ops.push(["ancho_rango", v]); } });
+  const hoja = { standardWidth: 8.43, standardHeight: 15, load() {}, getRange: () => rango, getUsedRange: () => rango,
+    freezePanes: { getLocationOrNullObject: () => ({ isNullObject: false, address: "Datos!A1", load() {} }) } };
+  const ctx = { sync: async () => {}, workbook: { worksheets: { getItem: () => hoja } } };
+  return { Excel: { run: (fn) => fn(ctx) }, ops };
+}
+
+test("dar_formato: ancho en caracteres se aplica en puntos, valida rangos y limita el autoajuste", async () => {
+  const { Excel, ops } = excelDimensiones();
+  const ej = A.crearEjecutor(Excel);
+  const r = await ej("dar_formato", { hoja: "Datos", rango: "B1:C3", ancho_columna: 12 });
+  assert.deepEqual(ops.at(-1), ["ancho_rango", 66.75]);
+  assert.deepEqual(r.ancho_aplicado, { caracteres: 12, puntos: 66.75 });
+  assert.match((await ej("dar_formato", { hoja: "Datos", rango: "B1", ancho_columna: 300 })).error, /caracteres/);
+  assert.match((await ej("dar_formato", { hoja: "Datos", rango: "B1", alto_fila: 500 })).error, /puntos/);
+  const a = await ej("dar_formato", { hoja: "Datos", rango: "B1:C3", autoajustar: true });
+  assert.ok(ops.some((o) => o[0] === "autofit"));
+  assert.deepEqual(ops.at(-1), ["ancho", "C", A.caracteresAPuntos(60)]);
+  assert.match(a.aviso, /1 columna/);
+});
+
+test("leer_dimensiones devuelve anchos en caracteres y puntos, filas especiales, combinadas y paneles", async () => {
+  const { Excel } = excelDimensiones();
+  const d = await A.crearEjecutor(Excel)("leer_dimensiones", { hoja: "Datos", rango: "B1:C3" });
+  assert.deepEqual(d.columnas[0], { columna: "B", ancho_caracteres: 8.43, ancho_pt: 48 });
+  assert.equal(d.columnas[1].columna, "C");
+  assert.deepEqual(d.filas_no_estandar, [{ fila: 1, alto_pt: 30 }, { fila: 3, oculta: true }]);
+  assert.deepEqual(d.celdas_combinadas, ["B1:C1"]);
+  assert.equal(d.paneles_inmovilizados, "A1");
+});
+
+test("escribir_rango: bloquea fórmulas en español, fuerza texto en códigos y reporta errores de celda", async () => {
+  const { Excel, escrituras, ctx } = excelFalso();
+  const ej = A.crearEjecutor(Excel);
+  const mal = await ej("escribir_rango", { hoja: "Datos", rango: "D1", valores: [["=SUMA(B2:B3)"]] });
+  assert.match(mal.error, /No escribí nada.*SUM/);
+  assert.equal(escrituras.length, 0);
+  // Simula un rango vacío que, tras escribir, contiene un error.
+  const formatos = [];
+  ctx.workbook.worksheets.getItem = () => ({ getRange: (dir) => ({
+    address: `Datos!${dir}`, load() {}, formulas: [["", ""]], numberFormat: [["General", "General"]],
+    set numberFormat(v) { formatos.push(v); }, get numberFormat() { return [["General", "General"]]; },
+    values: [["00123", "#DIV/0!"]],
+  }) });
+  const r = await ej("escribir_rango", { hoja: "Datos", rango: "D1", valores: [["00123", "=1/0"]] });
+  assert.equal(r.ok, true);
+  assert.deepEqual(formatos[0], [["@", "General"]]);
+  assert.deepEqual(r.texto_forzado, ["D1"]);
+  assert.deepEqual(r.errores_en_celdas, ["E1 #DIV/0!"]);
+});
+
+test("guías de conocimiento: catálogo en el prompt, carga bajo demanda y sin rutas fuera", async () => {
+  const { listarGuias } = await import("../server.mjs");
+  const lista = listarGuias();
+  assert.ok(lista.length >= 6);
+  assert.ok(lista.every((g) => g.nombre && g.descripcion));
+  assert.ok(lista.some((g) => g.nombre === "unidades-y-dimensiones"));
+  const sp = A.construirSystemPrompt([], lista);
+  assert.match(sp, /GUÍAS DE CONOCIMIENTO/);
+  assert.match(sp, /PUNTOS/);
+  const s = await levantar(getConfig({}), async () => {});
+  const base = `http://127.0.0.1:${s.address().port}`;
+  try {
+    assert.equal((await (await fetchReal(base + "/api/guias")).json()).length, lista.length);
+    const ej = A.crearEjecutor(excelFalso().Excel, { baseUrl: base, fetch: fetchReal });
+    const g = await ej("leer_guia", { nombre: "unidades-y-dimensiones" });
+    assert.match(g.contenido, /8,43 car\. → 64 px → 48 pt/);
+    assert.match((await ej("leer_guia", { nombre: "../server" })).error, /No existe/);
+  } finally { s.close(); }
+});

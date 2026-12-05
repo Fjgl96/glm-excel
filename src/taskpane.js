@@ -6,11 +6,14 @@
   var ocupado = false;
   var $ = function (id) { return document.getElementById(id); };
 
-  var skills = [];
+  var skills = [], guias = [];
   var skillsListo = Promise.resolve();
-  function reiniciar() { historial = [{ role: "system", content: A.construirSystemPrompt(skills) }]; panelPlan = null; }
+  function promptSistema() { return A.construirSystemPrompt(skills, guias); }
+  function reiniciar() { historial = [{ role: "system", content: promptSistema() }]; panelPlan = null; }
   async function cargarSkills() {
-    try { var r = await fetch("/api/skills"); skills = await r.json(); historial[0].content = A.construirSystemPrompt(skills); } catch (e) { skills = []; }
+    try { var r = await fetch("/api/skills"); skills = await r.json(); } catch (e) { skills = []; }
+    try { var g = await fetch("/api/guias"); guias = await g.json(); } catch (e) { guias = []; }
+    historial[0].content = promptSistema();
   }
   var panelPlan = null;
   function mostrarPlan(pasos) {
@@ -33,13 +36,14 @@
   }
 
   var ETIQUETAS = {
-    leer_csv: "Leyendo (CSV)", copiar_rango: "Copiando a", leer_skill: "Cargando la skill", resumen_libro: "Mapeando el libro", listar_hojas: "Revisando las hojas", leer_tabla: "Leyendo la tabla", buscar: "Buscando", ejecutar_officejs: "Ejecutando código", seleccion_actual: "Leyendo tu selección", leer_rango: "Leyendo",
+    leer_csv: "Leyendo (CSV)", leer_dimensiones: "Leyendo anchos y altos de", leer_guia: "Consultando la guía", copiar_rango: "Copiando a", leer_skill: "Cargando la skill", resumen_libro: "Mapeando el libro", listar_hojas: "Revisando las hojas", leer_tabla: "Leyendo la tabla", buscar: "Buscando", ejecutar_officejs: "Ejecutando código", seleccion_actual: "Leyendo tu selección", leer_rango: "Leyendo",
     escribir_rango: "Escribiendo en", crear_hoja: "Creando la hoja", dar_formato: "Dando formato a", crear_tabla: "Creando tabla en",
   };
   function describir(nombre, a) {
     if (nombre === "ejecutar_officejs") return "Ejecutando código: " + (a.descripcion || "");
     if (nombre === "copiar_rango") return "Copiando " + a.origen + " → " + (a.hoja_destino || a.hoja_origen) + " · " + a.destino + (a.tipo ? " (" + a.tipo + ")" : "");
     if (nombre === "leer_skill") return "Cargando la skill " + a.nombre;
+    if (nombre === "leer_guia") return "Consultando la guía " + a.nombre;
     if (nombre === "buscar") return "Buscando “" + a.texto + "”";
     var donde = [a.hoja, a.rango, a.nombre].filter(Boolean).join(" · ");
     return (ETIQUETAS[nombre] || nombre) + (donde ? " " + donde : "");
@@ -76,7 +80,7 @@
     ocupado = true; $("enviar").disabled = true; $("entrada").value = "";
     agregar("usuario", texto);
     await skillsListo;
-    if (historial.length === 1) historial[0].content = A.construirSystemPrompt(skills);
+    if (historial.length === 1) historial[0].content = promptSistema();
     var contenido = texto;
     if (!historial.some(function (m) { return m.role === "user"; })) {
       // Primer mensaje: adjunta el mapa del libro para que el modelo se oriente.
@@ -128,7 +132,7 @@
     skillsListo = cargarSkills();
     $("form").addEventListener("submit", enviar);
     $("entrada").addEventListener("keydown", function (e) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) enviar(e); });
-    $("nuevo").addEventListener("click", function () { reiniciar(); historial[0].content = A.construirSystemPrompt(skills); $("chat").innerHTML = ""; agregar("sistema", "Conversación nueva."); });
+    $("nuevo").addEventListener("click", function () { reiniciar(); $("chat").innerHTML = ""; agregar("sistema", "Conversación nueva."); });
     verEstado();
   });
 })();
