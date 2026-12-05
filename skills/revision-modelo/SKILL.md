@@ -20,6 +20,9 @@ El estándar es el de un revisor senior: cada ítem se puede ejecutar y verifica
 ## Pasos (plan_pasos con estos 5)
 1. Orientarte. Usa el RESUMEN DEL LIBRO y las SEÑALES que ya vienen en el mensaje. Para cada hoja de más de 60 filas llama a mapa_hoja (secciones, ejes de tiempo, controles con su causa, bloques de constantes).
 2. Integridad → ítems Corregir. Recorre las señales en este orden:
+   - control_tautologico: el control compara algo consigo mismo y nunca puede fallar. Es Corregir aunque diga OK: da una seguridad que no existe. Propón el control independiente que corresponde (p. ej. total del detalle vs. total del resumen calculado por otra vía).
+   - unidades_sospechosas: lee la fórmula y las etiquetas o encabezados de sus referencias; si el monto sale de personas, horas o factores sin un costo o tarifa, es Corregir con el valor actual y el esperado (p. ej. «S/ 4.81/h; con el costo de mano de obra E46 sería ~S/ 23/h»).
+   - supuesto_sin_uso: busca con buscar si el concepto se calcula por otro camino y compara las dos cifras (p. ej. Supuestos 75 % vs. 80 % calculado). Es Corregir si contradice al modelo; si solo sobra, Mejorar.
    - control_revisar con rol «causa»: lee las celdas que compara su fórmula (p. ej. =IF($G$40>=0,"OK","REVISAR") → lee G40 y su fórmula) y explica por qué falla y qué arrastra. Los controles «agregado» y «enlace» solo repiten la causa: menciónalos dentro del mismo ítem (criterio: todos en OK).
    - errores_excel: lee la celda y su primera precedente con error.
    - tabla_valores_fijos con nombre de resultados o escenarios: compara 2 o 3 cifras de la tabla con las mismas cifras del modelo vivo. Si difieren, es Corregir con las cifras de ambos lados.
@@ -27,6 +30,7 @@ El estándar es el de un revisor senior: cada ítem se puede ejecutar y verifica
    - numero_fijo: solo es hallazgo si esconde un supuesto (tasas, factores de escenario, horizontes como /59 o *0.85). Tolerancias de controles (0.01) y centinelas (999) no.
    - nombre_roto: lista los nombres a eliminar o reparar.
    - paneles_inmovilizados de más: Mejorar (presentación), salvo que tape el modelo.
+   - Revisa también las partidas de la skill estandares-modelado que las señales no detectan: capital de trabajo sobre la base correcta, depreciación tratada como salida de caja, balance de apertura incoherente con los días de rotación, caja que llega a negativo sin caja mínima ni crédito.
    - Revisa también unidades y formatos: unidad que no coincide con el valor (unidad «mes» y el valor es una fecha), porcentajes mostrados como número, signos invertidos entre secciones.
 3. Supuestos y lógica → ítems Mejorar. Lee el bloque de supuestos (filas que indique mapa_hoja) con su columna de notas y fuentes. Busca:
    - supuestos fuera de rango o incoherentes con su propia nota o benchmark (cítalo: «costo de adquisición S/ 25 vs. S/ 120 del benchmark citado en H60»);

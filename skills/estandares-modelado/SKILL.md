@@ -12,6 +12,12 @@ description: Estándares para construir o modificar modelos financieros en Excel
 - Periodos en columnas y conceptos en filas; la columna de etiquetas siempre a la izquierda con la unidad en el título de la sección («S/ miles»).
 - Paneles inmovilizados: solo la fila de encabezados de periodos y la columna de etiquetas.
 
+## Supuestos vivos
+- Todo supuesto alimenta al menos una fórmula. Un supuesto que nadie usa engaña: si el modelo calcula ese concepto por otro camino (p. ej. «costo de ventas 75 %» en Supuestos, pero el costo sale del detalle y da 80 %), elimina el supuesto o conéctalo, y muestra el valor resultante como dato calculado, no como entrada. diagnostico_libro lo marca como supuesto_sin_uso.
+- Ventas y costos con los mismos drivers: si los costos salen de cajas × costo unitario, las ventas salen de cajas × precio. Así el margen es una palanca que se puede mover, no solo un resultado.
+- Supuestos que cambian en el tiempo (días de cobro, precios, inflación) van por periodo o por año, no como un único valor para todo el horizonte.
+- Una sola base de tiempo: si los periodos son meses calendario, los días salen de la fecha (DAY(EOMONTH(fecha,0))) y las tasas anuales se convierten con (1+tasa)^(1/12)−1, no con /12 y 30 días a la vez.
+
 ## Supuestos y escenarios
 - Una fila por supuesto: Concepto | Escenario 1 | Escenario 2 | Escenario 3 | En uso | Unidad | Fuente o nota.
 - «En uso» = INDEX o CHOOSE con UNA celda selectora (lista desplegable). Todo el modelo lee solo la columna «En uso».
@@ -25,15 +31,39 @@ description: Estándares para construir o modificar modelos financieros en Excel
 - Rampas: interpolación con la fracción del plazo (inicio + (madurez − inicio) × fracción).
 - Sin plugs que fuercen resultados; si una calibración es necesaria, con su control.
 
-## Controles
+## Controles que de verdad controlan
+- Un control compara DOS CAMINOS DE CÁLCULO INDEPENDIENTES. Válidos: activo vs. pasivo + patrimonio; caja del flujo vs. caja del balance; suma por filas vs. suma por columnas; total del detalle vs. total del resumen calculado por otra vía; saldos que no pueden ser negativos.
+- No sirven (nunca pueden fallar): un total contra la misma suma que lo forma (B136 = B71+B78+… comparado con B71+B78+…), una celda contra su copia (B148 = B136 comparado con B136). Dan una seguridad falsa. diagnostico_libro los marca como control_tautologico.
+- Un control de una columna de periodo apunta a su propia columna (el de C compara celdas de C), igual que el resto de la fila.
+- No te valides solo: que tus controles digan OK no prueba que el modelo esté bien. Antes de dar por terminado un modelo, corre diagnostico_libro y resuelve control_tautologico, supuesto_sin_uso y unidades_sospechosas.
 - Bloque de controles al final: balance cuadra, flujo = variación de caja, saldos que no pueden ser negativos, calibraciones y conciliaciones entre formatos.
 - Cada control: =IF(condición,"OK","REVISAR"); una bandera global que los cuenta; el resumen muestra la bandera y el detalle de qué falla.
 - Las tablas de resultados guardadas (corridas de escenarios) llevan fecha y un control contra el modelo vivo.
+
+## Unidades
+- Cada fila declara su unidad (en la etiqueta «(S/)», «(personas)», «(h)» o en una columna Unidad), y cada fórmula debe tener sentido dimensional: costo por hora = costo ÷ horas, no personas ÷ horas. diagnostico_libro marca como unidades_sospechosas un monto que sale solo de conteos, tiempos, porcentajes o factores.
+- Los factores de conversión (÷ 1000 para miles) se nombran como factores, no con una unidad de moneda.
+
+## Partidas que suelen salir mal en un modelo integrado
+- Capital de trabajo sobre la base correcta: inventario y cuentas por pagar comerciales salen del costo de la MERCADERÍA (compras), no del costo de ventas total. Planilla, alquiler, peajes y servicios no se inventarían ni suelen ir a proveedores con los mismos días.
+- Partidas no monetarias: la depreciación y amortización es gasto pero no salida de caja. Si está dentro del costo, súmala de vuelta en el flujo, y el activo que se deprecia (p. ej. la flota) debe estar en el activo fijo. Una sola depreciación por activo: no la cuentes en el costo y otra vez en el estado de resultados.
+- Balance de apertura coherente con los supuestos: el saldo inicial de inventario, cuentas por cobrar y por pagar debe corresponder a los días de rotación del primer periodo, o el salto del mes 1 debe explicarse en una nota. Si no, el flujo del mes 1 queda distorsionado.
+- Caja: si puede quedar en negativo, agrega caja mínima, línea de crédito (revolvente) con su interés y un control «caja ≥ mínimo».
+- Impuestos: impuesto por pagar en el balance, pagos a cuenta y arrastre de pérdidas según el país. Para Perú, consulta la guía modelos-peru (IGV, impuesto a la renta, participación de trabajadores, gratificaciones y CTS).
 
 ## Formato
 - Entradas: fuente azul #0000FF y fondo #FFF2CC. Fórmulas: negro. Enlaces a otras hojas: verde. Resultados clave: negrita (o fondo verde claro).
 - Montos #,##0;(#,##0);- · porcentajes 0.0% · múltiplos 0.0x · fechas mmm-yy o yyyy-mm-dd. La unidad declarada debe coincidir con el valor (no «mes» si el valor es una fecha).
 - Leyenda de colores al inicio del modelo.
+
+## Entregable profesional (lo que pide un gerente o un banco)
+- Encabezados con fechas reales (ene-27, feb-27…) desde una celda de fecha de inicio, no «Mes 1…36».
+- Resumen anual (flujos = suma, saldos = último mes) y ratios: margen bruto, EBITDA y neto, ROE, liquidez, DSCR (capacidad de pago de deuda) y ciclo de caja.
+- Escenarios (base, pesimista, optimista) con selector, y sensibilidad de los 3 o 4 drivers clave.
+- Una hoja de control central que junte todos los checks en un semáforo y un gráfico o dashboard de lo principal.
+- Portada o notas: versión, autor, fuentes de los supuestos y cómo usar el modelo.
+- Sin hojas de prueba sueltas (Sheet1, Hoja1 con datos de ensayo): elimínalas o pide permiso para hacerlo.
+- Al entregar, di qué de esta lista quedó pendiente.
 
 ## Gobierno del modelo
 - Celda «Versión» y hoja «Cambios» (fecha, versión, autor, cambio, ítem del backlog).

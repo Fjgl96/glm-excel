@@ -122,3 +122,5 @@ Marca el plan como hecho y responde con 4 a 6 viñetas: qué construiste y dónd
 ## Notas
 - Los intereses usan la deuda inicial de cada año para evitar referencias circulares. Si el usuario pide intereses sobre deuda promedio, explícale que crea circularidad y que requiere activar el cálculo iterativo.
 - Para más años, copia la columna G a la derecha (origen G18:G55).
+- Esta receta es anual y simple: el inventario y las cuentas por pagar salen del costo de ventas porque aquí todo el costo es mercadería. Si el usuario pide un modelo mensual o con detalle de costos (planilla, alquiler, flota), sigue la sección «Partidas que suelen salir mal» de estandares-modelado: inventario y CxP solo sobre la mercadería, depreciación sumada de vuelta en el flujo con su activo fijo, balance de apertura coherente con los días de rotación, caja mínima y fechas reales en los encabezados.
+- Antes de la respuesta final, corre diagnostico_libro: si aparece control_tautologico, supuesto_sin_uso o unidades_sospechosas, corrígelo antes de decir que el modelo está listo.

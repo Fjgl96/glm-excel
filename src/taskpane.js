@@ -174,6 +174,7 @@
     errores_excel: "con errores de Excel", control_revisar: "controles en REVISAR", nombre_roto: "nombres rotos",
     tabla_valores_fijos: "tablas de valores fijos", constante_entre_formulas: "valores entre fórmulas", rompe_patron: "fórmulas fuera de patrón",
     rangos_fijos: "rangos fijos por periodo", numero_fijo: "números fijos en fórmulas", paneles_inmovilizados: "paneles inmovilizados de más",
+    control_tautologico: "controles que no pueden fallar", unidades_sospechosas: "unidades sospechosas", supuesto_sin_uso: "supuestos sin uso",
   };
   function cumple(a) { return a && (a.cumple === true || /^(true|s[ií]|yes)$/i.test(String(a.cumple))); }
   var PREPARANDO = {

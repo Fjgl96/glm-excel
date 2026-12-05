@@ -44,7 +44,8 @@
       "4. PLAN. Si la tarea tiene más de 2 acciones, llama a plan_pasos con 3 a 8 pasos cortos. Actualízalo en la MISMA respuesta en la que ejecutas la siguiente acción.",
       "5. EJECUTAR POR PARTES. En cada respuesta haz UNA acción de escritura (puede ir junto con plan_pasos). Construye bloque a bloque: estructura y supuestos → cálculos → resultados → formato → verificación. NUNCA intentes escribir todo un modelo en una sola llamada.",
       "   Límites por llamada: escribir_rango ≤ " + LIMITES.filasEscritura + " filas y ≤ " + LIMITES.celdasEscritura + " celdas; ejecutar_officejs ≤ " + LIMITES.codigoCaracteres + " caracteres. Si te pasas, la herramienta devuelve error y pierdes tiempo.",
-      "6. VERIFICAR. Cada escritura te devuelve los errores de Excel que detectó (errores_excel) y una muestra de resultados de fórmulas (resultados_formulas). Si hay errores, corrígelos antes de seguir. Al terminar, lee los resultados clave y comprueba que tienen sentido.",
+      "6. VERIFICAR. No te valides solo: que tus propios controles digan OK no prueba nada si comparan algo consigo mismo. Un control debe comparar dos caminos de cálculo independientes (activo vs. pasivo + patrimonio, caja del flujo vs. caja del balance), nunca un total contra la suma que lo forma ni una celda contra su copia. Antes de dar por terminado un modelo, llama a diagnostico_libro y corrige las señales control_tautologico, supuesto_sin_uso (un supuesto que ninguna fórmula usa) y unidades_sospechosas (p. ej. un costo por hora calculado con personas en vez de soles).",
+      "   Cada escritura te devuelve los errores de Excel que detectó (errores_excel) y una muestra de resultados de fórmulas (resultados_formulas). Si hay errores, corrígelos antes de seguir. Al terminar, lee los resultados clave y comprueba que tienen sentido.",
       "7. INFORMAR. Antes de cada acción escribe UNA frase corta de lo que vas a hacer (el usuario la ve en vivo). Al terminar, resume en 3 a 6 viñetas: qué construiste y dónde (Hoja!Rango), resultados clave y supuestos que el usuario debe validar.",
     ],
     razonamiento: [
@@ -953,13 +954,14 @@
           var hojas = ctx.workbook.worksheets; hojas.load("items/name"); await ctx.sync();
           var nombres = hojas.items.map(function (h) { return h.name; }).filter(function (n) { return n !== HOJA_BACKLOG && (!a.hoja || n === a.hoja); });
           if (a.hoja && !nombres.length) return { error: "No existe la hoja «" + a.hoja + "»." };
-          var senales = [], revisadas = [], notas = [];
+          var senales = [], revisadas = [], notas = [], datosHojas = [];
           for (var i = 0; i < nombres.length; i++) {
             var c = await cargarDatos(ctx, nombres[i], null, { r1c1: true, max: LIMITES.celdasDiagnostico });
             if (c.vacia) continue;
             revisadas.push(nombres[i] + " (" + c.filas + "x" + c.columnas + ")");
             if (c.recorte) notas.push(nombres[i] + ": " + c.recorte);
             senales = senales.concat(AN.senales(c.d));
+            datosHojas.push(c.d);
             try {
               var fp = ctx.workbook.worksheets.getItem(nombres[i]).freezePanes.getLocationOrNullObject();
               fp.load("address"); await ctx.sync();
@@ -970,8 +972,11 @@
           try {
             var ns = ctx.workbook.names; ns.load("items/name,items/formula,items/type"); await ctx.sync();
             senales = AN.nombresRotos(ns.items).slice(0, 10).concat(senales);
+            var nombresLibro = ns.items;
           } catch (e) { /* sin nombres */ }
-          var orden = { errores_excel: 0, control_revisar: 1, nombre_roto: 2, tabla_valores_fijos: 3, constante_entre_formulas: 4, rompe_patron: 5, rangos_fijos: 6, numero_fijo: 7, paneles_inmovilizados: 8 };
+          // Supuestos sin uso: necesita ver todas las fórmulas del libro, así que solo sin filtro de hoja.
+          if (!a.hoja) senales = senales.concat(AN.supuestosSinUso(datosHojas, nombresLibro || []));
+          var orden = { errores_excel: 0, control_revisar: 1, control_tautologico: 1, unidades_sospechosas: 2, supuesto_sin_uso: 2, nombre_roto: 2, tabla_valores_fijos: 3, constante_entre_formulas: 4, rompe_patron: 5, rangos_fijos: 6, numero_fijo: 7, paneles_inmovilizados: 8 };
           senales.sort(function (x, y) { return (orden[x.tipo] == null ? 9 : orden[x.tipo]) - (orden[y.tipo] == null ? 9 : orden[y.tipo]); });
           var conteo = {};
           senales.forEach(function (s) { conteo[s.tipo] = (conteo[s.tipo] || 0) + 1; });

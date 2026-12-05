@@ -103,8 +103,15 @@ El análisis completo del diseño está en [docs/arquitectura.md](docs/arquitect
    | `limites-y-nombres` | límites de la cuadrícula; reglas para nombres de hoja, tabla y nombres definidos |
    | `formato-y-presentacion` | estructura, alineación, celdas combinadas, encabezados, impresión |
    | `criterio-de-decision` | preguntar o actuar, elegir herramienta, verificar, informar |
+   | `modelos-peru` | IGV, impuesto a la renta (pagos a cuenta, arrastre de pérdidas), participación, gratificaciones, CTS, EsSalud, estacionalidad |
 
 3. **En las herramientas, por código**: `dar_formato` convierte caracteres a puntos, rechaza anchos y altos fuera de los límites de Excel y pone un tope de 60 caracteres al autoajustar. `escribir_rango` rechaza `=SUMA(...)` o `;` antes de pedir confirmación y dice el nombre en inglés, aplica `@` a RUC, DNI o cuentas largas, y avisa de fechas y números enviados como texto.
+4. **Criterio de revisión, por código** (`diagnostico_libro`). El agente no se valida solo: antes de entregar un modelo corre el diagnóstico, que marca tres fallas que un revisor senior encontró en un modelo real hecho por el agente:
+   - `control_tautologico`: un control que compara un total con la misma suma que lo forma, o una celda con su copia. Siempre dice OK y no controla nada.
+   - `unidades_sospechosas`: un monto (S/) calculado solo con personas, horas, porcentajes o factores, sin un costo ni una tarifa. Ejemplo: «costo hora-hombre» = personas ÷ horas × 1000.
+   - `supuesto_sin_uso`: un valor de la hoja Supuestos que ninguna fórmula usa (p. ej. «costo de ventas 75 %» cuando el modelo calcula 80 % por otro camino).
+
+   Lo que no se puede detectar con reglas (base del capital de trabajo, depreciación como salida de caja, balance de apertura, caja mínima, impuestos y planilla de Perú, entregable con fechas, resumen anual, ratios y escenarios) quedó como criterio en las skills `estandares-modelado`, `revision-modelo` y `tres-estados`, y en la guía `modelos-peru`.
 
 Diferencia con `skills/`: una skill es un procedimiento para una tarea (armar un DCF); una guía es conocimiento de Excel que aplica a cualquier tarea. Para contribuir una guía, ver `conocimiento/README.md`.
 

@@ -370,6 +370,218 @@
     return mapa;
   }
 
+  // ---------- Criterio: controles que no controlan, unidades y supuestos sin uso ----------
+  // Fallas típicas de un modelo hecho por IA que luego se «valida» solo con sus propios controles.
+
+  function formulaEn(d, dir) {
+    var p = /^([A-Z]+)(\d+)$/.exec(String(dir).replace(/\$/g, "").toUpperCase()); if (!p) return null;
+    var i = Number(p[2]) - d.fila0, j = colANumero(p[1]) - d.col0;
+    if (i < 0 || j < 0 || i >= d.filas || j >= d.cols) return null;
+    return d.formulas[i][j];
+  }
+  // Quita espacios, $ y paréntesis externos que envuelven toda la expresión.
+  function limpiarExpr(e) {
+    e = String(e || "").replace(/\s+/g, "").replace(/\$/g, "").toUpperCase();
+    for (;;) {
+      if (e.charAt(0) !== "(" || e.charAt(e.length - 1) !== ")") return e;
+      var nivel = 0, envuelve = true;
+      for (var k = 0; k < e.length; k++) {
+        if (e[k] === "(") nivel++; else if (e[k] === ")") nivel--;
+        if (nivel === 0 && k < e.length - 1) { envuelve = false; break; }
+      }
+      if (!envuelve) return e;
+      e = e.slice(1, -1);
+    }
+  }
+  // Parte una expresión en el primer operador de nivel superior de la lista (fuera de paréntesis y comillas).
+  function partirNivel(e, ops) {
+    var nivel = 0, comillas = false;
+    for (var k = 1; k < e.length; k++) {
+      var ch = e[k];
+      if (ch === '"') comillas = !comillas;
+      if (comillas) continue;
+      if (ch === "(") nivel++; else if (ch === ")") nivel--;
+      else if (nivel === 0) {
+        for (var o = 0; o < ops.length; o++) {
+          var op = ops[o];
+          if (e.substr(k, op.length) === op && !/[*\/^+\-=<>,(]/.test(e[k - 1])) {
+            if (op === "=" && (e[k - 1] === "<" || e[k - 1] === ">")) continue;
+            if ((op === "<" || op === ">") && (e[k + 1] === "=" || e[k + 1] === ">")) continue;
+            return [e.slice(0, k), e.slice(k + op.length)];
+          }
+        }
+      }
+    }
+    return null;
+  }
+  // Una celda suelta se reemplaza por su fórmula (hasta 4 niveles): B148 → B136 → B71+B78+…
+  function expandir(d, e) {
+    e = limpiarExpr(e);
+    for (var n = 0; n < 4 && /^[A-Z]{1,3}\d+$/.test(e); n++) {
+      var f = formulaEn(d, e);
+      if (!esFormula(f) || /!/.test(f)) break;
+      e = limpiarExpr(f.slice(1));
+    }
+    // Suma de términos: el orden no importa (B1+B2 = B2+B1).
+    if (/^[A-Z0-9:+]+$/.test(e) && e.indexOf("+") > 0) e = e.split("+").sort().join("+");
+    return e;
+  }
+  // Los dos lados que compara un control: ABS(x-y)<tol, IF(x=y,…), ROUND(x-y,…)=0, o x-y en una fila de control.
+  function ladosControl(formula, esFilaControl) {
+    var t = String(formula).slice(1), m;
+    var re = /(ABS|ROUND)\(/gi;
+    while ((m = re.exec(t))) {
+      var ini = m.index + m[0].length, nivel = 1, k = ini;
+      for (; k < t.length && nivel; k++) { if (t[k] === "(") nivel++; else if (t[k] === ")") nivel--; }
+      var dentro = t.slice(ini, k - 1), coma = partirNivel(dentro, [","]);
+      if (coma) dentro = coma[0];
+      var p = partirNivel(limpiarExpr(dentro), ["-"]);
+      if (p) return p;
+    }
+    var si = /^IF\((.*)\)$/i.exec(limpiarExpr(t));
+    if (si) {
+      var cond = partirNivel(si[1], [","]);
+      var c = cond ? partirNivel(limpiarExpr(cond[0]), ["<>", "=", "<", ">"]) : null;
+      if (c && !/^-?[\d.]+$/.test(c[1]) && !/^-?[\d.]+$/.test(c[0])) return c;
+      if (c) { var resta = partirNivel(limpiarExpr(/^-?[\d.]+$/.test(c[1]) ? c[0] : c[1]), ["-"]); if (resta) return resta; }
+    }
+    if (esFilaControl) return partirNivel(limpiarExpr(t), ["-"]);
+    return null;
+  }
+  function controlesTautologicos(d) {
+    var out = [], vistos = {};
+    for (var i = 0; i < d.filas; i++) {
+      var filaControl = ETIQUETA_CONTROL.test(etiquetaFila(d, i));
+      for (var j = 0; j < d.cols; j++) {
+        var f = d.formulas[i][j], v = d.valores[i][j];
+        if (!esFormula(f)) continue;
+        var esControl = (typeof v === "string" && CONTROL_TEXTO.test(v.trim())) || typeof v === "boolean" || (filaControl && esNumero(v));
+        if (!esControl) continue;
+        var clave = d.r1c1 ? d.r1c1[i][j] : formulaAR1C1(f, d.fila0 + i, d.col0 + j);
+        if (vistos[clave]) continue;
+        var lados = ladosControl(f, filaControl);
+        if (!lados) continue;
+        var a = expandir(d, lados[0]), b = expandir(d, lados[1]);
+        if (!a || !b || /^-?[\d.]+$/.test(a)) continue;
+        if (a === b) {
+          vistos[clave] = true;
+          out.push({ tipo: "control_tautologico", hoja: d.hoja, celda: celda(d, i, j), etiqueta: etiquetaCelda(d, i, j), formula: corto(f, 120),
+            detalle: "compara " + limpiarExpr(lados[0]) + " con " + limpiarExpr(lados[1]) + ", que se calculan igual (" + corto(a, 60) + "): el control nunca puede fallar. Un control debe comparar dos caminos de cálculo independientes." });
+        }
+      }
+    }
+    return out.slice(0, 10);
+  }
+
+  // Unidades: moneda, conteo, tiempo, porcentaje o adimensional, según la etiqueta o el encabezado de la columna.
+  var UNIDADES = [
+    ["adimensional", /\b(factor|conversion|escala|multiplicador|indice)\b/],
+    ["porcentaje", /(%|\bporcentaje\b|\btasa\b|\bmargen\b|\bratio\b|\bcoeficiente\b)/],
+    ["moneda", /(s\/|\bsoles\b|us\$|\busd\b|\bpen\b|\$|\bcosto|\bcoste|\bprecio|\bmonto|\bimporte|\bsueldo|\bsalario|\bremuneraci|\btarifa|\bingreso|\bgasto|\bpago\b|\bcaja\b|\bdinero\b)/],
+    ["conteo", /(\bn[°º.]|\bnro\b|\bnumero de\b|\bcantidad\b|\bpersonas\b|\btrabajadores\b|\bempleados\b|\bheadcount\b|\bunidades\b|\bcajas\b|\bbotellas\b|\bvehiculos\b|\bcamiones\b|\bclientes\b)/],
+    ["tiempo", /\b(horas?|dias|meses|anos|semanas|h\/persona|jornada)\b/],
+  ];
+  function claseUnidad(texto) {
+    var t = sinTildes(texto);
+    if (!t) return null;
+    var par = /\(([^)]*)\)\s*$/.exec(t); // la unidad entre paréntesis al final manda: «Costo hora hombre (S/)»
+    if (par) for (var k = 0; k < UNIDADES.length; k++) if (UNIDADES[k][1].test(par[1])) return UNIDADES[k][0];
+    for (var q = 0; q < UNIDADES.length; q++) if (UNIDADES[q][1].test(t)) return UNIDADES[q][0];
+    return null;
+  }
+  // Encabezado de columna: texto inmediatamente encima, dentro del mismo bloque (sin filas vacías de por medio).
+  function encabezadoColumna(d, i, j) {
+    for (var k = i - 1; k >= 0 && i - k <= 60; k--) {
+      var v = d.valores[k][j], f = d.formulas[k][j];
+      if (v === "" || v == null) return null;
+      if (esTexto(v) && !esFormula(f)) return v;
+    }
+    return null;
+  }
+  function unidadCelda(d, i, j) {
+    var etiq = etiquetaFila(d, i);
+    if (/\b(factor|conversi)/.test(sinTildes(etiq))) return "adimensional";
+    var porEtiqueta = /\([^)]*\)\s*$/.test(etiq) ? claseUnidad(etiq) : null;
+    if (porEtiqueta) return porEtiqueta;
+    var enc = encabezadoColumna(d, i, j), porEnc = enc ? claseUnidad(enc) : null;
+    if (porEnc && !/^(valor|monto|total)$/i.test(String(enc).trim())) return porEnc;
+    return claseUnidad(etiq);
+  }
+  function unidadesSospechosas(d) {
+    var out = [], vistos = {};
+    for (var i = 0; i < d.filas; i++) for (var j = 0; j < d.cols; j++) {
+      var f = d.formulas[i][j];
+      if (!esFormula(f) || /!/.test(f) || j === columnaEtiquetas(d)) continue;
+      var clave = d.r1c1 ? d.r1c1[i][j] : formulaAR1C1(f, d.fila0 + i, d.col0 + j);
+      if (vistos[clave]) continue; vistos[clave] = true;
+      if (unidadCelda(d, i, j) !== "moneda") continue;
+      var refs = refsLocales(f);
+      if (!refs.length) continue;
+      var clases = [], desconocida = false, detalle = [];
+      refs.forEach(function (r) {
+        var ii = r.f0 - d.fila0, jj = r.c0 - d.col0;
+        if (ii < 0 || jj < 0 || ii >= d.filas || jj >= d.cols) { desconocida = true; return; }
+        var c = unidadCelda(d, ii, jj);
+        if (!c) { desconocida = true; return; }
+        clases.push(c); detalle.push(numeroACol(r.c0) + r.f0 + " (" + c + ")");
+      });
+      if (desconocida || !clases.length || clases.indexOf("moneda") >= 0) continue;
+      // Un monto que sale solo de conteos, tiempos, porcentajes o factores: falta el precio, la tarifa o el costo.
+      out.push({ tipo: "unidades_sospechosas", hoja: d.hoja, celda: celda(d, i, j), etiqueta: etiquetaFila(d, i), formula: corto(f, 120),
+        detalle: "el resultado es un monto pero ninguna referencia está en moneda: " + detalle.join(", ") + ". ¿Debería usar un costo, precio o tarifa?" });
+      if (out.length >= 10) break;
+    }
+    return out;
+  }
+
+  // Supuestos sin uso: constantes de hojas de supuestos que ninguna fórmula del libro referencia.
+  var HOJA_SUPUESTOS = /supuest|input|entrada|parametr|premisa|assumption|driver/i;
+  function refsLibro(formula, hojaPropia) {
+    var out = [], m, t = String(formula || "").replace(/"(?:[^"]|"")*"/g, " ");
+    var re = /(?:(?:'((?:[^']|'')+)'|([A-Za-z0-9_.ÁÉÍÓÚÑáéíóúñ]+))!)?\$?([A-Z]{1,3})?\$?(\d+)?(?::\$?([A-Z]{1,3})?\$?(\d+)?)?/g;
+    while ((m = re.exec(t))) {
+      if (!m[0]) { re.lastIndex++; continue; }
+      var hoja = m[1] ? m[1].replace(/''/g, "'") : (m[2] || hojaPropia);
+      if (!m[3] && !m[5]) continue;
+      var antes = t[m.index - 1];
+      if (!m[1] && !m[2] && antes && /[A-Za-z0-9_.]/.test(antes)) continue;
+      if (!m[4] && !m[5] && !m[6]) continue; // texto suelto («SUM», nombres)
+      var c0 = m[3] ? colANumero(m[3]) : 1, r0 = m[4] ? Number(m[4]) : 1;
+      var c1 = m[5] ? colANumero(m[5]) : (m[6] || m[0].indexOf(":") < 0 ? c0 : 16384), r1 = m[6] ? Number(m[6]) : (m[0].indexOf(":") >= 0 ? (m[4] ? r0 : 1048576) : r0);
+      if (m[0].indexOf(":") >= 0 && !m[4] && !m[6]) { r0 = 1; r1 = 1048576; } // A:A
+      out.push({ hoja: hoja.toLowerCase(), f0: Math.min(r0, r1), f1: Math.max(r0, r1), c0: Math.min(c0, c1), c1: Math.max(c0, c1) });
+    }
+    return out;
+  }
+  function supuestosSinUso(hojas, nombres) {
+    var usos = [];
+    hojas.forEach(function (d) {
+      for (var i = 0; i < d.filas; i++) for (var j = 0; j < d.cols; j++) {
+        var f = d.formulas[i][j];
+        if (esFormula(f)) usos = usos.concat(refsLibro(f.slice(1), d.hoja));
+      }
+    });
+    // Un nombre definido cuenta como uso solo si alguna fórmula lo menciona.
+    var textoFormulas = hojas.map(function (d) { return d.formulas.map(function (f) { return f.filter(esFormula).join(" "); }).join(" "); }).join(" ").toUpperCase();
+    (nombres || []).forEach(function (n) {
+      if (n && n.name && new RegExp("(^|[^A-Z0-9_.])" + String(n.name).toUpperCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^A-Z0-9_.(])").test(textoFormulas)) {
+        usos = usos.concat(refsLibro(String(n.formula || "").replace(/^=/, ""), ""));
+      }
+    });
+    var out = [];
+    hojas.filter(function (d) { return HOJA_SUPUESTOS.test(d.hoja); }).forEach(function (d) {
+      var hoja = d.hoja.toLowerCase();
+      for (var i = 0; i < d.filas; i++) for (var j = 0; j < d.cols; j++) {
+        if (!esNumero(d.valores[i][j]) || esFormula(d.formulas[i][j]) || !etiquetaFila(d, i)) continue;
+        var fila = d.fila0 + i, col = d.col0 + j;
+        var usado = usos.some(function (u) { return u.hoja === hoja && fila >= u.f0 && fila <= u.f1 && col >= u.c0 && col <= u.c1; });
+        if (!usado) out.push({ tipo: "supuesto_sin_uso", hoja: d.hoja, celda: celda(d, i, j), etiqueta: etiquetaFila(d, i), valor: d.valores[i][j],
+          detalle: "ninguna fórmula del libro usa este supuesto: o el modelo calcula ese concepto por otro camino (y el supuesto engaña al lector) o falta conectarlo" });
+      }
+    });
+    return out.slice(0, 15);
+  }
+
   // ---------- Señales de revisión (diagnóstico) ----------
   function senales(d) {
     var out = [];
@@ -383,6 +595,7 @@
       if (a.rol === "causa") x.formula = a.formula;
       out.push(x);
     });
+    out = out.concat(controlesTautologicos(d), unidadesSospechosas(d));
     // Patrones por fila
     var porTipo = { constante_entre_formulas: [], rompe_patron: [], rangos_fijos: [] };
     for (var f = 0; f < d.filas; f++) {
@@ -632,6 +845,7 @@
     preparar: preparar, mapaHoja: mapaHoja, patronesFormulas: patronesFormulas, senales: senales, analizarFila: analizarFila,
     ejesTiempo: ejesTiempo, secciones: secciones, controles: controles, tablasConstantes: tablasConstantes, numerosFijos: numerosFijos,
     nombresRotos: nombresRotos, panelesExcesivos: panelesExcesivos,
+    controlesTautologicos: controlesTautologicos, unidadesSospechosas: unidadesSospechosas, supuestosSinUso: supuestosSinUso, claseUnidad: claseUnidad, refsLibro: refsLibro,
     COLUMNAS_BACKLOG: COLUMNAS_BACKLOG, ESTADOS: ESTADOS, leerBacklog: leerBacklog, ordenarBacklog: ordenarBacklog, resumenBacklog: resumenBacklog,
     normalizarItems: normalizarItems, normalizarEstado: normalizarEstado, siguienteNumero: siguienteNumero, idDe: idDe, filaBacklog: filaBacklog,
     idsPedidos: idsPedidos, pideRevision: pideRevision, comoTexto: comoTexto, mapaPorDefecto: mapaPorDefecto, colANumero: colANumero, numeroACol: numeroACol, formulaAR1C1: formulaAR1C1, matrizR1C1: matrizR1C1,
