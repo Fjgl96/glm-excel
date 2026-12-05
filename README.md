@@ -1,4 +1,4 @@
-# Asistente GLM para Excel (v0.6)
+# Asistente GLM para Excel (v0.7)
 
 Complemento de Excel open source al estilo de Claude para Excel, con tu propia API key. Funciona con GLM (Z.ai) o con cualquier proveedor compatible con OpenAI: OpenRouter, DeepSeek, Ollama local y otros.
 

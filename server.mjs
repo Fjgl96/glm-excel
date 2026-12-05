@@ -836,6 +836,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         console.log(`Python ${py.version}: ${py.exe} (${libs})`);
       } else console.log("Python: no encontrado. " + AYUDA_PYTHON);
       console.log(`Archivos y resultados: ${cfg.trabajoDir} · visión: ${cfg.visionModels.join(" → ")}`);
+      console.log(`Conocimiento: ${listarGuias().length} guías de Excel · ${listarSkills().length} skills`);
     });
   });
 }
