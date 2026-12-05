@@ -16,8 +16,13 @@
     if (cache.has(clave)) return cache.get(clave);
     var p = root.GLMAgent.llamarModelo(
       [{ role: "system", content: sistema }, { role: "user", content: usuario }],
-      { temperature: 0, max_tokens: 1024 }
-    ).then(function (m) { return String(m.content || "").trim(); });
+      // Esfuerzo bajo y margen amplio: GLM siempre razona y el razonamiento cuenta en max_tokens.
+      { esfuerzo: "low", max_tokens: 4096, stream: false, temperature: 0.2 }
+    ).then(function (m) {
+      var t = String(m.content || "").trim();
+      if (!t && m.finish_reason === "length") throw new Error("El modelo no alcanzó a responder; acorta la pregunta.");
+      return t;
+    });
     cache.set(clave, p);
     try { return await p; } catch (e) { cache.delete(clave); throw e; }
   }

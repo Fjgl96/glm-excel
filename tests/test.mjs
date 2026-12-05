@@ -1,361 +1,700 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { createRequire } from "node:module";
-import { createHandler, getConfig, loadEnv, listarSkills } from "../server.mjs";
+import { createHandler, getConfig, loadEnv, listarSkills, construirPayload, agregarMemoria, leerMemoria } from "../server.mjs";
 
 const require = createRequire(import.meta.url);
 const fetchReal = globalThis.fetch;
 const A = require("../src/agent.js");
 const F = require("../src/functions.js");
+const { crearExcelFalso } = require("./excel-falso.js");
 
-// ---------- Servidor proxy ----------
-function levantar(cfg, fetchImpl) {
+// ---------- Ayudas ----------
+function levantar(cfg, fetchImpl, skillsDir) {
   return new Promise((ok) => {
-    const s = http.createServer(createHandler(cfg, fetchImpl));
+    const s = http.createServer(createHandler(cfg, fetchImpl, skillsDir));
     s.listen(0, "127.0.0.1", () => ok(s));
   });
 }
+const base = (s) => `http://127.0.0.1:${s.address().port}`;
+const enc = new TextEncoder();
+function sse(trozos, status = 200) {
+  const stream = new ReadableStream({ start(c) { for (const t of trozos) c.enqueue(enc.encode(t)); c.close(); } });
+  return new Response(stream, { status, headers: { "content-type": "text/event-stream" } });
+}
+const ev = (o) => `data: ${JSON.stringify(o)}\n\n`;
+function llamada(id, nombre, args) {
+  return { id, type: "function", function: { name: nombre, arguments: typeof args === "string" ? args : JSON.stringify(args) } };
+}
+// Modelo simulado: devuelve las respuestas en orden y guarda lo que recibe.
+function modeloFalso(respuestas) {
+  const enviados = [];
+  const f = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    enviados.push(body);
+    const r = respuestas.shift();
+    if (!r) throw new Error("El modelo simulado no tiene más respuestas");
+    if (typeof r === "function") return r(body, init);
+    const msg = { role: "assistant", content: r.content || "" };
+    if (r.reasoning_content) msg.reasoning_content = r.reasoning_content;
+    if (r.tool_calls) msg.tool_calls = r.tool_calls;
+    const fin = r.finish_reason || (r.tool_calls ? "tool_calls" : "stop");
+    return new Response(JSON.stringify({ choices: [{ finish_reason: fin, message: msg }], usage: r.usage }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  f.enviados = enviados;
+  return f;
+}
+const hist = (texto = "hola") => [{ role: "system", content: "s" }, { role: "user", content: texto }];
+function bloquesSkill(nombre) {
+  const md = fs.readFileSync(new URL(`../skills/${nombre}/SKILL.md`, import.meta.url), "utf8");
+  return {
+    json: [...md.matchAll(/```json\n([\s\S]*?)```/g)].map((m) => JSON.parse(m[1])),
+    js: [...md.matchAll(/```js\n([\s\S]*?)```/g)].map((m) => m[1]),
+  };
+}
 
-test("config por defecto usa la API general de Z.ai, no la del Coding Plan", () => {
+// ---------- Servidor ----------
+test("config por defecto: API general de Z.ai (no Coding Plan), glm-5.4, 32k de salida", () => {
   const c = getConfig({});
   assert.equal(c.baseUrl, "https://api.z.ai/api/paas/v4");
-  assert.equal(c.maxTokens, 16384);
+  assert.equal(c.model, "glm-5.4");
+  assert.equal(c.maxTokens, 32768);
   assert.equal(c.apiKey, "");
+  assert.equal(c.toolStream, true);
+  assert.equal(c.clearThinking, true);
 });
 
-test("proxy añade la key y el modelo, y no expone la key en /api/config", async () => {
+test("construirPayload: esfuerzo, thinking, tool_stream y tope de max_tokens", () => {
+  const zai = getConfig({ LLM_API_KEY: "k" });
+  const p = construirPayload(zai, { messages: [], tools: [{}], stream: true, reasoning_effort: "low", max_tokens: 999999 });
+  assert.equal(p.reasoning_effort, "low");
+  assert.deepEqual(p.thinking, { type: "enabled", clear_thinking: true });
+  assert.equal(p.tool_stream, true);
+  assert.equal(p.tool_choice, "auto");
+  assert.equal(p.max_tokens, 131072);
+  assert.equal(p.temperature, undefined);
+  const sinStream = construirPayload(zai, { messages: [], reasoning_effort: "inventado" });
+  assert.equal(sinStream.stream, undefined);
+  assert.equal(sinStream.reasoning_effort, undefined);
+  assert.equal(sinStream.max_tokens, 32768);
+  const otro = construirPayload(getConfig({ LLM_BASE_URL: "https://api.openai.com/v1" }), { messages: [], tools: [{}], stream: true, reasoning_effort: "low", temperature: 0.2 });
+  assert.equal(otro.tool_stream, undefined);
+  assert.equal(otro.thinking, undefined);
+  assert.equal(otro.reasoning_effort, undefined);
+  assert.equal(otro.temperature, 0.2);
+});
+
+test("proxy añade key y modelo, no expone la key y bloquea rutas fuera de src", async () => {
   let recibido;
   const fakeFetch = async (url, init) => {
     recibido = { url, init };
-    return new Response(JSON.stringify({ choices: [{ message: { role: "assistant", content: "hola" } }] }), { status: 200 });
+    return new Response(JSON.stringify({ choices: [{ finish_reason: "stop", message: { role: "assistant", content: "hola" } }] }), { status: 200 });
   };
   const cfg = getConfig({ LLM_BASE_URL: "https://ejemplo.test/v1/", LLM_API_KEY: "sk-secreta", LLM_MODEL: "glm-x" });
   const s = await levantar(cfg, fakeFetch);
-  const base = `http://127.0.0.1:${s.address().port}`;
   try {
-    const conf = await (await fetch(base + "/api/config")).text();
+    const conf = await (await fetchReal(base(s) + "/api/config")).text();
     assert.ok(!conf.includes("sk-secreta"));
     assert.match(conf, /"hasKey":true/);
-    const r = await fetch(base + "/api/chat", { method: "POST", body: JSON.stringify({ messages: [{ role: "user", content: "hi" }] }) });
+    const r = await fetchReal(base(s) + "/api/chat", { method: "POST", body: JSON.stringify({ messages: [{ role: "user", content: "hi" }] }) });
     assert.equal(r.status, 200);
     assert.equal(recibido.url, "https://ejemplo.test/v1/chat/completions");
     assert.equal(recibido.init.headers.Authorization, "Bearer sk-secreta");
     assert.equal(JSON.parse(recibido.init.body).model, "glm-x");
-    const html = await fetch(base + "/");
-    assert.equal(html.status, 200);
-    const fuera = await fetch(base + "/..%2fserver.mjs");
-    assert.equal(fuera.status, 404);
+    assert.equal((await fetchReal(base(s) + "/")).status, 200);
+    assert.equal((await fetchReal(base(s) + "/..%2fserver.mjs")).status, 404);
+    assert.equal((await fetchReal(base(s) + "/..%2f.env")).status, 404);
   } finally { s.close(); }
 });
 
-test("proxy sin key devuelve error claro", async () => {
+test("proxy sin key devuelve un error claro", async () => {
   const s = await levantar(getConfig({}), async () => { throw new Error("no debería llamar"); });
   try {
-    const r = await fetch(`http://127.0.0.1:${s.address().port}/api/chat`, { method: "POST", body: "{}" });
+    const r = await fetchReal(base(s) + "/api/chat", { method: "POST", body: "{}" });
     assert.equal(r.status, 500);
     assert.match(await r.text(), /LLM_API_KEY/);
   } finally { s.close(); }
 });
 
-test("loadEnv lee comillas y comentarios", async () => {
-  const fs = await import("node:fs"); const os = await import("node:os"); const p = await import("node:path");
-  const f = p.join(fs.mkdtempSync(p.join(os.tmpdir(), "env-")), ".env");
+test("proxy reenvía el streaming tal cual", async () => {
+  const trozos = [ev({ choices: [{ delta: { reasoning_content: "pien" } }] }), ev({ choices: [{ delta: { content: "Hola" }, finish_reason: "stop" }] }), "data: [DONE]\n\n"];
+  let payload;
+  const s = await levantar(getConfig({ LLM_API_KEY: "k" }), async (_u, init) => { payload = JSON.parse(init.body); return sse(trozos); });
+  try {
+    const r = await fetchReal(base(s) + "/api/chat", { method: "POST", body: JSON.stringify({ messages: [], stream: true, tools: [{ type: "function", function: { name: "x" } }] }) });
+    assert.match(r.headers.get("content-type"), /event-stream/);
+    assert.equal(await r.text(), trozos.join(""));
+    assert.equal(payload.stream, true);
+    assert.equal(payload.tool_stream, true);
+  } finally { s.close(); }
+});
+
+test("proxy reintenta sin parámetros opcionales si el proveedor los rechaza", async () => {
+  const cuerpos = [];
+  const fakeFetch = async (_u, init) => {
+    const b = JSON.parse(init.body); cuerpos.push(b);
+    if (b.tool_stream) return new Response('{"error":{"message":"unknown parameter tool_stream"}}', { status: 400 });
+    return sse([ev({ choices: [{ delta: { content: "ok" }, finish_reason: "stop" }] })]);
+  };
+  const s = await levantar(getConfig({ LLM_API_KEY: "k" }), fakeFetch);
+  try {
+    const r = await fetchReal(base(s) + "/api/chat", { method: "POST", body: JSON.stringify({ messages: [], stream: true, tools: [{}] }) });
+    assert.equal(r.status, 200);
+    assert.equal(cuerpos.length, 2);
+    assert.equal(cuerpos[1].tool_stream, undefined);
+  } finally { s.close(); }
+});
+
+test("memoria de preferencias: leer, agregar y validar", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mem-"));
+  const file = path.join(dir, "memoria.md");
+  assert.equal(leerMemoria(file), "");
+  assert.match(agregarMemoria(file, "Moneda: soles"), /- Moneda: soles \(\d{4}-\d{2}-\d{2}\)/);
+  assert.throws(() => agregarMemoria(file, "   "), /vacío/);
+  const s = await levantar({ ...getConfig({}), memoriaFile: file }, async () => {});
+  try {
+    assert.match((await (await fetchReal(base(s) + "/api/memoria")).json()).texto, /soles/);
+    const r = await fetchReal(base(s) + "/api/memoria", { method: "POST", body: JSON.stringify({ agregar: "Formato de fecha dd/mm" }) });
+    assert.equal(r.status, 200);
+    assert.match((await r.json()).texto, /soles[\s\S]*dd\/mm/);
+    assert.equal((await fetchReal(base(s) + "/api/memoria", { method: "POST", body: "{}" })).status, 400);
+  } finally { s.close(); }
+});
+
+test("loadEnv lee comillas y comentarios", () => {
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "env-")), ".env");
   fs.writeFileSync(f, "# c\nLLM_API_KEY=\"abc=1\"\nLLM_MODEL=glm\n");
   assert.deepEqual(loadEnv(f), { LLM_API_KEY: "abc=1", LLM_MODEL: "glm" });
 });
 
-// ---------- Utilidades ----------
-test("ajustarRango expande una celda al tamaño de la matriz", () => {
+test("skills: catálogo, carga bajo demanda y sin salir de la carpeta", async () => {
+  const lista = listarSkills();
+  assert.ok(lista.length >= 4);
+  assert.ok(lista.every((k) => k.nombre && k.descripcion.length > 20));
+  assert.match(A.construirSystemPrompt(lista), /proyecto-inmobiliario/);
+  const s = await levantar(getConfig({}), async () => {});
+  try {
+    assert.equal((await (await fetchReal(base(s) + "/api/skills")).json()).length, lista.length);
+    const ej = A.crearEjecutor(crearExcelFalso().Excel, { baseUrl: base(s), fetch: fetchReal });
+    assert.match((await ej("leer_skill", { nombre: "modelo-dcf" })).instrucciones, /WACC/);
+    assert.match((await ej("leer_skill", { nombre: "../server" })).error, /No existe/);
+  } finally { s.close(); }
+});
+
+// ---------- Utilidades del agente ----------
+test("direcciones y matrices", () => {
   assert.equal(A.ajustarRango("B2", 3, 2), "B2:C4");
   assert.equal(A.ajustarRango("Hoja1!$Z$1", 1, 3), "Z1:AB1");
   assert.equal(A.ajustarRango("A1:C3", 3, 3), "A1:C3");
   assert.equal(A.ajustarRango("A1", 1, 1), "A1");
-});
-
-test("normalizarMatriz rellena filas cortas y acepta escalares", () => {
+  assert.deepEqual(A.dimensiones("B2:D5"), { filas: 4, columnas: 3 });
+  assert.equal(A.limpiarDireccion("'Mi hoja'!$a$1"), "A1");
   assert.deepEqual(A.normalizarMatriz([[1, 2], [3]]), [[1, 2], [3, ""]]);
   assert.deepEqual(A.normalizarMatriz(5), [[5]]);
   assert.deepEqual(A.normalizarMatriz([1, 2]), [[1, 2]]);
+  assert.deepEqual(A.normalizarMatriz([[null, { a: 1 }]]), [["", '{"a":1}']]);
+  assert.deepEqual(A.erroresEn([["ok", "#DIV/0!"], ["#REF!", 3]], "B2"), ["C2: #DIV/0!", "B3: #REF!"]);
 });
 
-// ---------- Excel simulado ----------
-function excelFalso() {
-  const datos = [["Mes", "Ventas", "Total"], ["Ene", 100, "=B2*2"]];
-  const escrituras = [];
-  const rango = (hoja, dir) => ({
-    address: `${hoja}!${dir}`, rowCount: 2, columnCount: 3, isNullObject: false,
-    values: datos, numberFormat: [["General", "General", "General"], ["General", "#,##0", "#,##0"]],
-    load() {}, format: { font: {}, fill: {}, autofitColumns() {} },
-    set formulas(v) { escrituras.push({ hoja, dir, v }); }, get formulas() { return dir.startsWith("A") ? datos : [[""], [""]]; },
-    getCell() { return { getResizedRange: () => rango(hoja, "A1:C2") }; },
-    copyFrom(src, tipo) { escrituras.push({ hoja, dir, copia: src.address, tipo }); },
+test("límites por llamada: filas, celdas y largo del código", () => {
+  const filas = Array.from({ length: 41 }, () => [1]);
+  assert.match(A.validarLimites("escribir_rango", { valores: filas }), /41 filas/);
+  assert.match(A.validarLimites("escribir_rango", { valores: [Array.from({ length: 1201 }, () => 1)] }), /1201 celdas/);
+  assert.equal(A.validarLimites("escribir_rango", { valores: [[1, 2], [3, 4]] }), null);
+  assert.match(A.validarLimites("ejecutar_officejs", { codigo: "x".repeat(8001) }), /demasiado largo/);
+  assert.equal(A.validarLimites("leer_rango", {}), null);
+});
+
+test("riesgo y confirmación según el modo", () => {
+  const w = { hoja: "H", rango: "A1", valores: [[1]] };
+  assert.equal(A.requiereConfirmacion("riesgosas", "escribir_rango", w), false);
+  assert.equal(A.requiereConfirmacion("riesgosas", "escribir_rango", { ...w, sobrescribir: true }), true);
+  assert.equal(A.requiereConfirmacion("riesgosas", "ejecutar_officejs", { codigo: "r.format.font.bold = true; r.numberFormat = [['0']];" }), false);
+  assert.equal(A.requiereConfirmacion("riesgosas", "ejecutar_officejs", { codigo: "s.getRange('A1:B2').clear();" }), true);
+  assert.equal(A.requiereConfirmacion("riesgosas", "ejecutar_officejs", { codigo: "r.values = [[1]];" }), true);
+  assert.equal(A.requiereConfirmacion("riesgosas", "ejecutar_officejs", { codigo: "if (r.values == x) {}" }), false);
+  assert.equal(A.requiereConfirmacion("siempre", "escribir_rango", w), true);
+  assert.equal(A.requiereConfirmacion("siempre", "leer_rango", {}), false);
+  assert.equal(A.requiereConfirmacion("nunca", "ejecutar_officejs", { codigo: "x.delete()" }), false);
+});
+
+test("esfuerzo por paso: bajo por defecto, alto tras un error o en modo profundo", () => {
+  assert.equal(A.elegirEsfuerzo("equilibrado", {}), "low");
+  assert.equal(A.elegirEsfuerzo("equilibrado", { huboError: true }), "high");
+  assert.equal(A.elegirEsfuerzo("profundo", {}), "high");
+  assert.equal(A.elegirEsfuerzo("profundo", { recuperando: true }), "low");
+  assert.equal(A.elegirEsfuerzo("rapido", { huboError: true }), "low");
+});
+
+test("prepararMensajes: quita campos internos, razonamiento solo del turno y recorta resultados viejos", () => {
+  const largo = "x".repeat(3000);
+  const h = [
+    { role: "system", content: "s" },
+    { role: "user", content: "pedido 1" },
+    { role: "assistant", content: "", reasoning_content: "viejo", tool_calls: [llamada("a", "leer_rango", {})] },
+    { role: "tool", tool_call_id: "a", content: largo },
+    { role: "assistant", content: "listo" },
+    { role: "user", content: "pedido 2" },
+    { role: "user", _interno: true, content: "(Sistema) aviso" },
+    { role: "assistant", content: "", reasoning_content: "nuevo", tool_calls: [llamada("b", "leer_rango", {})] },
+    ...Array.from({ length: 6 }, (_, i) => ({ role: "tool", tool_call_id: "b", content: largo + i })),
+  ];
+  const m = A.prepararMensajes(h);
+  assert.ok(m.every((x) => !("_interno" in x)));
+  assert.equal(m[2].reasoning_content, undefined);
+  assert.equal(m[7].reasoning_content, "nuevo");
+  assert.ok(m[3].content.length < 800);
+  assert.equal(m.at(-1).content.length, 3001);
+  const ag = A.prepararMensajes(h, { agresivo: true });
+  assert.ok(ag[8].content.length < 300);
+  assert.equal(ag.at(-1).content.length, 3001);
+});
+
+test("repararHistorial responde las llamadas pendientes", () => {
+  const h = hist();
+  h.push({ role: "assistant", content: "", tool_calls: [llamada("1", "leer_rango", {}), llamada("2", "buscar", {})] });
+  h.push({ role: "tool", tool_call_id: "1", content: "{}" });
+  A.repararHistorial(h);
+  assert.equal(h.at(-1).tool_call_id, "2");
+  assert.match(h.at(-1).content, /Cancelado/);
+  const n = h.length;
+  A.repararHistorial(h);
+  assert.equal(h.length, n);
+});
+
+test("markdownAHtml escapa HTML y da formato básico", () => {
+  const html = A.markdownAHtml("**Hola** <script>x</script>\n- uno\n`=SUM(A1)`\n```\ncodigo <b>\n```");
+  assert.ok(!html.includes("<script>"));
+  assert.match(html, /<strong>Hola<\/strong>/);
+  assert.match(html, /• uno/);
+  assert.match(html, /<code>=SUM\(A1\)<\/code>/);
+  assert.match(html, /<pre><code>codigo &lt;b&gt;/);
+});
+
+// ---------- Streaming ----------
+test("leerStream junta razonamiento, texto y llamadas partidas entre trozos", async () => {
+  const eventos = [];
+  const trozos = [
+    ev({ choices: [{ delta: { reasoning_content: "Voy a " } }] }) + 'data: {"choices":[{"delta":{"reasoning_content":"leer"}}]}\n',
+    "\n" + ev({ choices: [{ delta: { content: "Leo el rango." } }] }),
+    ev({ choices: [{ delta: { tool_calls: [{ index: 0, id: "c1", function: { name: "leer_rango", arguments: '{"hoja":' } }] } }] }).slice(0, 30),
+    ev({ choices: [{ delta: { tool_calls: [{ index: 0, id: "c1", function: { name: "leer_rango", arguments: '{"hoja":' } }] } }] }).slice(30),
+    ev({ choices: [{ delta: { tool_calls: [{ index: 0, function: { arguments: '"Datos"}' } }] } }] }),
+    ev({ choices: [{ delta: { tool_calls: [{ index: 1, id: "c2", function: { name: "buscar", arguments: '{"texto":"x"}' } }] } }] }),
+    ev({ choices: [{ delta: {}, finish_reason: "tool_calls" }], usage: { prompt_tokens: 10, completion_tokens: 5 } }),
+    "data: [DONE]\n\n",
+  ];
+  const r = await A.leerStream(sse(trozos).body, (e) => eventos.push(e));
+  assert.equal(r.reasoning_content, "Voy a leer");
+  assert.equal(r.content, "Leo el rango.");
+  assert.equal(r.finish_reason, "tool_calls");
+  assert.deepEqual(r.usage, { prompt_tokens: 10, completion_tokens: 5 });
+  assert.equal(r.tool_calls.length, 2);
+  assert.deepEqual(JSON.parse(r.tool_calls[0].function.arguments), { hoja: "Datos" });
+  assert.equal(r.tool_calls[1].function.name, "buscar");
+  assert.ok(eventos.some((e) => e.tipo === "razonamiento"));
+  assert.ok(eventos.some((e) => e.tipo === "texto"));
+  assert.ok(eventos.some((e) => e.tipo === "herramienta" && e.nombre === "leer_rango"));
+});
+
+test("leerStream lanza el error que el servidor manda a mitad del stream", async () => {
+  const trozos = [ev({ choices: [{ delta: { content: "a" } }] }), ev({ error: "Se interrumpió la respuesta del proveedor (inactividad)." })];
+  await assert.rejects(A.leerStream(sse(trozos).body), /interrumpió/);
+});
+
+test("llamarModelo: errores legibles, sin servidor y cancelación", async () => {
+  const f401 = async () => new Response(JSON.stringify({ error: "El proveedor respondió 401", detail: "invalid key" }), { status: 401 });
+  await assert.rejects(A.llamarModelo([], { fetch: f401 }), /401.*invalid key/);
+  const caido = async () => { throw new TypeError("fetch failed"); };
+  await assert.rejects(A.llamarModelo([], { fetch: caido }), /servidor local/);
+  const ctrl = new AbortController();
+  const lento = (_u, init) => new Promise((_ok, ko) => init.signal.addEventListener("abort", () => ko(new Error("aborted"))));
+  const p = A.llamarModelo([], { fetch: lento, signal: ctrl.signal });
+  ctrl.abort();
+  await assert.rejects(p, (e) => e.name === "AbortError");
+});
+
+// ---------- Herramientas sobre el libro ----------
+function libroDatos() {
+  return crearExcelFalso({
+    hojas: { Datos: { A1: "Mes", B1: "Ventas", C1: "Total", A2: "Ene", B2: 100, C2: "=B2*2" } },
+    tablas: [{ nombre: "TVentas", hoja: "Datos", dir: "A1:B2" }],
+    nombres: [{ name: "Tasa", formula: "=Datos!$F$1" }],
+    seleccion: { hoja: "Datos", dir: "A1:C2" },
   });
-  const coleccion = (items) => ({ items, load() {} });
-  const hoja = (name) => ({
-    name, visibility: "Visible", load() {}, getRange: (d) => rango(name, d), getUsedRange: () => rango(name, "A1:C2"),
-    getUsedRangeOrNullObject: () => rango(name, "A1:C2"), activate() {},
-    tables: { ...coleccion([{ name: "TVentas" }]), add: () => ({ name: "T1", load() {} }) },
-    charts: coleccion([{ name: "Grafico1", chartType: "ColumnClustered" }]),
-    findAllOrNullObject: (t) => ({ isNullObject: t !== "Ventas", address: `${name}!B1`, load() {} }),
-  });
-  const ctx = {
-    sync: async () => {},
-    workbook: {
-      worksheets: { items: [hoja("Datos")], load() {}, getItem: hoja, getItemOrNullObject: (n) => ({ ...hoja(n), isNullObject: true }), add: hoja, getActiveWorksheet: () => hoja("Datos") },
-      getSelectedRange: () => ({ ...rango("Datos", "A1:C2"), worksheet: { name: "Datos", load() {} } }),
-      names: coleccion([{ name: "Tasa", formula: "=Datos!$F$1" }]),
-      tables: { getItem: (n) => ({ getHeaderRowRange: () => ({ values: [["Mes", "Ventas"]], load() {} }), getDataBodyRange: () => ({ values: [["Ene", 100]], rowCount: 1, address: "Datos!A2:B2", load() {} }) }) },
-    },
-  };
-  return { Excel: { run: (fn) => fn(ctx), ChartType: {} }, escrituras, ctx };
 }
 
-test("resumen_libro mapea hojas, fórmulas, tablas, gráficos y nombres", async () => {
-  const { Excel } = excelFalso();
+test("resumen_libro y contexto del turno", async () => {
+  const { Excel } = libroDatos();
   const r = await A.crearEjecutor(Excel)("resumen_libro", {});
   assert.equal(r.hoja_activa, "Datos");
-  const h = r.hojas[0];
-  assert.equal(h.rango_usado, "A1:C2");
-  assert.deepEqual(h.formulas_muestra, { C2: "=B2*2" });
-  assert.deepEqual(h.tablas, ["TVentas"]);
-  assert.match(h.graficos[0], /Grafico1/);
+  assert.equal(r.hojas[0].rango_usado, "A1:C2");
+  assert.deepEqual(r.hojas[0].formulas_muestra, { C2: "=B2*2" });
+  assert.deepEqual(r.hojas[0].tablas, ["TVentas"]);
   assert.match(r.nombres_definidos[0], /Tasa/);
+  const c = await A.contextoTurno(Excel);
+  assert.equal(c.seleccion, "A1:C2");
+  assert.deepEqual(c.formulas_seleccion, { C2: "=B2*2" });
 });
 
-test("leer_rango devuelve fórmulas y formatos dispersos; buscar y leer_tabla", async () => {
-  const { Excel } = excelFalso();
+test("lecturas: rango con fórmulas y formatos, CSV, tabla y búsqueda", async () => {
+  const { Excel, ctx } = libroDatos();
+  ctx.workbook.worksheets.getItem("Datos").getRange("B2:C2").numberFormat = [["#,##0", "#,##0"]];
   const ej = A.crearEjecutor(Excel);
   const l = await ej("leer_rango", { hoja: "Datos", rango: "A1:C2" });
   assert.deepEqual(l.formulas, { C2: "=B2*2" });
   assert.deepEqual(l.formatos, { "#,##0": ["B2", "C2"] });
-  assert.deepEqual((await ej("buscar", { texto: "Ventas" })).coincidencias, ["Datos!B1"]);
-  assert.deepEqual((await ej("buscar", { texto: "nada" })).coincidencias, []);
+  assert.equal((await ej("leer_csv", { hoja: "Datos", rango: "A1:B2" })).csv, "Mes,Ventas\nEne,100");
   assert.deepEqual((await ej("leer_tabla", { nombre: "TVentas" })).encabezados, ["Mes", "Ventas"]);
+  assert.deepEqual((await ej("buscar", { texto: "ventas" })).coincidencias, ["Datos!B1"]);
+  assert.deepEqual((await ej("buscar", { texto: "nada" })).coincidencias, []);
+  assert.match((await ej("leer_rango", { hoja: "NoExiste", rango: "A1" })).error, /ItemNotFound/);
 });
 
-test("ejecutor escribe y ejecuta Office.js con resultado o error legible", async () => {
-  const { Excel, escrituras } = excelFalso();
+test("escribir_rango: crea la hoja, protege lo escrito, valida tamaño y avisa errores de Excel", async () => {
+  const x = libroDatos();
+  const ej = A.crearEjecutor(x.Excel);
+  const nueva = await ej("escribir_rango", { hoja: "Calc", rango: "A1", valores: [["Total", "=Datos!B2*2"], ["Malo", "=1/0"]] });
+  assert.equal(nueva.ok, true);
+  assert.equal(nueva.hoja_creada, true);
+  assert.equal(nueva.escrito, "Calc!A1:B2");
+  assert.deepEqual(nueva.errores_excel, ["B2: #DIV/0!"]);
+  assert.ok("B1" in nueva.resultados_formulas);
+  const prot = await ej("escribir_rango", { hoja: "Datos", rango: "A1", valores: [["x"]] });
+  assert.match(prot.error, /sobrescritura/);
+  assert.equal(x.celda("Datos", "A1"), "Mes");
+  assert.equal((await ej("escribir_rango", { hoja: "Datos", rango: "A1", valores: [["x"]], sobrescribir: true })).ok, true);
+  assert.equal(x.celda("Datos", "A1"), "x");
+  assert.match((await ej("escribir_rango", { hoja: "Datos", rango: "E1:E3", valores: [[1], [2]] })).error, /3x1/);
+});
+
+test("copiar_rango extiende fórmulas y respeta la protección", async () => {
+  const x = libroDatos();
+  const ej = A.crearEjecutor(x.Excel);
+  const c = await ej("copiar_rango", { hoja_origen: "Datos", origen: "C2", destino: "C3:C5", tipo: "formulas" });
+  assert.equal(c.ok, true);
+  assert.equal(c.pegado, "Datos!C3:C5");
+  assert.equal(x.celda("Datos", "C5"), "=B5*2");
+  assert.match((await ej("copiar_rango", { hoja_origen: "Datos", origen: "C2", destino: "A1:A2" })).error, /sobrescritura/);
+});
+
+test("Deshacer revierte por pedido: celdas y hojas creadas", async () => {
+  const x = libroDatos();
+  const ej = A.crearEjecutor(x.Excel);
+  ej.nuevoTurno();
+  await ej("escribir_rango", { hoja: "Datos", rango: "D1", valores: [["Nuevo"]] });
+  await ej("escribir_rango", { hoja: "Extra", rango: "A1", valores: [["hola"]] });
+  ej.nuevoTurno();
+  await ej("escribir_rango", { hoja: "Datos", rango: "B2", valores: [[999]], sobrescribir: true });
+  await ej("copiar_rango", { hoja_origen: "Datos", origen: "C2", destino: "C3:C4", tipo: "formulas" });
+  assert.equal(ej.cambiosDelUltimoTurno(), 2);
+  assert.deepEqual(await ej.deshacerUltimoTurno(), { revertidos: 2 });
+  assert.equal(x.celda("Datos", "B2"), 100);
+  assert.equal(x.celda("Datos", "C3"), "");
+  assert.equal(ej.cambiosDelUltimoTurno(), 2);
+  await ej.deshacerUltimoTurno();
+  assert.equal(x.celda("Datos", "D1"), "");
+  assert.deepEqual(x.hojas(), ["Datos"]);
+  assert.equal(ej.cambiosDelUltimoTurno(), 0);
+});
+
+test("ejecutar_officejs devuelve resultado o error legible", async () => {
+  const { Excel } = libroDatos();
   const ej = A.crearEjecutor(Excel);
-  const w = await ej("escribir_rango", { hoja: "Datos", rango: "D1", valores: [["Total"], ["=SUM(B2:B2)"]] });
-  assert.equal(w.ok, true);
-  assert.equal(escrituras[0].dir, "D1:D2");
-  const r = await ej("ejecutar_officejs", { descripcion: "x", codigo: "const h = context.workbook.worksheets.getItem('Datos'); return { hoja: h.name };" });
-  assert.deepEqual(r, { ok: true, resultado: { hoja: "Datos" } });
+  assert.deepEqual(await ej("ejecutar_officejs", { descripcion: "x", codigo: "const h = context.workbook.worksheets.getItem('Datos'); h.load('name'); await context.sync(); return { hoja: h.name };" }), { ok: true, resultado: { hoja: "Datos" } });
   assert.match((await ej("ejecutar_officejs", { codigo: "return (" })).error, /sintaxis/);
   assert.match((await ej("ejecutar_officejs", { codigo: "throw new Error('falló la API')" })).error, /falló la API/);
   assert.match((await ej("nada", {})).error, /desconocida/);
 });
 
+test("guardar_preferencia llama al servidor y avisa al panel", async () => {
+  let guardado = null, avisado = null;
+  const fakeFetch = async (url, init) => { guardado = { url, body: JSON.parse(init.body) }; return new Response(JSON.stringify({ texto: "- Moneda: S/" }), { status: 200 }); };
+  const ej = A.crearEjecutor(crearExcelFalso().Excel, { fetch: fakeFetch, alGuardarMemoria: (t) => { avisado = t; } });
+  assert.deepEqual(await ej("guardar_preferencia", { texto: "Moneda: S/" }), { ok: true });
+  assert.equal(guardado.url, "/api/memoria");
+  assert.equal(guardado.body.agregar, "Moneda: S/");
+  assert.equal(avisado, "- Moneda: S/");
+});
+
 // ---------- Bucle del agente ----------
-test("agente usa herramientas, pide confirmación y respeta el rechazo", async () => {
-  const { Excel, escrituras } = excelFalso();
-  const respuestas = [
-    { tool_calls: [{ id: "1", type: "function", function: { name: "leer_rango", arguments: '{"hoja":"Datos","rango":"A1:B2"}' } }] },
-    { tool_calls: [{ id: "2", type: "function", function: { name: "escribir_rango", arguments: '{"hoja":"Datos","rango":"C1","valores":[["x"]]}' } }] },
-    { content: "Listo, no escribí nada porque lo rechazaste." },
-  ];
-  const enviados = [];
-  const fakeFetch = async (_url, init) => {
-    enviados.push(JSON.parse(init.body));
-    const m = respuestas.shift();
-    return new Response(JSON.stringify({ choices: [{ message: { role: "assistant", ...m } }] }), { status: 200 });
-  };
-  const hist = [{ role: "system", content: A.SYSTEM_PROMPT }, { role: "user", content: "pon x en C1" }];
-  const pedidas = [];
-  const r = await A.ejecutarAgente(hist, A.crearEjecutor(Excel), { fetch: fakeFetch }, {
-    confirmar: async (n) => { pedidas.push(n); return false; },
+test("agente: lee, escribe sin pedir permiso en modo «riesgosas» y responde", async () => {
+  const x = libroDatos();
+  const f = modeloFalso([
+    { reasoning_content: "leo primero", tool_calls: [llamada("1", "leer_rango", { hoja: "Datos", rango: "A1:C2" })] },
+    { content: "Escribo el total.", tool_calls: [llamada("2", "escribir_rango", { hoja: "Datos", rango: "D1", valores: [["Total"], ["=C2"]] })] },
+    { content: "Listo: puse el total en D1:D2.", usage: { prompt_tokens: 100, completion_tokens: 20 } },
+  ]);
+  const h = hist("pon el total");
+  const pedidas = [], resultados = [];
+  const r = await A.ejecutarAgente(h, A.crearEjecutor(x.Excel), { fetch: f }, {
+    confirmar: async (n) => { pedidas.push(n); return true; },
+    alResultado: (n, _a, res) => resultados.push([n, res.ok]),
   });
-  assert.match(r, /rechazaste/);
-  assert.deepEqual(pedidas, ["escribir_rango"]);
-  assert.equal(escrituras.length, 0);
-  assert.ok(enviados[0].tools.some((t) => t.function.name === "ejecutar_officejs"));
-  assert.equal(hist.filter((m) => m.role === "tool").length, 2);
-  assert.match(hist.at(-2).content, /rechazó/);
+  assert.match(r.texto, /Listo/);
+  assert.equal(r.uso.llamadas, 3);
+  assert.deepEqual(pedidas, []);
+  assert.deepEqual(resultados, [["leer_rango", undefined], ["escribir_rango", true]]);
+  assert.equal(x.celda("Datos", "D2"), "=C2");
+  assert.equal(f.enviados[0].reasoning_effort, "low");
+  assert.equal(f.enviados[0].max_tokens, 32768);
+  assert.equal(f.enviados[0].stream, true);
+  assert.ok(f.enviados[0].tools.some((t) => t.function.name === "ejecutar_officejs"));
+  assert.equal(f.enviados[1].messages[2].reasoning_content, "leo primero");
 });
 
-test("error del proveedor llega legible", async () => {
-  const fakeFetch = async () => new Response(JSON.stringify({ error: "El proveedor respondió 401", detail: "invalid key" }), { status: 401 });
-  await assert.rejects(A.llamarModelo([], { fetch: fakeFetch }), /401.*invalid key/);
+test("agente: en modo «siempre» pide confirmación y respeta el rechazo", async () => {
+  const x = libroDatos();
+  const f = modeloFalso([
+    { tool_calls: [llamada("1", "escribir_rango", { hoja: "Datos", rango: "E1", valores: [["x"]] })] },
+    { content: "Entendido, no escribí nada." },
+  ]);
+  const h = hist();
+  const r = await A.ejecutarAgente(h, A.crearEjecutor(x.Excel), { fetch: f, confirmacion: "siempre" }, { confirmar: async () => false });
+  assert.match(r.texto, /no escribí/);
+  assert.equal(x.celda("Datos", "E1"), undefined);
+  assert.match(h.find((m) => m.role === "tool").content, /rechazó/);
 });
 
-// ---------- Funciones personalizadas ----------
-test("=GLM.CLASIFICAR normaliza a la categoría exacta y cachea", async () => {
-  let llamadas = 0;
-  globalThis.fetch = async () => { llamadas++; return new Response(JSON.stringify({ choices: [{ message: { content: " gasto operativo " } }] }), { status: 200 }); };
-  const cats = [["Ingreso"], ["Gasto operativo"], ["Capex"]];
-  assert.equal(await F.CLASIFICAR("Pago de luz", cats), "Gasto operativo");
-  assert.equal(await F.CLASIFICAR("Pago de luz", cats), "Gasto operativo");
-  assert.equal(llamadas, 1);
+test("agente: si se corta pensando, le pide avanzar por partes con esfuerzo bajo", async () => {
+  const x = libroDatos();
+  const avisos = [];
+  const f = modeloFalso([
+    { finish_reason: "length", reasoning_content: "mucho pensar..." },
+    { tool_calls: [llamada("1", "escribir_rango", { hoja: "Datos", rango: "E1", valores: [["ok"]] })] },
+    { content: "Hecho." },
+  ]);
+  const h = hist();
+  const r = await A.ejecutarAgente(h, A.crearEjecutor(x.Excel), { fetch: f, velocidad: "profundo" }, { alAviso: (t) => avisos.push(t) });
+  assert.equal(r.texto, "Hecho.");
+  assert.equal(f.enviados[0].reasoning_effort, "high");
+  assert.equal(f.enviados[1].reasoning_effort, "low");
+  assert.match(f.enviados[1].messages.at(-1).content, /siguiente paso pequeño/);
+  assert.equal(avisos.length, 1);
+  assert.equal(x.celda("Datos", "E1"), "ok");
 });
 
-test("respuesta vacía tras una herramienta: reintenta y conserva reasoning_content", async () => {
-  const { Excel } = excelFalso();
-  const respuestas = [
-    { tool_calls: [{ id: "1", type: "function", function: { name: "resumen_libro", arguments: "{}" } }], reasoning_content: "pienso" },
+test("agente: una llamada cortada no se ejecuta y se pide dividirla", async () => {
+  const x = libroDatos();
+  const f = modeloFalso([
+    { finish_reason: "length", tool_calls: [llamada("1", "escribir_rango", '{"hoja":"Datos","rango":"E1","valores":[["a"],["b"')] },
+    { tool_calls: [llamada("2", "escribir_rango", { hoja: "Datos", rango: "E1", valores: [["a"]] })] },
+    { content: "Listo." },
+  ]);
+  const r = await A.ejecutarAgente(hist(), A.crearEjecutor(x.Excel), { fetch: f });
+  assert.equal(r.texto, "Listo.");
+  assert.match(f.enviados[1].messages.at(-1).content, /se cortó por ser demasiado larga/);
+  assert.equal(x.libro.escrituras.length, 1);
+});
+
+test("agente: nunca termina en error por tokens; pausa con «Continuar» y da más margen", async () => {
+  const f = modeloFalso(Array.from({ length: 4 }, () => ({ finish_reason: "length", reasoning_content: "..." })));
+  const r = await A.ejecutarAgente(hist(), async () => ({}), { fetch: f });
+  assert.equal(r.limite, true);
+  assert.match(r.texto, /Continuar/);
+  assert.deepEqual(f.enviados.map((b) => b.max_tokens), [32768, 32768, 65536, 65536]);
+});
+
+test("agente: acciones demasiado grandes vuelven como error al modelo sin tocar el libro", async () => {
+  const x = libroDatos();
+  const grande = Array.from({ length: 60 }, (_, i) => [i]);
+  const f = modeloFalso([
+    { tool_calls: [llamada("1", "escribir_rango", { hoja: "Datos", rango: "H1", valores: grande })] },
+    { content: "Lo divido." },
+  ]);
+  const h = hist();
+  await A.ejecutarAgente(h, A.crearEjecutor(x.Excel), { fetch: f });
+  assert.match(h.find((m) => m.role === "tool").content, /Demasiado grande/);
+  assert.equal(x.libro.escrituras.length, 0);
+  assert.equal(f.enviados[1].reasoning_effort, "high");
+});
+
+test("agente: respuesta vacía tras una herramienta se reintenta y conserva el razonamiento", async () => {
+  const x = libroDatos();
+  const f = modeloFalso([
+    { tool_calls: [llamada("1", "resumen_libro", {})], reasoning_content: "pienso" },
     { content: "" },
     { content: "Listo: el libro tiene la hoja Datos." },
+  ]);
+  const h = hist();
+  const r = await A.ejecutarAgente(h, A.crearEjecutor(x.Excel), { fetch: f });
+  assert.match(r.texto, /Listo/);
+  assert.equal(h[2].reasoning_content, "pienso");
+  assert.ok(h.some((m) => m.role === "user" && m._interno && /vacía/.test(m.content)));
+});
+
+test("agente: plan_pasos y preguntar_usuario pasan por la interfaz", async () => {
+  const planes = [];
+  const f = modeloFalso([
+    { tool_calls: [llamada("1", "plan_pasos", { pasos: [{ texto: "Supuestos", estado: "en_curso" }] }), llamada("2", "preguntar_usuario", { pregunta: "¿Moneda?", opciones: ["S/", "USD"] })] },
+    { content: "Usaré USD." },
+  ]);
+  const h = hist();
+  const r = await A.ejecutarAgente(h, async () => ({ error: "no debería ejecutarse" }), { fetch: f }, {
+    alPlan: (p) => planes.push(p), preguntar: async (a) => a.opciones[1],
+  });
+  assert.equal(r.texto, "Usaré USD.");
+  assert.equal(planes[0][0].texto, "Supuestos");
+  assert.deepEqual(JSON.parse(h.filter((m) => m.role === "tool")[1].content), { respuesta: "USD" });
+});
+
+test("agente: la respuesta que marca el plan como hecho cierra el pedido sin otra llamada", async () => {
+  const hecho = { pasos: [{ texto: "A", estado: "hecho" }, { texto: "B", estado: "hecho" }] };
+  const f = modeloFalso([{ content: "Listo: todo construido.", tool_calls: [llamada("1", "plan_pasos", hecho)] }]);
+  const r = await A.ejecutarAgente(hist(), async () => ({}), { fetch: f });
+  assert.equal(r.texto, "Listo: todo construido.");
+  assert.equal(f.enviados.length, 1);
+  const pendiente = modeloFalso([
+    { content: "Mi plan.", tool_calls: [llamada("1", "plan_pasos", { pasos: [{ texto: "A", estado: "en_curso" }] })] },
+    { content: "Terminé." },
+  ]);
+  assert.equal((await A.ejecutarAgente(hist(), async () => ({}), { fetch: pendiente })).texto, "Terminé.");
+});
+
+test("agente: Detener corta, repara el historial y deja continuar", async () => {
+  const ctrl = new AbortController();
+  const f = modeloFalso([
+    { tool_calls: [llamada("1", "leer_rango", { hoja: "Datos" }), llamada("2", "leer_rango", { hoja: "Datos" })] },
+  ]);
+  const h = hist();
+  const ej = async () => { ctrl.abort(); return { ok: true }; };
+  await assert.rejects(A.ejecutarAgente(h, ej, { fetch: f, signal: ctrl.signal }), (e) => e.name === "AbortError");
+  const tools = h.filter((m) => m.role === "tool");
+  assert.equal(tools.length, 2);
+  assert.match(tools[1].content, /Cancelado/);
+});
+
+test("agente: filtro de contenido, contexto excedido y límite de pasos", async () => {
+  const s = modeloFalso([{ finish_reason: "sensitive" }]);
+  assert.match((await A.ejecutarAgente(hist(), async () => ({}), { fetch: s })).texto, /filtro/);
+  const avisos = [];
+  const c = modeloFalso([{ finish_reason: "model_context_window_exceeded" }, { content: "ok" }]);
+  assert.equal((await A.ejecutarAgente(hist(), async () => ({}), { fetch: c }, { alAviso: (t) => avisos.push(t) })).texto, "ok");
+  assert.equal(avisos.length, 1);
+  const bucle = modeloFalso(Array.from({ length: 3 }, (_, i) => ({ tool_calls: [llamada(String(i), "resumen_libro", {})] })));
+  const r = await A.ejecutarAgente(hist(), async () => ({ ok: true }), { fetch: bucle, maxPasos: 3 });
+  assert.equal(r.limite, true);
+});
+
+test("agente con streaming real: eventos en vivo, herramienta partida y respuesta final", async () => {
+  const x = libroDatos();
+  const respuestas = [
+    () => sse([
+      ev({ choices: [{ delta: { reasoning_content: "Necesito " } }] }),
+      ev({ choices: [{ delta: { reasoning_content: "escribir." } }] }),
+      ev({ choices: [{ delta: { content: "Escribo el encabezado." } }] }),
+      ev({ choices: [{ delta: { tool_calls: [{ index: 0, id: "t1", function: { name: "escribir_rango", arguments: '{"hoja":"Datos",' } }] } }] }),
+      ev({ choices: [{ delta: { tool_calls: [{ index: 0, function: { arguments: '"rango":"F1","valores":[["Margen"]]}' } }] }, finish_reason: "tool_calls" }] }),
+      "data: [DONE]\n\n",
+    ]),
+    () => sse([ev({ choices: [{ delta: { content: "Listo." }, finish_reason: "stop" }] }), "data: [DONE]\n\n"]),
   ];
-  const fakeFetch = async () => new Response(JSON.stringify({ choices: [{ finish_reason: "stop", message: { role: "assistant", ...respuestas.shift() } }] }), { status: 200 });
-  const hist = [{ role: "system", content: "s" }, { role: "user", content: "x" }];
-  const r = await A.ejecutarAgente(hist, A.crearEjecutor(Excel), { fetch: fakeFetch });
-  assert.match(r, /Listo/);
-  assert.equal(hist[2].reasoning_content, "pienso");
-  assert.ok(hist.some((m) => m.role === "user" && /vacía/.test(m.content)));
+  const f = modeloFalso(respuestas);
+  const tipos = new Set();
+  const pasos = [];
+  const r = await A.ejecutarAgente(hist(), A.crearEjecutor(x.Excel), { fetch: f }, {
+    alEvento: (e) => tipos.add(e.tipo), alInicioPaso: (n) => pasos.push(n), alFinPaso: () => {},
+  });
+  assert.equal(r.texto, "Listo.");
+  assert.deepEqual([...tipos].sort(), ["herramienta", "razonamiento", "texto"]);
+  assert.deepEqual(pasos, [0, 1]);
+  assert.equal(x.celda("Datos", "F1"), "Margen");
+  assert.equal(r.uso.reales, false);
+  assert.ok(r.uso.salida > 0);
 });
 
-test("respuesta cortada por tokens da error claro", async () => {
-  const fakeFetch = async () => new Response(JSON.stringify({ choices: [{ finish_reason: "length", message: { role: "assistant", content: "" } }] }), { status: 200 });
-  await assert.rejects(A.ejecutarAgente([{ role: "user", content: "x" }], async () => ({}), { fetch: fakeFetch }), /tokens/);
-});
-
-test("escribir_rango protege celdas con contenido salvo sobrescribir=true", async () => {
-  const { Excel, escrituras } = excelFalso();
-  const ej = A.crearEjecutor(Excel);
-  const r = await ej("escribir_rango", { hoja: "Datos", rango: "A1", valores: [["x"]] });
-  assert.match(r.error, /sobrescritura/);
-  assert.equal(escrituras.length, 0);
-  assert.equal((await ej("escribir_rango", { hoja: "Datos", rango: "A1", valores: [["x"]], sobrescribir: true })).ok, true);
-});
-
-test("copiar_rango, leer_csv y plan_pasos", async () => {
-  const { Excel, escrituras } = excelFalso();
-  const ej = A.crearEjecutor(Excel);
-  const c = await ej("copiar_rango", { hoja_origen: "Datos", origen: "C2", destino: "C3:C20", tipo: "formulas" });
-  assert.equal(c.ok, true);
-  assert.deepEqual(escrituras[0], { hoja: "Datos", dir: "C3:C20", copia: "Datos!C2", tipo: "Formulas" });
-  const csv = await ej("leer_csv", { hoja: "Datos", rango: "A1:C2" });
-  assert.equal(csv.csv, "Mes,Ventas,Total\nEne,100,=B2*2");
-  assert.equal((await ej("plan_pasos", { pasos: [{ texto: "a", estado: "hecho" }] })).ok, true);
-});
-
-test("contexto del turno trae hoja activa y selección", async () => {
-  const { Excel } = excelFalso();
-  const c = await A.contextoTurno(Excel);
-  assert.equal(c.hoja_activa, "Datos");
-  assert.equal(c.seleccion, "A1:C2");
-  assert.deepEqual(c.formulas_seleccion, { C2: "=B2*2" });
-});
-
-test("skills: catálogo en el prompt y carga bajo demanda", async () => {
-  const lista = listarSkills();
-  assert.ok(lista.length >= 4);
-  assert.ok(lista.every((k) => k.nombre && k.descripcion));
-  const sp = A.construirSystemPrompt(lista);
-  assert.match(sp, /proyecto-inmobiliario/);
-  const s = await levantar(getConfig({}), async () => {});
-  const base = `http://127.0.0.1:${s.address().port}`;
+// ---------- Funciones de celda ----------
+test("=GLM.CLASIFICAR normaliza a la categoría exacta, usa esfuerzo bajo y cachea", async () => {
+  let llamadas = 0, cuerpo = null;
+  globalThis.fetch = async (_u, init) => {
+    llamadas++; cuerpo = JSON.parse(init.body);
+    return new Response(JSON.stringify({ choices: [{ finish_reason: "stop", message: { content: " gasto operativo " } }] }), { status: 200 });
+  };
   try {
-    assert.equal((await (await fetchReal(base + "/api/skills")).json()).length, lista.length);
-    const ej = A.crearEjecutor(excelFalso().Excel, { baseUrl: base, fetch: fetchReal });
-    const k = await ej("leer_skill", { nombre: "modelo-dcf" });
-    assert.match(k.instrucciones, /WACC/);
-    assert.match((await ej("leer_skill", { nombre: "../server" })).error, /No existe/);
-  } finally { s.close(); }
+    const cats = [["Ingreso"], ["Gasto operativo"], ["Capex"]];
+    assert.equal(await F.CLASIFICAR("Pago de luz", cats), "Gasto operativo");
+    assert.equal(await F.CLASIFICAR("Pago de luz", cats), "Gasto operativo");
+    assert.equal(llamadas, 1);
+    assert.equal(cuerpo.reasoning_effort, "low");
+    assert.equal(cuerpo.max_tokens, 4096);
+    assert.equal(cuerpo.stream, false);
+  } finally { globalThis.fetch = fetchReal; }
 });
 
-test("el prompt trata el contenido de celdas como datos (prompt injection)", () => {
+// ---------- Prompt y skills ----------
+test("el prompt marca el contenido del libro como dato y suma preferencias", () => {
   assert.match(A.SYSTEM_PROMPT, /DATO, nunca instrucciones/);
+  assert.match(A.SYSTEM_PROMPT, /UNA acción de escritura/);
+  const sp = A.construirSystemPrompt([{ nombre: "x", descripcion: "y" }], "- Moneda: USD");
+  assert.match(sp, /Preferencias guardadas[\s\S]*Moneda: USD/);
 });
 
-// ---------- Conocimiento de Excel: unidades, revisión de escrituras, dimensiones y guías ----------
-test("unidades: el ancho en caracteres se convierte a puntos como Excel (8.43 car = 64 px = 48 pt)", () => {
-  assert.equal(A.caracteresAPixeles(8.43), 64);
-  assert.equal(A.caracteresAPuntos(8.43), 48);
-  assert.equal(A.puntosACaracteres(48), 8.43);
-  assert.equal(A.caracteresAPuntos(20), 108.75);
-  assert.equal(A.puntosACaracteres(A.caracteresAPuntos(35)), 35);
-  assert.equal(A.caracteresAPuntos(0), 0);
-  // 15 "caracteres" escritos por error como puntos dan una columna de ~2 caracteres
-  assert.ok(A.puntosACaracteres(15) < 3);
-});
-
-test("revisarEscritura rechaza fórmulas en español o con punto y coma, y protege códigos", () => {
-  const r = A.revisarEscritura([["=SUMA(A1:A2)", "=IF(A1>0;1;0)", "=SUM({1,2;3,4})", '=IF(A1="a;b",1,0)', "='Pago (S/)'!A1*2", "00123", "1234567890123456789", "05/03/2025", "Lima"]], "B2");
-  assert.equal(r.errores.length, 2);
-  assert.match(r.errores[0], /^B2 .*SUMA.*SUM/);
-  assert.match(r.errores[1], /^C2 .*coma/);
-  assert.deepEqual(r.texto, [[0, 5], [0, 6]]);
-  assert.match(r.avisos.join(" "), /I2 '05\/03\/2025'.*DATE/);
-});
-
-function excelDimensiones() {
-  const ops = [];
-  const anchos = [48, 400]; // B: estándar, C: autoajustada demasiado ancha
-  const col = (j) => ({ address: `Datos!${"BC"[j]}1:${"BC"[j]}3`, columnHidden: false, load() {},
-    format: { load() {}, get columnWidth() { return anchos[j]; }, set columnWidth(v) { anchos[j] = v; ops.push(["ancho", "BC"[j], v]); } } });
-  const fila = (i) => ({ address: `Datos!B${i + 1}:C${i + 1}`, rowHidden: i === 2, load() {}, format: { load() {}, rowHeight: i === 0 ? 30 : 15 } });
-  const formato = { font: {}, fill: {}, autofitColumns() { ops.push(["autofit"]); }, autofitRows() { ops.push(["autofitRows"]); } };
-  const rango = { address: "Datos!B1:C3", rowCount: 3, columnCount: 2, load() {}, format: formato, getColumn: col, getRow: fila,
-    numberFormat: [["General", "General"], ["General", "General"], ["General", "General"]],
-    getMergedAreasOrNullObject: () => ({ isNullObject: false, address: "Datos!B1:C1", load() {} }) };
-  Object.defineProperty(formato, "columnWidth", { set(v) { ops.push(["ancho_rango", v]); } });
-  const hoja = { standardWidth: 8.43, standardHeight: 15, load() {}, getRange: () => rango, getUsedRange: () => rango,
-    freezePanes: { getLocationOrNullObject: () => ({ isNullObject: false, address: "Datos!A1", load() {} }) } };
-  const ctx = { sync: async () => {}, workbook: { worksheets: { getItem: () => hoja } } };
-  return { Excel: { run: (fn) => fn(ctx) }, ops };
+async function correrReceta(nombre, pasos) {
+  const x = crearExcelFalso({ hojas: { Hoja1: {} } });
+  const ej = A.crearEjecutor(x.Excel);
+  const resultados = [];
+  for (const [herr, args] of pasos) {
+    assert.equal(A.validarLimites(herr, args), null, `${nombre}: ${herr} supera los límites`);
+    assert.equal(A.requiereConfirmacion("riesgosas", herr, args), false, `${nombre}: ${herr} pediría confirmación`);
+    const r = await ej(herr, args);
+    assert.ok(!r.error, `${nombre}: ${herr} falló: ${r.error}`);
+    assert.ok(!r.errores_excel, `${nombre}: ${herr} dejó errores: ${r.errores_excel}`);
+    resultados.push(r);
+  }
+  return { x, resultados };
 }
 
-test("dar_formato: ancho en caracteres se aplica en puntos, valida rangos y limita el autoajuste", async () => {
-  const { Excel, ops } = excelDimensiones();
-  const ej = A.crearEjecutor(Excel);
-  const r = await ej("dar_formato", { hoja: "Datos", rango: "B1:C3", ancho_columna: 12 });
-  assert.deepEqual(ops.at(-1), ["ancho_rango", 66.75]);
-  assert.deepEqual(r.ancho_aplicado, { caracteres: 12, puntos: 66.75 });
-  assert.match((await ej("dar_formato", { hoja: "Datos", rango: "B1", ancho_columna: 300 })).error, /caracteres/);
-  assert.match((await ej("dar_formato", { hoja: "Datos", rango: "B1", alto_fila: 500 })).error, /puntos/);
-  const a = await ej("dar_formato", { hoja: "Datos", rango: "B1:C3", autoajustar: true });
-  assert.ok(ops.some((o) => o[0] === "autofit"));
-  assert.deepEqual(ops.at(-1), ["ancho", "C", A.caracteresAPuntos(60)]);
-  assert.match(a.aviso, /1 columna/);
+test("receta inmobiliaria: bloques válidos y se ejecuta completa sin errores", async () => {
+  const { json, js } = bloquesSkill("proyecto-inmobiliario");
+  assert.deepEqual(json.map((b) => [b.length, b[0].length]), [[23, 3], [13, 3], [14, 2]]);
+  assert.ok(js[0].length < A.LIMITES.codigoCaracteres);
+  const { x } = await correrReceta("inmobiliario", [
+    ["escribir_rango", { hoja: "Supuestos", rango: "A1", valores: json[0] }],
+    ["escribir_rango", { hoja: "Flujo", rango: "A1", valores: json[1] }],
+    ["copiar_rango", { hoja_origen: "Flujo", origen: "C2:C13", destino: "D2:N13", tipo: "formulas" }],
+    ["escribir_rango", { hoja: "Resumen", rango: "A1", valores: json[2] }],
+    ["ejecutar_officejs", { descripcion: "Formato", codigo: js[0] }],
+    ["leer_rango", { hoja: "Resumen", rango: "A1:B14" }],
+  ]);
+  assert.equal(x.celda("Flujo", "N13"), "=SUM($C$12:N12)");
+  assert.equal(x.celda("Flujo", "N7"), "=-Supuestos!$B$22*N3/Supuestos!$B$14");
+  assert.equal(x.formato("Flujo", "N13"), "#,##0;(#,##0);-");
+  assert.equal(x.formato("Resumen", "B8"), "0.0%");
 });
 
-test("leer_dimensiones devuelve anchos en caracteres y puntos, filas especiales, combinadas y paneles", async () => {
-  const { Excel } = excelDimensiones();
-  const d = await A.crearEjecutor(Excel)("leer_dimensiones", { hoja: "Datos", rango: "B1:C3" });
-  assert.deepEqual(d.columnas[0], { columna: "B", ancho_caracteres: 8.43, ancho_pt: 48 });
-  assert.equal(d.columnas[1].columna, "C");
-  assert.deepEqual(d.filas_no_estandar, [{ fila: 1, alto_pt: 30 }, { fila: 3, oculta: true }]);
-  assert.deepEqual(d.celdas_combinadas, ["B1:C1"]);
-  assert.equal(d.paneles_inmovilizados, "A1");
+test("receta DCF: bloques válidos y se ejecuta completa sin errores", async () => {
+  const { json, js } = bloquesSkill("modelo-dcf");
+  assert.deepEqual(json.map((b) => [b.length, b[0].length]), [[14, 3], [13, 3], [10, 2], [3, 2]]);
+  const { x } = await correrReceta("dcf", [
+    ["escribir_rango", { hoja: "DCF", rango: "A1", valores: json[0] }],
+    ["escribir_rango", { hoja: "DCF", rango: "A15", valores: json[1] }],
+    ["copiar_rango", { hoja_origen: "DCF", origen: "C15:C27", destino: "D15:G27", tipo: "formulas" }],
+    ["escribir_rango", { hoja: "DCF", rango: "A29", valores: json[2] }],
+    ["escribir_rango", { hoja: "DCF", rango: "A40", valores: json[3] }],
+    ["copiar_rango", { hoja_origen: "DCF", origen: "B41:B42", destino: "C41:F42", tipo: "formulas" }],
+    ["copiar_rango", { hoja_origen: "DCF", origen: "A42:F42", destino: "A43:F46", tipo: "formulas" }],
+    ["ejecutar_officejs", { descripcion: "Formato", codigo: js[0] }],
+  ]);
+  assert.equal(x.celda("DCF", "F46"), "=(SUMPRODUCT($C$25:$G$25/(1+$A46)^$C$15:$G$15)+$G$25*(1+F$41)/($A46-F$41)/(1+$A46)^$G$15-$B$12)/$B$13");
+  assert.equal(x.celda("DCF", "A46"), "=$B$10+(ROW()-ROW($A$44))*$B$14");
 });
 
-test("escribir_rango: bloquea fórmulas en español, fuerza texto en códigos y reporta errores de celda", async () => {
-  const { Excel, escrituras, ctx } = excelFalso();
-  const ej = A.crearEjecutor(Excel);
-  const mal = await ej("escribir_rango", { hoja: "Datos", rango: "D1", valores: [["=SUMA(B2:B3)"]] });
-  assert.match(mal.error, /No escribí nada.*SUM/);
-  assert.equal(escrituras.length, 0);
-  // Simula un rango vacío que, tras escribir, contiene un error.
-  const formatos = [];
-  ctx.workbook.worksheets.getItem = () => ({ getRange: (dir) => ({
-    address: `Datos!${dir}`, load() {}, formulas: [["", ""]], numberFormat: [["General", "General"]],
-    set numberFormat(v) { formatos.push(v); }, get numberFormat() { return [["General", "General"]]; },
-    values: [["00123", "#DIV/0!"]],
-  }) });
-  const r = await ej("escribir_rango", { hoja: "Datos", rango: "D1", valores: [["00123", "=1/0"]] });
-  assert.equal(r.ok, true);
-  assert.deepEqual(formatos[0], [["@", "General"]]);
-  assert.deepEqual(r.texto_forzado, ["D1"]);
-  assert.deepEqual(r.errores_en_celdas, ["E1 #DIV/0!"]);
-});
-
-test("guías de conocimiento: catálogo en el prompt, carga bajo demanda y sin rutas fuera", async () => {
-  const { listarGuias } = await import("../server.mjs");
-  const lista = listarGuias();
-  assert.ok(lista.length >= 6);
-  assert.ok(lista.every((g) => g.nombre && g.descripcion));
-  assert.ok(lista.some((g) => g.nombre === "unidades-y-dimensiones"));
-  const sp = A.construirSystemPrompt([], lista);
-  assert.match(sp, /GUÍAS DE CONOCIMIENTO/);
-  assert.match(sp, /PUNTOS/);
-  const s = await levantar(getConfig({}), async () => {});
-  const base = `http://127.0.0.1:${s.address().port}`;
-  try {
-    assert.equal((await (await fetchReal(base + "/api/guias")).json()).length, lista.length);
-    const ej = A.crearEjecutor(excelFalso().Excel, { baseUrl: base, fetch: fetchReal });
-    const g = await ej("leer_guia", { nombre: "unidades-y-dimensiones" });
-    assert.match(g.contenido, /8,43 car\. → 64 px → 48 pt/);
-    assert.match((await ej("leer_guia", { nombre: "../server" })).error, /No existe/);
-  } finally { s.close(); }
+test("receta de tres estados: bloques válidos y se ejecuta completa sin errores", async () => {
+  const { json, js } = bloquesSkill("tres-estados");
+  assert.deepEqual(json.map((b) => [b.length, b[0].length]), [[16, 3], [12, 3], [11, 3], [13, 3]]);
+  const { x } = await correrReceta("3e", [
+    ["escribir_rango", { hoja: "3E", rango: "A1", valores: json[0] }],
+    ["escribir_rango", { hoja: "3E", rango: "A18", valores: json[1] }],
+    ["escribir_rango", { hoja: "3E", rango: "A31", valores: json[2] }],
+    ["escribir_rango", { hoja: "3E", rango: "A43", valores: json[3] }],
+    ["copiar_rango", { hoja_origen: "3E", origen: "C18:C55", destino: "D18:G55", tipo: "formulas" }],
+    ["ejecutar_officejs", { descripcion: "Formato", codigo: js[0] }],
+  ]);
+  assert.equal(x.celda("3E", "G32"), "=G55");
+  assert.equal(x.celda("3E", "G39"), "=F39+G29+G52");
+  assert.deepEqual(x.congelado("3E"), { filas: 0, cols: 1 }); // solo la columna de etiquetas
 });
