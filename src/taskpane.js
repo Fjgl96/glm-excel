@@ -9,6 +9,10 @@
   // ---------- Estado ----------
   var historial = [];
   var ejecutor = null;            // uno por conversación: guarda las instantáneas para Deshacer
+  // Trabajo entre libros: este panel se registra en el servidor local con el nombre de su libro.
+  var panelId = "p" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  var libroActual = "";
+  var puente = null;
   var skills = [], guias = [];
   var memoria = "";
   var recursosListos = Promise.resolve();
@@ -103,6 +107,7 @@
   function nuevaConversacion() {
     historial = [{ role: "system", content: promptSistema() }];
     ejecutor = A.crearEjecutor(window.Excel, {
+      panelId: panelId, libro: function () { return libroActual; },
       alGuardarMemoria: function (t) { memoria = t; historial[0].content = promptSistema(); },
     });
     notaParaModelo = "";
@@ -169,6 +174,7 @@
     listar_archivos: "Revisando la carpeta de trabajo", ejecutar_python: "Ejecutando Python", importar_tabla: "Importando",
     exportar_rango: "Exportando", ver_imagen: "Mirando la imagen",
     leer_guia: "Consultando la guía", leer_dimensiones: "Revisando anchos y altos de",
+    libros_abiertos: "Revisando los libros abiertos", en_otro_libro: "Trabajando en otro libro",
   };
   var NOMBRES_SENAL = {
     errores_excel: "con errores de Excel", control_revisar: "controles en REVISAR", nombre_roto: "nombres rotos",
@@ -180,7 +186,7 @@
   var PREPARANDO = {
     escribir_rango: "la escritura", copiar_rango: "la copia", ejecutar_officejs: "el código", plan_pasos: "el plan",
     dar_formato: "el formato", preguntar_usuario: "una pregunta", crear_tabla: "la tabla", leer_rango: "la lectura",
-    ejecutar_python: "el código Python", importar_tabla: "la importación", exportar_rango: "la exportación", ver_imagen: "la lectura de la imagen",
+    ejecutar_python: "el código Python", importar_tabla: "la importación", en_otro_libro: "el pedido a otro libro", exportar_rango: "la exportación", ver_imagen: "la lectura de la imagen",
   };
   function donde(hoja, rango) { return hoja && rango ? hoja + "!" + rango : (hoja || rango || ""); }
   function nombreCorto(ruta) { return String(ruta || "").replace(/^(archivos|salidas)\//, ""); }
@@ -188,6 +194,7 @@
   function describir(nombre, a) {
     a = a || {};
     switch (nombre) {
+      case "en_otro_libro": return "En «" + (a.libro || "otro libro") + "»: " + describir(a.herramienta, a.argumentos || {});
       case "ejecutar_officejs": return "Ejecutando código: " + (a.descripcion || "Office.js");
       case "ejecutar_python": return "Python: " + (a.descripcion || "analizando datos");
       case "importar_tabla": return "Importando " + nombreCorto(a.archivo) + " → " + donde(a.hoja, a.celda || "A1") + (a.sobrescribir ? " · sobrescribe" : "");
@@ -217,6 +224,7 @@
 
   function describirCorto(nombre, a) {
     a = a || {};
+    if (nombre === "en_otro_libro") return "en «" + (a.libro || "otro libro") + "»: " + describirCorto(a.herramienta, a.argumentos || {});
     if (nombre === "ejecutar_officejs") return a.descripcion || "código Office.js";
     if (nombre === "ejecutar_python") return "Python: " + (a.descripcion || "código");
     if (nombre === "importar_tabla") return "importar " + nombreCorto(a.archivo) + " en " + donde(a.hoja, a.celda || "A1");
@@ -228,6 +236,8 @@
   function describirHecho(nombre, a, r) {
     a = a || {}; r = r || {};
     switch (nombre) {
+      case "en_otro_libro": return "«" + (r.libro || a.libro || "otro libro") + "»: " + describirHecho(a.herramienta, a.argumentos || {}, r);
+      case "libros_abiertos": { var lo = (r.otros || []).map(function (x) { return x.libro; }); return lo.length ? "Libros abiertos: " + lo.join(", ") : "No hay otros libros con el panel abierto"; }
       case "escribir_rango": return "Escrito en " + (r.escrito || donde(a.hoja, a.rango)) + (r.hoja_creada ? " (hoja nueva)" : "");
       case "copiar_rango": return "Copiado a " + (r.pegado || donde(a.hoja_destino || a.hoja_origen, a.destino));
       case "leer_rango": case "leer_csv": return "Leído " + donde(a.hoja, r.rango || a.rango || "rango usado");
@@ -478,6 +488,7 @@
   }
 
   function motivoRiesgo(nombre, args) {
+    if (nombre === "en_otro_libro") return "Escribe en otro libro («" + (args.libro || "") + "»), que no estás viendo. Podrás deshacerlo desde el panel de ese libro." + (args.argumentos && args.argumentos.sobrescribir ? " Sobrescribe celdas con contenido." : "");
     if (args && args.sobrescribir) return "Sobrescribe celdas que ya tienen contenido.";
     if (nombre === "ejecutar_officejs" && A.esRiesgosa(nombre, args)) return "El código modifica, inserta o borra contenido del libro.";
     if (nombre === "ejecutar_python") {
@@ -491,12 +502,13 @@
   function tarjetaConfirmar(vista, nombre, args, lote) {
     return new Promise(function (resolve) {
       var t = agregar(el("div", "tarjeta"), padreTarjeta(vista));
-      t.appendChild(el("strong", null, nombre === "ejecutar_python" ? "¿Ejecuto este código Python?" : "¿Aplico este cambio?"));
+      t.appendChild(el("strong", null, nombre === "ejecutar_python" ? "¿Ejecuto este código Python?" : nombre === "en_otro_libro" ? "¿Aplico este cambio en «" + (args.libro || "otro libro") + "»?" : "¿Aplico este cambio?"));
       t.appendChild(el("div", null, describir(nombre, args)));
       var motivo = motivoRiesgo(nombre, args);
       if (motivo) t.appendChild(el("div", "motivo", motivo));
       if ((nombre === "ejecutar_officejs" || nombre === "ejecutar_python") && args.codigo) { var pre = el("pre"); pre.textContent = String(args.codigo); t.appendChild(pre); }
       if (nombre === "escribir_rango" && Array.isArray(args.valores)) t.appendChild(tablaPrevia(args.valores));
+      if (nombre === "en_otro_libro" && args.argumentos && Array.isArray(args.argumentos.valores)) t.appendChild(tablaPrevia(args.argumentos.valores));
       var acc = el("div", "acciones");
       var reg = { tipo: "confirmar" };
       var hecho = false;
@@ -791,6 +803,12 @@
     }
     try { partes.push("CONTEXTO ACTUAL: " + JSON.stringify(await A.contextoTurno(window.Excel))); }
     catch (e) { /* sin contexto de selección */ }
+    // Como los indicadores de «apps conectadas»: el modelo sabe qué otros libros puede usar.
+    try {
+      var la = await ejecutor("libros_abiertos", {});
+      mostrarConectados((la.otros || []));
+      if (la.otros && la.otros.length) partes.push("OTROS LIBROS ABIERTOS CON EL PANEL DE GLM (léelos o escribe en ellos con en_otro_libro): " + JSON.stringify(la.otros.map(function (x) { return x.libro; })));
+    } catch (e) { /* servidor sin relevo */ }
     if (notaParaModelo) { partes.push(notaParaModelo); notaParaModelo = ""; }
     if (listos && listos.length) {
       partes.push("ARCHIVOS ADJUNTOS (en la carpeta de trabajo; analízalos con ejecutar_python, llévalos al libro con importar_tabla y lee las fotos con ver_imagen):\n" +
@@ -1271,6 +1289,42 @@
     return !!t && Array.prototype.indexOf.call(t, "Files") >= 0;
   }
 
+  // ---------- Trabajo entre libros ----------
+  async function nombreDeEsteLibro() {
+    var n = await A.nombreLibro(window.Excel);
+    if (!n) { try { n = decodeURIComponent(String(window.Office.context.document.url || "").split(/[\\/]/).pop() || ""); } catch (e) { n = ""; } }
+    libroActual = n || "Libro sin nombre";
+    return libroActual;
+  }
+  function mostrarConectados(lista) {
+    var c = $("conectados");
+    if (!c) return;
+    var nombres = (lista || []).map(function (p) { return p.libro; });
+    c.hidden = !nombres.length;
+    c.textContent = nombres.length ? "↔ " + nombres.join(", ") : "";
+    c.title = nombres.length ? "Libros abiertos con el panel de GLM. Puedes pedir datos de ellos o escribir en ellos desde aquí." : "";
+  }
+  // Pedido de otro panel: se ejecuta en ESTE libro y queda a la vista en este chat.
+  async function ejecutarRemoto(nombre, args) {
+    var escribe = !!A.HERRAMIENTAS_ESCRITURA[nombre];
+    if (escribe && !ocupado) ejecutor.nuevoTurno();  // Deshacer en este panel revierte justo ese cambio
+    var r = await ejecutor(nombre, args);
+    if (escribe) actualizarBotones();
+    return r;
+  }
+  function avisoPedidoRemoto(p, res) {
+    var desde = "«" + (p.libro_origen || "otro libro") + "»";
+    var texto = res && res.error ? desde + " intentó: " + describir(p.herramienta, p.argumentos) + " · " + recortar(res.error, 160)
+      : desde + " " + (A.HERRAMIENTAS_ESCRITURA[p.herramienta] ? "cambió este libro: " + describirHecho(p.herramienta, p.argumentos || {}, res) : "consultó: " + describir(p.herramienta, p.argumentos));
+    agregar(el("div", "aviso-linea", texto), $("chat"));
+    alFinal();
+  }
+  function iniciarPuente() {
+    puente = A.crearPuente({ id: panelId, libro: nombreDeEsteLibro, ejecutar: ejecutarRemoto, alPedido: avisoPedidoRemoto, alPaneles: mostrarConectados });
+    puente.iniciar();
+    window.addEventListener("pagehide", function () { puente.detener(); });
+  }
+
   // ---------- Inicio ----------
   function iniciar() {
     var prefs = leerPrefs();
@@ -1323,6 +1377,7 @@
       pegadoAbajo = c.scrollHeight - c.scrollTop - c.clientHeight < 40;
     });
     nuevaConversacion();
+    iniciarPuente();
     recursosListos = cargarRecursos();
     verEstado();
     refrescarBacklog();

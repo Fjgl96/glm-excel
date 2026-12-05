@@ -117,6 +117,11 @@ Diferencia con `skills/`: una skill es un procedimiento para una tarea (armar un
 
 **Más funciones**
 
+- **Trabajo entre libros** (como «trabajar entre aplicaciones» de Claude). Abre el panel de GLM en cada libro y, desde cualquiera, pide por ejemplo «trae las ventas mensuales de Ventas 2027.xlsx a la hoja Supuestos». El agente usa `libros_abiertos` y `en_otro_libro`: el panel del otro libro ejecuta la lectura o la escritura en su libro, porque Office.js solo toca el libro de su propio panel, y muestra en su chat qué se hizo. Las reglas:
+  - Escribir en otro libro siempre pide confirmación, salvo que hayas elegido «nunca confirmar». El cambio se deshace desde el panel de ese libro.
+  - En otro libro solo se puede leer, buscar, diagnosticar, exportar y escribir con las herramientas que se validan. No se puede ejecutar código Office.js ni Python. El panel que recibe el pedido lo vuelve a validar.
+  - El agente no abre, crea ni cierra libros: deben estar abiertos con el panel. Lleva los datos como valores y anota la fuente, sin crear vínculos externos, salvo que se lo pidas.
+  - Todo pasa por el servidor local de tu PC, y solo el panel del complemento puede usarlo.
 - **Memoria de preferencias.** Si le pides «recuerda que trabajo en soles», lo guarda en `memoria.md` y lo aplica en futuras sesiones.
 - **Funciones de celda**: `=GLM.PREGUNTAR("pregunta"; [rango])`, `=GLM.CLASIFICAR(texto; categorías)` y `=GLM.EXTRAER(texto; "qué dato")`. Las respuestas se guardan en caché.
 - **Tu key no sale de tu PC.** El servidor local (`server.mjs`) la lee de `.env` y reenvía las llamadas al proveedor. Solo el panel del complemento puede usar ese servidor: otras páginas web reciben un 403.

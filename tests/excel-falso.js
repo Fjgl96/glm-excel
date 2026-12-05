@@ -283,6 +283,8 @@
       sync: function () { return Promise.resolve(); },
       workbook: {
         worksheets: worksheets,
+        get name() { return inicial.nombre || "Libro1.xlsx"; },
+        load: function () { return this; },
         getSelectedRange: function () {
           var s = libro.seleccion || { h: libro.activa, dir: "A1" };
           return rangoDir(s.h, s.dir);

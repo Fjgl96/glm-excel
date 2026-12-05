@@ -512,8 +512,85 @@ function registrar(payload, t0, usage, finish, extra = "") {
 }
 
 // ---------- Handler ----------
+// ---------- Trabajo entre libros: relevo entre paneles abiertos ----------
+// Cada panel abierto (uno por libro) se registra y espera pedidos con long polling. Un panel le
+// pide a otro que ejecute una herramienta en SU libro (Office.js solo toca el libro del panel).
+// Todo vive en memoria: si se reinicia el servidor, los paneles se vuelven a registrar solos.
+export function crearRelevo({ vivoMs = 45_000, esperaMs = 25_000, respuestaMs = 120_000 } = {}) {
+  const paneles = new Map();   // id → { id, libro, app, visto, cola: [], espera: null }
+  const pendientes = new Map(); // pedidoId → { resolve, timer, destino }
+  let n = 0;
+  const limpiarId = (s) => String(s || "").replace(/[^\w-]/g, "").slice(0, 60);
+  function activos() {
+    const ahora = Date.now();
+    for (const [id, p] of paneles) if (ahora - p.visto > vivoMs && !p.espera) paneles.delete(id);
+    return [...paneles.values()].map(({ id, libro, app }) => ({ id, libro, app }));
+  }
+  function registrar({ id, libro, app }) {
+    id = limpiarId(id);
+    if (!id) return null;
+    const p = paneles.get(id) || { id, cola: [], espera: null };
+    p.libro = recortar(String(libro || "Libro sin nombre"), 200);
+    p.app = recortar(String(app || "excel"), 20);
+    p.visto = Date.now();
+    paneles.set(id, p);
+    return p;
+  }
+  function entregar(p) {
+    if (!p.espera || !p.cola.length) return false;
+    const { resolve, timer } = p.espera; clearTimeout(timer); p.espera = null;
+    resolve(p.cola.shift());
+    return true;
+  }
+  // Long polling: devuelve el siguiente pedido o null al vencer la espera.
+  function esperar(id, alCerrar) {
+    const p = paneles.get(limpiarId(id));
+    if (!p) return Promise.resolve({ desconocido: true });
+    p.visto = Date.now();
+    if (p.cola.length) return Promise.resolve(p.cola.shift());
+    if (p.espera) { clearTimeout(p.espera.timer); p.espera.resolve(null); }
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => { if (p.espera && p.espera.resolve === resolve) p.espera = null; p.visto = Date.now(); resolve(null); }, esperaMs);
+      p.espera = { resolve, timer };
+      if (alCerrar) alCerrar(() => { if (p.espera && p.espera.resolve === resolve) { clearTimeout(timer); p.espera = null; } });
+    });
+  }
+  // Envía un pedido al panel destino y espera su respuesta.
+  function pedir(destino, { origen, libroOrigen, herramienta, argumentos }) {
+    const p = paneles.get(limpiarId(destino));
+    if (!p) return Promise.resolve({ error: "Ese libro ya no está abierto con el panel de GLM. Llama a libros_abiertos." });
+    const pedidoId = "p" + (++n) + "-" + Date.now().toString(36);
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        pendientes.delete(pedidoId);
+        const i = p.cola.findIndex((x) => x.id === pedidoId); if (i >= 0) p.cola.splice(i, 1);
+        resolve({ error: `El panel de «${p.libro}» no respondió en ${Math.round(respuestaMs / 1000)} s. Pide al usuario que abra el panel de GLM en ese libro.` });
+      }, respuestaMs);
+      pendientes.set(pedidoId, { resolve, timer, destino: p.id });
+      p.cola.push({ id: pedidoId, origen: limpiarId(origen), libro_origen: recortar(String(libroOrigen || ""), 200), herramienta: String(herramienta || ""), argumentos: argumentos || {} });
+      entregar(p);
+    });
+  }
+  function responder(pedidoId, desde, resultado) {
+    const x = pendientes.get(String(pedidoId));
+    if (!x || x.destino !== limpiarId(desde)) return false;
+    clearTimeout(x.timer); pendientes.delete(String(pedidoId));
+    x.resolve(resultado && typeof resultado === "object" ? resultado : { resultado });
+    return true;
+  }
+  function quitar(id) {
+    const p = paneles.get(limpiarId(id));
+    if (!p) return;
+    if (p.espera) { clearTimeout(p.espera.timer); p.espera.resolve(null); }
+    paneles.delete(p.id);
+    for (const [pid, x] of pendientes) if (x.destino === p.id) { clearTimeout(x.timer); pendientes.delete(pid); x.resolve({ error: `Se cerró el panel de «${p.libro}».` }); }
+  }
+  return { registrar, activos, esperar, pedir, responder, quitar };
+}
+
 export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKILLS_DIR, guiasDir = GUIAS_DIR) {
   let pythonOcupado = false;
+  const relevo = crearRelevo(cfg.relevo);
   async function llamarProveedor(payload, signal) {
     const pedir = (p) => fetchImpl(`${cfg.baseUrl}/chat/completions`, {
       method: "POST",
@@ -705,6 +782,33 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         try { lineas = fs.readFileSync(cfg.feedbackFile, "utf8").split(/\r?\n/).filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean); } catch { /* sin feedback */ }
         return send(res, 200, { total: lineas.length, positivos: lineas.filter((x) => x.valor > 0).length, negativos: lineas.filter((x) => x.valor < 0).length,
           ultimos_negativos: lineas.filter((x) => x.valor < 0).slice(-10).map((x) => ({ fecha: x.fecha, comentario: x.comentario, pedido: recortar(x.pedido, 200) })) });
+      }
+
+      // ----- Trabajo entre libros (relevo entre paneles) -----
+      if (url.pathname === "/api/paneles" && req.method === "GET") return send(res, 200, { paneles: relevo.activos() });
+      if (url.pathname === "/api/paneles" && req.method === "POST") {
+        const input = JSON.parse((await readBody(req, 20_000)) || "{}");
+        const p = relevo.registrar(input);
+        if (!p) return send(res, 400, { error: "Falta el id del panel" });
+        return send(res, 200, { ok: true, paneles: relevo.activos() });
+      }
+      let mp = /^\/api\/paneles\/([\w-]+)(\/pedidos|\/respuesta)?$/.exec(url.pathname);
+      if (mp && !mp[2] && req.method === "DELETE") { relevo.quitar(mp[1]); return send(res, 200, { ok: true }); }
+      if (mp && mp[2] === "/pedidos" && req.method === "GET") {
+        const pedido = await relevo.esperar(mp[1], (fn) => res.on("close", fn));
+        if (res.writableEnded || res.destroyed) return;
+        if (pedido && pedido.desconocido) return send(res, 404, { error: "Panel no registrado" });
+        return send(res, 200, { pedido });
+      }
+      if (mp && mp[2] === "/pedidos" && req.method === "POST") {
+        const input = JSON.parse((await readBody(req, 8_000_000)) || "{}");
+        const r = await relevo.pedir(mp[1], input);
+        console.log(`[${hora()}] Entre libros: «${recortar(input.libroOrigen || "?", 40)}» → ${recortar(input.herramienta || "?", 30)}${r && r.error ? " (error)" : ""}`);
+        return send(res, 200, r);
+      }
+      if (mp && mp[2] === "/respuesta" && req.method === "POST") {
+        const input = JSON.parse((await readBody(req, 8_000_000)) || "{}");
+        return send(res, relevo.responder(input.pedido, mp[1], input.resultado) ? 200 : 404, { ok: true });
       }
 
       if (url.pathname === "/api/skills" && req.method === "GET") {

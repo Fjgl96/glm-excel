@@ -63,6 +63,7 @@
       "- escribir_rango crea la hoja si no existe y NO sobrescribe celdas con contenido salvo sobrescribir=true; úsalo solo si el usuario lo pidió o lo confirmó.",
       "- Formato estándar: títulos y encabezados en negrita; entradas en fuente azul #0000FF con fondo #FFF2CC; montos #,##0; porcentajes 0.0%; fechas yyyy-mm-dd. Al final ajusta anchos: dar_formato con autoajustar sobre el bloque de datos (no la columna entera) o con ancho_columna en caracteres. Si el libro ya tiene su propia convención de colores, formatos o anchos, síguela.",
       "- Para gráficos, tablas dinámicas, validación de datos, formato condicional, ordenar o filtrar, nombres definidos, inmovilizar paneles o formato en lote usa ejecutar_officejs.",
+      "- OTROS LIBROS: si el pedido menciona otro libro o datos que no están en este, llama a libros_abiertos y trabaja allí con en_otro_libro (los mismos parámetros que en este libro). Solo llegas a libros abiertos con el panel de GLM: no puedes abrir, crear ni cerrar libros; si falta, pídele al usuario que lo abra. Para llevar datos de un libro a otro, lee en el origen y escribe valores en el destino, y anota la fuente (libro, hoja y rango); no crees vínculos externos (=[Libro.xlsx]Hoja!A1) salvo que el usuario lo pida.",
     ],
     conocimiento: [
       "# Conocimiento esencial de Excel",
@@ -157,6 +158,10 @@
     "Sé estricto: si una parte del criterio no se cumple o no la pudiste comprobar, cumple=false. Tu única salida es la herramienta veredicto.",
   ].join("\n");
   var LECTURA = ["resumen_libro", "seleccion_actual", "leer_rango", "leer_csv", "leer_tabla", "buscar", "diagnostico_libro", "mapa_hoja", "patrones_formulas", "backlog_leer", "ver_imagen", "leer_dimensiones"];
+  // Herramientas que un panel puede pedir a otro libro abierto (en_otro_libro). Sin código ni Python:
+  // en otro libro solo se lee, se exporta y se escribe con las herramientas que se validan y se deshacen.
+  var REMOTAS = ["resumen_libro", "leer_rango", "leer_csv", "leer_tabla", "buscar", "diagnostico_libro", "mapa_hoja", "patrones_formulas",
+    "leer_dimensiones", "exportar_rango", "escribir_rango", "copiar_rango", "crear_hoja", "dar_formato", "crear_tabla"];
   var ROLES = {
     revisor: {
       nombre: "Revisor", prompt: PROMPT_REVISOR, secciones: ["identidad", "excel", "conocimiento", "seguridad"], skills: ["revision-modelo"], guias: true,
@@ -230,6 +235,12 @@
       hoja: S, rango: { type: "string", description: "Vacío = rango usado" },
     }, ["hoja"]),
     fn("leer_guia", "Carga una guía de conocimiento de Excel (unidades, fórmulas y configuración regional, tipos de datos, Office.js, límites, presentación, criterio). Ver catálogo en el prompt.", { nombre: S }, ["nombre"]),
+    fn("libros_abiertos", "Lista los otros libros de Excel abiertos en esta PC con el panel de GLM. Úsala cuando el pedido mencione otro libro o datos que no están en este.", {}),
+    fn("en_otro_libro", "Ejecuta una herramienta en OTRO libro abierto (ver libros_abiertos) y devuelve su resultado: leer, buscar, diagnosticar, exportar a CSV o escribir allí. Permitidas: " + REMOTAS.join(", ") + ". Escribir en otro libro pide confirmación al usuario.", {
+      libro: { type: "string", description: "Nombre del libro como lo da libros_abiertos, p. ej. Ventas.xlsx" },
+      herramienta: { type: "string", enum: REMOTAS },
+      argumentos: { type: "object", description: "Los mismos parámetros que tendría la herramienta en este libro, p. ej. {\"hoja\":\"Resumen\",\"rango\":\"A1:F20\"}" },
+    }, ["libro", "herramienta", "argumentos"]),
     fn("crear_tabla", "Convierte un rango con encabezados en una tabla de Excel.", { hoja: S, rango: S, nombre: S }, ["hoja", "rango"]),
     fn("ejecutar_officejs",
       "Ejecuta código Office.js (API de Excel) para lo que no cubren las otras herramientas: gráficos, tablas dinámicas, validación, formato condicional, ordenar/filtrar, nombres, inmovilizar paneles, formato en lote. " +
@@ -287,7 +298,7 @@
       pregunta: { type: "string", description: "Qué necesitas saber o extraer, concreto" }, salida: { type: "string", enum: ["texto", "tabla"] },
     }, ["pregunta"]),
   ];
-  var HERRAMIENTAS_ESCRITURA = { escribir_rango: 1, copiar_rango: 1, crear_hoja: 1, dar_formato: 1, crear_tabla: 1, ejecutar_officejs: 1, importar_tabla: 1, ejecutar_python: 1 };
+  var HERRAMIENTAS_ESCRITURA = { escribir_rango: 1, copiar_rango: 1, crear_hoja: 1, dar_formato: 1, crear_tabla: 1, ejecutar_officejs: 1, importar_tabla: 1, ejecutar_python: 1, en_otro_libro: 1 };
   // Herramientas que ve cada rol (por defecto, todas menos veredicto).
   function herramientasPara(rol) {
     var r = rol && ROLES[rol];
@@ -614,6 +625,75 @@
     });
   }
 
+  // ---------- Trabajo entre libros ----------
+  function valorDe(x) { try { return typeof x === "function" ? x() : x; } catch (e) { return ""; } }
+  function claveLibro(s) {
+    return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\.(xlsx|xlsm|xlsb|xls|csv)$/, "").replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  // Elige el panel destino por el nombre del libro (exacto, luego parcial). Nunca el propio panel.
+  function elegirPanel(paneles, libro, propio) {
+    var otros = (paneles || []).filter(function (p) { return p.id !== propio; });
+    var lista = otros.map(function (p) { return p.libro; });
+    if (!otros.length) return { error: "No hay otros libros con el panel de GLM abierto. Pide al usuario que abra «" + (libro || "el libro") + "» y el panel de GLM en él." };
+    var k = claveLibro(libro);
+    var exactos = otros.filter(function (p) { return claveLibro(p.libro) === k; });
+    var c = exactos.length ? exactos : otros.filter(function (p) { var q = claveLibro(p.libro); return k && (q.indexOf(k) >= 0 || k.indexOf(q) >= 0); });
+    if (c.length === 1) return c[0];
+    if (!c.length) return { error: "No encontré el libro «" + libro + "» abierto con el panel de GLM. Abiertos: " + lista.join(", ") + "." };
+    return { error: "Hay " + c.length + " libros abiertos que coinciden con «" + libro + "» (" + c.map(function (p) { return p.libro; }).join(", ") + "). Pregunta al usuario cuál, o pídele que guarde uno con otro nombre." };
+  }
+  // Nombre del libro abierto (vacío si la versión de Excel no lo expone).
+  function nombreLibro(Excel) {
+    return Excel.run(async function (ctx) { var w = ctx.workbook; w.load("name"); await ctx.sync(); return w.name || ""; }).catch(function () { return ""; });
+  }
+  // Lado receptor: registra el panel en el servidor local y atiende, uno a uno, los pedidos de otros
+  // paneles. Valida cada pedido aquí también (no confía en el otro panel).
+  // o: { id, libro (texto o función), ejecutar(nombre, args), fetch, baseUrl, alPedido(pedido, resultado), alPaneles(lista), pausa(ms) }
+  function crearPuente(o) {
+    var activo = false, vueltas = 0;
+    var dormir = o.pausa || function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+    function f(ruta, init) { return (o.fetch || root.fetch)((o.baseUrl || "") + ruta, init || {}); }
+    function json(ruta, metodo, cuerpo) { return f(ruta, { method: metodo, headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) }); }
+    async function registrar() {
+      var libro = await Promise.resolve(valorDe(o.libro));
+      var r = await json("/api/paneles", "POST", { id: o.id, libro: libro || "Libro sin nombre", app: o.app || "excel" });
+      if (!r.ok) return false;
+      var j = {}; try { j = await r.json(); } catch (e) { /* sin lista */ }
+      if (o.alPaneles) { try { o.alPaneles((j.paneles || []).filter(function (p) { return p.id !== o.id; })); } catch (e) { /* UI */ } }
+      return true;
+    }
+    async function atender(p) {
+      var args = p.argumentos && typeof p.argumentos === "object" ? p.argumentos : {};
+      var problema = REMOTAS.indexOf(p.herramienta) < 0 ? "La herramienta " + p.herramienta + " no se puede usar desde otro libro." : validarLimites(p.herramienta, args);
+      var res;
+      try { res = problema ? { error: problema } : await o.ejecutar(p.herramienta, args); }
+      catch (e) { res = { error: String((e && e.message) || e) }; }
+      if (o.alPedido) { try { o.alPedido(p, res); } catch (e) { /* UI */ } }
+      await json("/api/paneles/" + encodeURIComponent(o.id) + "/respuesta", "POST", { pedido: p.id, resultado: res });
+      return res;
+    }
+    async function vuelta() {
+      if (vueltas++ % 10 === 0 && !(await registrar())) throw new Error("sin registro");
+      var r = await f("/api/paneles/" + encodeURIComponent(o.id) + "/pedidos");
+      if (r.status === 404) { vueltas = 0; return; }  // servidor reiniciado: volver a registrarse
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      var j = await r.json();
+      if (j && j.pedido) await atender(j.pedido);
+    }
+    async function bucle() {
+      var fallos = 0;
+      while (activo) {
+        try { await vuelta(); fallos = 0; }
+        catch (e) { fallos++; vueltas = 0; await dormir(Math.min(30000, 1000 * Math.pow(2, Math.min(fallos, 5)))); }
+      }
+    }
+    return {
+      iniciar: function () { if (activo) return; activo = true; bucle(); },
+      detener: function () { activo = false; try { f("/api/paneles/" + encodeURIComponent(o.id), { method: "DELETE", keepalive: true }).catch(function () {}); } catch (e) { /* cerrando */ } },
+      registrar: registrar, vuelta: vuelta, atender: atender,
+    };
+  }
+
   // ---------- Herramientas ----------
   function crearEjecutor(Excel, opcionesEj) {
     opcionesEj = opcionesEj || {};
@@ -633,6 +713,28 @@
     var TIPOS = { todo: "All", formulas: "Formulas", valores: "Values", formatos: "Formats" };
 
     var impl = {
+      libros_abiertos: async function () {
+        var r = await fetchServidor("/api/paneles"), j = await jsonDe(r);
+        if (!r.ok) return { error: "El servidor local no tiene el trabajo entre libros (versión anterior): cierra la ventana del servidor y vuelve a ejecutar «npm start»." };
+        var otros = (j.paneles || []).filter(function (p) { return p.id !== opcionesEj.panelId; }).map(function (p) { return { libro: p.libro, app: p.app }; });
+        var o = { este_libro: valorDe(opcionesEj.libro) || undefined, otros: otros };
+        if (!otros.length) o.nota = "No hay otros libros con el panel de GLM abierto. Pide al usuario que abra el libro y el panel de GLM en él.";
+        return o;
+      },
+      en_otro_libro: async function (a) {
+        if (REMOTAS.indexOf(a.herramienta) < 0) return { error: "Herramienta no permitida en otro libro. Usa una de: " + REMOTAS.join(", ") };
+        var r = await fetchServidor("/api/paneles"), j = await jsonDe(r);
+        if (!r.ok) return { error: "El servidor local no tiene el trabajo entre libros (versión anterior): reinicia «npm start»." };
+        var destino = elegirPanel(j.paneles || [], a.libro, opcionesEj.panelId);
+        if (destino.error) return destino;
+        var p = await postJSON("/api/paneles/" + encodeURIComponent(destino.id) + "/pedidos", {
+          origen: opcionesEj.panelId, libroOrigen: valorDe(opcionesEj.libro), herramienta: a.herramienta, argumentos: a.argumentos || {},
+        });
+        var res = await jsonDe(p);
+        if (!p.ok && !res.error) res = { error: "El servidor respondió " + p.status };
+        if (res && typeof res === "object" && !Array.isArray(res)) res.libro = destino.libro;
+        return res;
+      },
       resumen_libro: function () { return resumenLibro(Excel); },
       listar_hojas: function () { return resumenLibro(Excel); },
       seleccion_actual: function () {
@@ -1272,16 +1374,24 @@
     if ((nombre === "escribir_rango" || nombre === "copiar_rango" || nombre === "importar_tabla") && a.sobrescribir) return true;
     if (nombre === "ejecutar_officejs") return RE_CODIGO_RIESGOSO.test(String(a.codigo || ""));
     if (nombre === "ejecutar_python") return pythonRiesgoso(a.codigo);
+    // Escribir en otro libro: el usuario no lo está viendo, siempre se confirma (salvo modo «nunca»).
+    if (nombre === "en_otro_libro") return !!HERRAMIENTAS_ESCRITURA[a.herramienta];
     return false;
   }
   function requiereConfirmacion(modo, nombre, a) {
     if (!HERRAMIENTAS_ESCRITURA[nombre] || modo === "nunca") return false;
+    if (nombre === "en_otro_libro") return esRiesgosa(nombre, a);
     if (modo === "siempre") return true;
     return esRiesgosa(nombre, a);
   }
   // Límites por llamada: devuelve un mensaje de error si la acción es demasiado grande.
   function validarLimites(nombre, a) {
     a = a || {};
+    if (nombre === "en_otro_libro") {
+      if (!a.libro) return "Indica el libro (usa libros_abiertos).";
+      if (REMOTAS.indexOf(a.herramienta) < 0) return "Herramienta no permitida en otro libro: " + a.herramienta + ". Usa una de: " + REMOTAS.join(", ") + ".";
+      return validarLimites(a.herramienta, a.argumentos && typeof a.argumentos === "object" ? a.argumentos : {});
+    }
     if (nombre === "escribir_rango") {
       var m = normalizarMatriz(a.valores), celdas = m.length * m[0].length;
       if (m.length > LIMITES.filasEscritura || celdas > LIMITES.celdasEscritura) {
@@ -1775,6 +1885,8 @@
     // Conocimiento de Excel: unidades y revisión de escrituras
     caracteresAPixeles: caracteresAPixeles, caracteresAPuntos: caracteresAPuntos, puntosACaracteres: puntosACaracteres,
     revisarEscritura: revisarEscritura, FUNCIONES_ES_EN: FUNCIONES_ES_EN,
+    // Trabajo entre libros (v0.8)
+    REMOTAS: REMOTAS, crearPuente: crearPuente, elegirPanel: elegirPanel, nombreLibro: nombreLibro,
     pythonRiesgoso: pythonRiesgoso, valorSeguro: valorSeguro, matrizImportable: matrizImportable, filaCSV: filaCSV, esFormatoFecha: esFormatoFecha,
   };
   root.GLMAgent = api;

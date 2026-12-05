@@ -399,7 +399,30 @@ La calibración corrigió dos falsos resultados:
 | `POST/GET /api/feedback` | Registrar y resumir 👍/👎 |
 | `GET /api/config` | Ahora también dice la versión, el Python encontrado y el modelo de visión |
 
-## 16. Pruebas
+## 16. Trabajo entre libros (v0.8)
+
+Imita «trabajar entre aplicaciones» de Claude para Excel: **un solo agente** (el del panel donde habla el usuario) trabaja en varios libros abiertos. No son dos agentes conversando.
+
+```
+Panel A (Costos.xlsx)                 server.mjs (relevo en memoria)                Panel B (Ventas.xlsx)
+ en_otro_libro ──POST /api/paneles/B/pedidos──▶ cola de B ──GET …/B/pedidos (long poll)──▶ puente B
+                                                                                      valida + ejecuta en SU libro
+ resultado ◀───────────────── espera respuesta ◀──POST …/B/respuesta──────────────────┘ y avisa en su chat
+```
+
+- **Registro.** Cada panel genera un id al abrirse y se registra con el nombre de su libro (`workbook.name`) mediante `crearPuente`. Se da por cerrado si pasan 45 s sin noticias. Si se reinicia el servidor, el panel se vuelve a registrar solo.
+- **Herramientas.**
+  - `libros_abiertos`.
+  - `en_otro_libro {libro, herramienta, argumentos}`. Solo admite las herramientas de `REMOTAS`: lectura, `exportar_rango` y las escrituras validadas. No admite código ni Python.
+- **Seguridad.**
+  - Una escritura en otro libro siempre se confirma, salvo en el modo «nunca».
+  - `validarLimites` valida los argumentos internos en el origen, y el puente los vuelve a validar en el destino.
+  - El relevo solo acepta la respuesta del panel destino.
+  - El servidor aplica la misma regla de origen que al resto de las rutas.
+- **Deshacer.** La escritura queda registrada en el ejecutor del libro destino; si ese panel está libre, en un turno propio.
+- **Contexto.** Cada mensaje del usuario incluye «OTROS LIBROS ABIERTOS…», y la cabecera del panel muestra `↔ Ventas.xlsx`.
+
+## 17. Pruebas
 
 - `npm test`: 76 pruebas.
   - Servidor: streaming, reintentos, memoria y skills.
@@ -417,7 +440,7 @@ La calibración corrigió dos falsos resultados:
   - archivos y fotos: adjuntar un CSV y pegar una captura, Python real, importar al libro, leer la captura con un modelo de visión simulado, 👎 con comentario guardado como preferencia y «No conforme» en el backlog.
   Requiere `playwright`. El escenario de archivos se omite si no hay Python con pandas.
 
-## 17. Pendientes
+## 18. Pendientes
 
 - **Probar el panel de agentes con GLM real** en un modelo grande y ajustar las skills con lo que salga.
 - **Ítems en paralelo** cuando no tocan las mismas celdas.
