@@ -63,7 +63,12 @@
     function Hoja(nombre) {
       this.nombre = nombre; this.celdas = {}; this.formatos = {}; this.graficos = []; this.visibility = "Visible"; this.congelado = null;
       this.calc = {}; // resultados fijados para fórmulas del contenido inicial: { f: "=…", v: "REVISAR" }
+      this.anchos = {}; this.altos = {}; // en puntos, como Office.js: columna (número) → pt; fila → pt
+      this.estilos = {};                 // por celda: { bold, color, size, fill, halign, valign, wrap }
     }
+    var ANCHO_ESTANDAR_PT = 48, ALTO_ESTANDAR_PT = 15; // 8.43 caracteres = 64 px = 48 pt (Calibri 11)
+    Hoja.prototype.ancho = function (c) { return this.anchos[c] != null ? this.anchos[c] : ANCHO_ESTANDAR_PT; };
+    Hoja.prototype.alto = function (r) { return this.altos[r] != null ? this.altos[r] : ALTO_ESTANDAR_PT; };
     Hoja.prototype.usado = function () {
       var c0 = Infinity, r0 = Infinity, c1 = 0, r1 = 0, hay = false;
       for (var k in this.celdas) {
@@ -80,6 +85,48 @@
     }
 
     function matriz(filas, cols, fn) { var m = []; for (var i = 0; i < filas; i++) { var f = []; for (var j = 0; j < cols; j++) f.push(fn(i, j)); m.push(f); } return m; }
+
+    // Formato de un rango: los estilos se guardan por celda y los anchos/altos por columna/fila, en puntos.
+    function formatoRango(h, c0, r0, c1, r1) {
+      function celdas(fn) { for (var r = r0; r <= r1; r++) for (var c = c0; c <= c1; c++) fn(numACol(c) + r); }
+      function estilo(k) { return h.estilos[k] || (h.estilos[k] = {}); }
+      function prop(obj, nombre, clave) {
+        Object.defineProperty(obj, nombre, {
+          get: function () { var e = h.estilos[numACol(c0) + r0]; return e ? e[clave] : undefined; },
+          set: function (v) { celdas(function (k) { estilo(k)[clave] = v; }); },
+          enumerable: true, configurable: true,
+        });
+      }
+      function uniforme(desde, hasta, valor) { var v = valor(desde); for (var x = desde + 1; x <= hasta; x++) if (valor(x) !== v) return null; return v; }
+      var font = { set: function (o) { for (var k in o) font[k] = o[k]; } };
+      prop(font, "bold", "bold"); prop(font, "italic", "italic"); prop(font, "color", "color"); prop(font, "size", "size"); prop(font, "name", "fuente");
+      var fill = { clear: function () { celdas(function (k) { delete estilo(k).fill; }); } };
+      prop(fill, "color", "fill");
+      var f = {
+        font: font, fill: fill,
+        set: function (o) { for (var k in o) { if ((k === "font" || k === "fill") && o[k]) { for (var x in o[k]) f[k][x] = o[k][x]; } else f[k] = o[k]; } },
+        // Autoajuste aproximado: el texto más largo de cada columna dentro del rango, en caracteres → puntos.
+        autofitColumns: function () {
+          for (var c = c0; c <= c1; c++) {
+            var max = 0;
+            for (var r = r0; r <= r1; r++) { var v = h.celdas[numACol(c) + r]; if (v != null && v !== "") max = Math.max(max, String(mostrar(valorDe(v))).length); }
+            if (max) h.anchos[c] = Math.round(max * 7 + 5) * 0.75;
+          }
+        },
+        autofitRows: function () {},
+        borders: { getItem: function () { return { style: "", color: "" }; } },
+      };
+      prop(f, "horizontalAlignment", "halign"); prop(f, "verticalAlignment", "valign"); prop(f, "wrapText", "wrap"); prop(f, "indentLevel", "sangria");
+      Object.defineProperty(f, "columnWidth", {
+        get: function () { return uniforme(c0, c1, function (c) { return h.ancho(c); }); },
+        set: function (v) { for (var c = c0; c <= c1; c++) h.anchos[c] = Number(v); }, enumerable: true,
+      });
+      Object.defineProperty(f, "rowHeight", {
+        get: function () { return uniforme(r0, r1, function (r) { return h.alto(r); }); },
+        set: function (v) { for (var r = r0; r <= r1; r++) h.altos[r] = Number(v); }, enumerable: true,
+      });
+      return f;
+    }
 
     function rango(h, c0, r0, c1, r1) {
       var filas = r1 - r0 + 1, cols = c1 - c0 + 1;
@@ -118,12 +165,11 @@
         get text() { return matriz(filas, cols, function (i, j) { return String(mostrar(valorDe(h.celdas[clave(i, j)]))); }); },
         get numberFormat() { return matriz(filas, cols, function (i, j) { return h.formatos[clave(i, j)] || "General"; }); },
         set numberFormat(m) { asignar(m, h.formatos, false); },
-        format: {
-          font: { set: function (o) { Object.assign(this, o); } }, fill: { clear: function () {} },
-          set: function (o) { Object.assign(this, o); },
-          autofitColumns: function () {}, autofitRows: function () {},
-          borders: { getItem: function () { return { style: "", color: "" }; } },
-        },
+        format: formatoRango(h, c0, r0, c1, r1),
+        getColumn: function (j) { return rango(h, c0 + j, r0, c0 + j, r1); },
+        getRow: function (i) { return rango(h, c0, r0 + i, c1, r0 + i); },
+        columnHidden: false, rowHidden: false,
+        getMergedAreasOrNullObject: function () { return { isNullObject: true, load: function () { return this; } }; },
         getCell: function (i, j) { return rango(h, c0 + j, r0 + i, c0 + j, r0 + i); },
         getResizedRange: function (df, dc) { return rango(h, c0, r0, c1 + dc, r1 + df); },
         getOffsetRange: function (df, dc) { return rango(h, c0 + dc, r0 + df, c1 + dc, r1 + df); },
@@ -169,6 +215,7 @@
     function proxyHoja(h) {
       var px = {
         isNullObject: false, name: h.nombre, visibility: h.visibility,
+        standardWidth: 8.43, standardHeight: ALTO_ESTANDAR_PT,
         load: function () { px.name = h.nombre; px.visibility = h.visibility; return px; },
         getRange: function (dir) { return dir ? rangoDir(h, dir) : rangoDir(h, "A1"); },
         getUsedRange: function () { var u = h.usado(); return u ? rango(h, u.c0, u.r0, u.c1, u.r1) : rango(h, 1, 1, 1, 1); },
@@ -288,6 +335,9 @@
       formato: function (hoja, k) { var h = buscarHoja(hoja); return h ? h.formatos[k] : undefined; },
       hojas: function () { return libro.hojas.map(function (h) { return h.nombre; }); },
       congelado: function (hoja) { var h = buscarHoja(hoja); return h ? h.congelado : undefined; },
+      // Ancho de una columna en puntos (como Office.js) y estilo de una celda.
+      ancho: function (hoja, col) { var h = buscarHoja(hoja); return h ? h.ancho(colANum(col)) : undefined; },
+      estilo: function (hoja, k) { var h = buscarHoja(hoja); return h ? (h.estilos[k] || {}) : undefined; },
     };
   }
 

@@ -90,10 +90,12 @@
     var r = await Promise.all([
       fetch("/api/skills").then(function (x) { return x.ok ? x.json() : []; }).catch(function () { return []; }),
       fetch("/api/memoria").then(function (x) { return x.ok ? x.json() : {}; }).catch(function () { return {}; }),
-      fetch("/api/guias").then(function (x) { return x.ok ? x.json() : []; }).catch(function () { return []; }),
+      fetch("/api/guias").then(function (x) { return x.ok ? x.json() : (x.status === 404 ? "antiguo" : []); }).catch(function () { return []; }),
     ]);
     skills = Array.isArray(r[0]) ? r[0] : [];
     guias = Array.isArray(r[2]) ? r[2] : [];
+    // El panel es más nuevo que el servidor (se actualizó el código sin reiniciar npm start): avisar.
+    if (r[2] === "antiguo") mensaje("error", "El servidor local es de una versión anterior al panel: faltan las guías de conocimiento de Excel. Cierra la ventana del servidor y vuelve a ejecutar «npm start».");
     memoria = (r[1] && r[1].texto) || "";
     if (historial[0] && historial[0].role === "system") historial[0].content = promptSistema();
   }

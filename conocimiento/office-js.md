@@ -40,10 +40,21 @@ const r = s.getRange("A1:A" + n); r.load("values"); await context.sync();
 ```js
 // Inmovilizar encabezados
 s.freezePanes.freezeRows(1);
-// Formato condicional (rojo si < 0)
+// Formato condicional numérico (rojo si < 0). El formato cuelga de la propiedad del tipo: cellValue
 const cf = r.conditionalFormats.add(Excel.ConditionalFormatType.cellValue);
 cf.cellValue.format.font.color = "#C00000";
 cf.cellValue.rule = { formula1: "0", operator: "LessThan" };
+// Formato condicional de texto (controles OK / REVISAR). Tipo containsText → propiedad textComparison
+const ok = r.conditionalFormats.add(Excel.ConditionalFormatType.containsText);
+ok.textComparison.format.font.color = "#006100"; ok.textComparison.format.fill.color = "#C6EFCE";
+ok.textComparison.rule = { operator: Excel.ConditionalTextOperator.contains, text: "OK" };
+const mal = r.conditionalFormats.add(Excel.ConditionalFormatType.containsText);
+mal.textComparison.format.font.color = "#9C0006"; mal.textComparison.format.fill.color = "#FFC7CE";
+mal.textComparison.rule = { operator: Excel.ConditionalTextOperator.contains, text: "REVISAR" };
+// Con fórmula (la más flexible). Tipo custom → propiedad custom; la fórmula es relativa a la primera celda
+const cu = r.conditionalFormats.add(Excel.ConditionalFormatType.custom);
+cu.custom.rule.formula = '=ABS(C41)>0.005';
+cu.custom.format.font.color = "#9C0006";
 // Validación de lista
 r.dataValidation.rule = { list: { inCellDropDown: true, source: "=Listas!$A$2:$A$10" } };
 // Nombre definido
@@ -69,6 +80,7 @@ r.format.horizontalAlignment = "CenterAcrossSelection";
 | `PropertyNotLoaded` | olvidaste `load` + `sync` antes de leer |
 | `GeneralException` | a menudo, request demasiado grande: divide en bloques |
 | `ApiNotFound` | la versión de Excel no soporta esa API (requirement set) |
+| `Cannot read/set properties of undefined` en formato condicional | se usó la propiedad de otro tipo: `cellValue` → `cf.cellValue`, `containsText` → `cf.textComparison`, `custom` → `cf.custom` |
 
 ## Requirement sets y versiones
 - Excel 365 (web, Windows, Mac) tiene las APIs recientes. Excel 2016/2019 perpetuo solo hasta ExcelApi 1.x antiguo.

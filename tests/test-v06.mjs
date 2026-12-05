@@ -293,6 +293,20 @@ test("visión: manda la foto como imagen, cambia de modelo si no existe y guarda
   } finally { cerrar(s); }
 });
 
+test("visión: una respuesta vacía pasa al siguiente modelo y, si todos fallan, es un error (no un resultado vacío)", async () => {
+  const dir = temporal(), cfg = configPrueba(dir);
+  const pedidos = [];
+  const vacia = (b) => { pedidos.push(b.model); return new Response(JSON.stringify({ choices: [{ finish_reason: "length", message: { role: "assistant", content: "" } }] }), { status: 200 }); };
+  const s = await levantar(cfg, async (_url, init) => vacia(JSON.parse(init.body)));
+  try {
+    await post(s, "/api/archivos", { nombre: "foto.png", datos: PNG_1X1 });
+    const r = await post(s, "/api/vision", { archivo: "foto.png", pregunta: "¿Se lee la etiqueta?" });
+    assert.equal(r.status, 502);
+    assert.match(r.j.error, /respuesta vacía/);
+    assert.deepEqual(pedidos, cfg.visionModels);
+  } finally { cerrar(s); }
+});
+
 // ---------- Feedback ----------
 test("feedback: 👍/👎 con comentario queda en feedback.jsonl con el contexto del pedido", async () => {
   const dir = temporal(), cfg = configPrueba(dir);

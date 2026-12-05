@@ -112,3 +112,33 @@ test("guías: el servidor las lista y las sirve, sin rutas fuera de la carpeta",
     assert.match((await ej("leer_guia", { nombre: "../server" })).error, /No existe/);
   } finally { s.close(); }
 });
+
+test("leer_guia tolera nombres aproximados y, si no existe, dice cuáles hay", async () => {
+  const s = await new Promise((ok) => { const x = http.createServer(createHandler(getConfig({}), async () => {})); x.listen(0, "127.0.0.1", () => ok(x)); });
+  const base = `http://127.0.0.1:${s.address().port}`;
+  try {
+    const ej = A.crearEjecutor(crearExcelFalso({ hojas: { H: {} } }).Excel, { baseUrl: base, fetch });
+    assert.match((await ej("leer_guia", { nombre: "officejs" })).contenido, /load\/sync/);
+    assert.match((await ej("leer_guia", { nombre: "Unidades y dimensiones" })).contenido, /48 pt/);
+    assert.match((await ej("leer_guia", { nombre: "presentacion" })).contenido, /Celdas combinadas/);
+    const no = await ej("leer_guia", { nombre: "graficos" });
+    assert.match(no.error, /Guías disponibles: .*office-js/);
+  } finally { s.close(); }
+  // Servidor antiguo sin /api/guias: el error explica que hay que reiniciarlo.
+  const viejo = A.crearEjecutor(crearExcelFalso({ hojas: { H: {} } }).Excel, { baseUrl: "http://x", fetch: async () => new Response("{}", { status: 404 }) });
+  assert.match((await viejo("leer_guia", { nombre: "office-js" })).error, /npm start/);
+});
+
+test("dar_formato aplica el mismo formato a varios rangos en una llamada", async () => {
+  const x = crearExcelFalso({ hojas: { M: { A23: "EBITDA", A25: "EBIT", A29: "Utilidad neta" } } });
+  const ej = A.crearEjecutor(x.Excel);
+  const r = await ej("dar_formato", { hoja: "M", rango: "A23:G23, A25:G25,A29:G29", negrita: true });
+  assert.deepEqual(r, { ok: true, rangos: 3 });
+  for (const k of ["A23", "G25", "D29"]) assert.equal(x.estilo("M", k).bold, true);
+  assert.equal(x.estilo("M", "A24").bold, undefined);
+  const w = await ej("dar_formato", { hoja: "M", rango: "A1:A5, C1:C5", ancho_columna: 12 });
+  assert.equal(x.ancho("M", "A"), 66.75);
+  assert.equal(x.ancho("M", "C"), 66.75);
+  assert.equal(x.ancho("M", "B"), 48);
+  assert.deepEqual(w.ancho_aplicado, { caracteres: 12, puntos: 66.75 });
+});

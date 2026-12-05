@@ -660,6 +660,12 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
             const j = JSON.parse(await r.resp.text());
             registrar(payload, t0, j.usage, j.choices?.[0]?.finish_reason, " · visión");
             const contenido = String(j.choices?.[0]?.message?.content || "").trim();
+            // Respuesta vacía (p. ej. el modelo gastó los tokens razonando): otro modelo o un error claro, nunca un «ok» vacío.
+            if (!contenido) {
+              ultimo = { status: 502, detalle: "respuesta vacía (finish_reason: " + (j.choices?.[0]?.finish_reason || "?") + ")" };
+              if (k < modelos.length - 1) { console.log(`[${hora()}] Visión: ${modelos[k]} devolvió una respuesta vacía; pruebo ${modelos[k + 1]}.`); continue; }
+              return send(res, 502, { error: "El modelo de visión devolvió una respuesta vacía. Repite con una pregunta más concreta o un rango más pequeño, o comprueba con lecturas de celdas." });
+            }
             const out = { modelo: modelos[k], respuesta: recortar(contenido, 12000) };
             const csv = tabla ? (extraerCSV(contenido) || (/[,;].*\n.*[,;]/.test(contenido) ? { csv: contenido, resto: "" } : null)) : null;
             if (csv && csv.csv) {
@@ -709,7 +715,11 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
       }
       if (url.pathname.startsWith("/api/guias/") && req.method === "GET") {
         const nombre = decodeURIComponent(url.pathname.slice("/api/guias/".length));
-        const g = listarGuias(guiasDir).find((x) => x.nombre === nombre || x.archivo === nombre);
+        // Tolerante: «officejs», «Office JS» u «office-js.md» encuentran «office-js».
+        const norm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\.md$/, "").replace(/[^a-z0-9]/g, "");
+        const lista = listarGuias(guiasDir), n = norm(nombre);
+        const g = lista.find((x) => x.nombre === nombre || x.archivo === nombre) || lista.find((x) => norm(x.nombre) === n) ||
+          (n.length >= 4 ? lista.find((x) => norm(x.nombre).includes(n)) : null);
         if (!g) return send(res, 404, { error: "Guía no encontrada" });
         return send(res, 200, fs.readFileSync(path.join(guiasDir, g.archivo), "utf8"), "text/markdown; charset=utf-8");
       }

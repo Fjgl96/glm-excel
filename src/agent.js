@@ -78,6 +78,7 @@
       "# ejecutar_officejs",
       "- El código es el CUERPO de una función async (context, Excel). Usa context.workbook. Llama a .load() y a await context.sync() antes de leer propiedades. Termina con return de un resultado pequeño.",
       "- Usa APIs estables de ExcelApi (nada en vista previa). No uses alert/confirm.",
+      "- Formato condicional de texto (p. ej. controles OK/REVISAR): var cf = r.conditionalFormats.add(Excel.ConditionalFormatType.containsText); cf.textComparison.format.font.color = '#006100'; cf.textComparison.format.fill.color = '#C6EFCE'; cf.textComparison.rule = { operator: Excel.ConditionalTextOperator.contains, text: 'OK' }; (repite con 'REVISAR' en rojo #9C0006 / #FFC7CE). Para números: ConditionalFormatType.cellValue con cf.cellValue.format y cf.cellValue.rule = { formula1: '0', operator: 'NotEqualTo' }. Más recetas en la guía office-js.",
       "- Inmovilizar paneles: solo la fila de encabezados de periodos y la columna de etiquetas (freezeRows(1) o freezeColumns(1)); nunca más de 3 filas o 2 columnas.",
     ],
     revision: [
@@ -211,8 +212,8 @@
       tipo: { type: "string", enum: ["todo", "formulas", "valores", "formatos"] }, sobrescribir: { type: "boolean" },
     }, ["hoja_origen", "origen", "destino"]),
     fn("crear_hoja", "Crea una hoja (si no existe) y la activa.", { nombre: S }, ["nombre"]),
-    fn("dar_formato", "Formato de un rango: fuente, relleno, formato de número, alineación, ancho de columnas (en caracteres) y alto de filas (en puntos).", {
-      hoja: S, rango: S, negrita: { type: "boolean" }, color_fondo: { type: "string", description: "Hex, p. ej. #FFF2CC" },
+    fn("dar_formato", "Formato de uno o varios rangos: fuente, relleno, formato de número, alineación, ancho de columnas (en caracteres) y alto de filas (en puntos). Para dar el mismo formato a varios bloques usa UNA llamada con los rangos separados por coma (p. ej. 'A23:G23, A25:G25, A29:G29').", {
+      hoja: S, rango: { type: "string", description: "Rango o varios rangos separados por coma" }, negrita: { type: "boolean" }, color_fondo: { type: "string", description: "Hex, p. ej. #FFF2CC" },
       color_fuente: S, tamano_fuente: { type: "number", description: "En puntos" },
       formato_numero: { type: "string", description: "Código en-US, p. ej. #,##0 o 0.0% o yyyy-mm-dd o @ (texto)" },
       alineacion_horizontal: { type: "string", enum: ["General", "Left", "Center", "Right", "CenterAcrossSelection", "Justify"] },
@@ -779,6 +780,28 @@
         });
       },
       dar_formato: function (a) {
+        // Varios rangos separados por coma: el mismo formato en cada uno, en una sola acción.
+        var partes = String(a.rango || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+        if (partes.length > 1) {
+          if (partes.length > 30) return Promise.resolve({ error: "Demasiados rangos en una llamada (" + partes.length + "; máx. 30)." });
+          var self = this;
+          return partes.reduce(function (p, dir) {
+            return p.then(function (acc) {
+              if (acc.error) return acc;
+              return self.dar_formato(Object.assign({}, a, { rango: dir })).then(function (r) {
+                if (r.error) return { error: dir + ": " + r.error + (acc.aplicado.length ? " (ya aplicado en " + acc.aplicado.join(", ") + ")" : "") };
+                acc.aplicado.push(dir); if (r.aviso) acc.avisos.push(dir + ": " + r.aviso); if (r.ancho_aplicado) acc.ancho_aplicado = r.ancho_aplicado;
+                return acc;
+              });
+            });
+          }, Promise.resolve({ ok: true, aplicado: [], avisos: [] })).then(function (acc) {
+            if (acc.error) return acc;
+            var out = { ok: true, rangos: acc.aplicado.length };
+            if (acc.ancho_aplicado) out.ancho_aplicado = acc.ancho_aplicado;
+            if (acc.avisos.length) out.aviso = acc.avisos.join(" | ");
+            return out;
+          });
+        }
         if (a.ancho_columna !== undefined && !(a.ancho_columna >= 0 && a.ancho_columna <= MAX_ANCHO_CAR))
           return Promise.resolve({ error: "ancho_columna va en caracteres, entre 0 y " + MAX_ANCHO_CAR + " (estándar 8.43). Recibí " + a.ancho_columna + "." });
         if (a.alto_fila !== undefined && !(a.alto_fila >= 0 && a.alto_fila <= MAX_ALTO_PT))
@@ -887,7 +910,13 @@
       },
       leer_guia: async function (a) {
         var r = await fetchServidor("/api/guias/" + encodeURIComponent(String(a.nombre || "")));
-        if (!r.ok) return { error: "No existe la guía '" + a.nombre + "'." };
+        if (!r.ok) {
+          // Dile al modelo qué guías hay, o que el servidor es antiguo, para que no adivine nombres.
+          var lista = null;
+          try { var rl = await fetchServidor("/api/guias"); if (rl.ok) lista = await rl.json(); } catch (e) { lista = null; }
+          if (!Array.isArray(lista) || !lista.length) return { error: "El servidor local no tiene guías de conocimiento (probablemente está corriendo una versión anterior: hay que cerrarlo y volver a ejecutar npm start). Sigue sin la guía y díselo al usuario." };
+          return { error: "No existe la guía '" + a.nombre + "'. Guías disponibles: " + lista.map(function (g) { return g.nombre; }).join(", ") + "." };
+        }
         return { guia: a.nombre, contenido: await r.text() };
       },
       guardar_preferencia: async function (a) {
