@@ -9,7 +9,8 @@
     "start": "node server.mjs",
     "sideload": "npx --yes office-addin-dev-settings sideload manifest.xml desktop",
     "test": "node --test tests/test.mjs tests/test-v05.mjs tests/test-v06.mjs tests/test-conocimiento.mjs",
-    "e2e": "node tests/e2e-panel.mjs"
+    "e2e": "node tests/e2e-panel.mjs",
+    "arquitectura": "node scripts/exportar-arquitectura.mjs"
   },
   "engines": {
     "node": ">=18"
