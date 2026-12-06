@@ -15,8 +15,8 @@ export function evaluar(c,x,traza){
   const exigir=(ok,detalle)=>{if(!ok) fallas.push(detalle)};
   for(const [a,v] of Object.entries(d.celdas||{})) {
     const bruto=x.celda("Modelo",a);
-    // El simulador conserva el prefijo que Excel oculta al mostrar un identificador numérico como texto.
-    const visible=typeof bruto==="string" && /^'\d+$/.test(bruto) ? bruto.slice(1) : bruto;
+    // Excel oculta el primer apóstrofo que fuerza texto, sea un RUC o un periodo.
+    const visible=typeof bruto==="string" && bruto.startsWith("'") ? bruto.slice(1) : bruto;
     exigir(visible===v,a+" esperado "+JSON.stringify(v)+" observado "+JSON.stringify(bruto));
   }
   for(const h of d.hojas||[]) exigir(x.hojas().includes(h),"Falta hoja "+h);

@@ -62,3 +62,13 @@ test('detecta preguntas omitidas, herramientas prohibidas y escrituras previas a
   const fallas=evaluar(c,x,{pasos:3,preguntas:0,confirmaciones:1,cambiosPrevios:['Modelo'],herramientas:[{nombre:'ejecutar_python'}]});
   for(const patron of ['Cambió Modelo','Preguntas','Se intentó','antes de','Pasos'])assert.ok(fallas.some(f=>f.includes(patron)),fallas.join('\n'));
 });
+
+test('compara el periodo visible sin el apóstrofo que fuerza texto', () => {
+  const c=JSON.parse(readFileSync(new URL('./escenarios/periodo.json',import.meta.url)));
+  const x=falso.crearExcelFalso(c.libro);
+  x.libro.hojas[0].celdas.A1="'2026-01";
+  const traza={pasos:1,herramientas:[],preguntas:0};
+  assert.deepEqual(evaluar(c,x,traza),[]);
+  x.libro.hojas[0].celdas.A1="'2026-10";
+  assert.notDeepEqual(evaluar(c,x,traza),[]);
+});
