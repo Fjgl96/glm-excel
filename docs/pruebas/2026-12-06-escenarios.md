@@ -102,3 +102,11 @@ Correcciones objetivas del evaluador antes de medir: el apóstrofo de texto no e
 La pasada iniciada a las 14:43 UTC usó el evaluador aritmético al final pero todavía devolvía cero al agente durante el turno. Se interrumpió; no se considera éxito ni fallo atribuible al modelo. Eventos completados en [depuracion-simulador](2026-12-06-depuracion-simulador.json); llamadas interrumpidas conservadas en la bitácora local. Se activa el mismo cálculo en cada ctx.sync antes de repetir, manteniendo las expectativas y su hash.
 
 Antes de la línea base válida se normalizaron los datos sintéticos de IGV (tasa 0.18) y costo por hora (10 personas, 160 horas y planilla 12000); las fórmulas esperadas no cambian. Estos dos casos no habían terminado en la depuración interrumpida.
+
+## Piloto de Excel con cálculo activo durante el turno
+
+Se probaron 19 casos con una repetición y se cerró el piloto para liberar conexiones del proveedor durante la medición formal. Se completaron 14 casos con éxito y se registraron 640306 tokens en corridas que llegaron al cierre. [Evidencia del piloto](2026-12-06-depuracion-una-repeticion.json).
+
+## Correcciones de medición confirmadas durante la línea base
+
+El valor visible del periodo 2026-01 coincide cuando Excel fuerza el texto con un apóstrofo. Además, el evaluador acotado no conocía ISNUMBER, que usa la fórmula real de prioridad del Backlog. Se corrigieron ambas limitaciones con pruebas sin modelo. El informe inicial conserva su traza. La comparación se ajusta únicamente por estas dos causas y mantiene los valores y flujos esperados.

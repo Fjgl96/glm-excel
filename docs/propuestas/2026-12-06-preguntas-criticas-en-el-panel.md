@@ -1,0 +1,22 @@
+# El agente deja una aclaración crítica en el chat y cierra el turno
+- Fecha: 2026-12-06 · Autor: Codex · Repos: glm-excel
+- Estado: propuesta
+- Prioridad: impacto 2 · esfuerzo 1
+
+## Evidencia
+En la primera repetición de `pregunta-entidad`, el agente respondió «Cuando quieras empezar, dime de qué empresa se trata» y devolvió cero llamadas a `preguntar_usuario`. En `pregunta-moneda` y `pregunta-periodo` sí usó la herramienta. La hoja se conservó en los tres casos. [Informe de escenarios](../pruebas/2026-12-06-escenarios.md).
+
+## Problema
+Cuando la persona pide una aclaración antes de continuar, una invitación genérica en el texto final cierra el flujo. La tarjeta de preguntas captura la respuesta y deja al agente continuar o conservar el libro en el mismo turno.
+
+## Cambio propuesto
+Precisar en el protocolo cuándo `preguntar_usuario` es el siguiente paso obligatorio. Permitir como respuesta que la persona aún no sabe o que prefiere resolverlo después, sin rellenar datos en su nombre.
+
+## Cómo se verifica
+Ejecutar tres repeticiones de cada caso `pregunta-*` y comprobar que aparece la pregunta antes de cualquier escritura. Si la respuesta es inconclusa, el libro queda intacto.
+
+## Riesgos
+Una pregunta innecesaria agrega fricción. La regla aplicaría al dato crítico sin resolver o a la pregunta solicitada de forma explícita.
+
+## Revisión
+Codex — A favor. La evidencia permite verificar por separado si se conservó el libro y si se usó el flujo de aclaración del panel.
