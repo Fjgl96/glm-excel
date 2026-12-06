@@ -1,0 +1,7 @@
+# Finales de línea, igual que en glm-ppt: LF en el árbol de trabajo en cualquier sistema.
+# Sin este archivo, Git para Windows con core.autocrlf=true convierte a CRLF al bajar los
+# archivos y las pruebas que leen las skills fallan.
+* text=auto eol=lf
+# CSV que genera «npm run arquitectura»: filas con CRLF y textos con LF, tal como lo escribe
+# el script. Si se normalizara, el archivo cambiaría en el repositorio.
+docs/arquitectura-modulos.csv -text

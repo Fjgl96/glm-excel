@@ -49,12 +49,17 @@ function modeloFalso(respuestas) {
   return f;
 }
 const hist = (texto = "hola") => [{ role: "system", content: "s" }, { role: "user", content: texto }];
-function bloquesSkill(nombre) {
-  const md = fs.readFileSync(new URL(`../skills/${nombre}/SKILL.md`, import.meta.url), "utf8");
+// Bloques ```json y ```js de una skill. Aceptan CRLF y LF: el árbol de trabajo puede traer
+// cualquiera de los dos según cómo convierta los finales de línea Git (core.autocrlf en Windows).
+function bloquesDe(md) {
+  const sinCR = (s) => s.replace(/\r\n/g, "\n");
   return {
-    json: [...md.matchAll(/```json\n([\s\S]*?)```/g)].map((m) => JSON.parse(m[1])),
-    js: [...md.matchAll(/```js\n([\s\S]*?)```/g)].map((m) => m[1]),
+    json: [...md.matchAll(/```json\r?\n([\s\S]*?)```/g)].map((m) => JSON.parse(sinCR(m[1]))),
+    js: [...md.matchAll(/```js\r?\n([\s\S]*?)```/g)].map((m) => sinCR(m[1])),
   };
+}
+function bloquesSkill(nombre) {
+  return bloquesDe(fs.readFileSync(new URL(`../skills/${nombre}/SKILL.md`, import.meta.url), "utf8"));
 }
 
 // ---------- Servidor ----------
@@ -647,6 +652,15 @@ async function correrReceta(nombre, pasos) {
   }
   return { x, resultados };
 }
+
+test("los bloques de una skill se leen igual con finales de línea CRLF y LF", () => {
+  const lf = fs.readFileSync(new URL("../skills/modelo-dcf/SKILL.md", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const crlf = bloquesDe(lf.replace(/\n/g, "\r\n"));
+  assert.equal(crlf.json.length, 4);
+  assert.ok(crlf.js.length >= 1);
+  assert.deepEqual(crlf, bloquesDe(lf));
+  assert.ok(!crlf.js[0].includes("\r"));
+});
 
 test("receta inmobiliaria: bloques válidos y se ejecuta completa sin errores", async () => {
   const { json, js } = bloquesSkill("proyecto-inmobiliario");

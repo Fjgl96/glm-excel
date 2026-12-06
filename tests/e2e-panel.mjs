@@ -21,8 +21,10 @@ try { ({ chromium } = require("playwright")); } catch { console.log("Playwright 
 
 // ---------- Proveedor simulado (streaming estilo GLM) ----------
 const md = fs.readFileSync(path.join(ROOT, "skills/proyecto-inmobiliario/SKILL.md"), "utf8");
-const JSONS = [...md.matchAll(/```json\n([\s\S]*?)```/g)].map((m) => JSON.parse(m[1]));
-const CODIGO = [...md.matchAll(/```js\n([\s\S]*?)```/g)].map((m) => m[1])[0];
+// CRLF o LF, según cómo convierta los finales de línea Git al bajar los archivos.
+const sinCR = (s) => s.replace(/\r\n/g, "\n");
+const JSONS = [...md.matchAll(/```json\r?\n([\s\S]*?)```/g)].map((m) => JSON.parse(sinCR(m[1])));
+const CODIGO = [...md.matchAll(/```js\r?\n([\s\S]*?)```/g)].map((m) => sinCR(m[1]))[0];
 const plan = (n) => ["Supuestos", "Flujo (primera columna)", "Extender a 12 trimestres", "Resumen", "Formato", "Verificación"]
   .map((texto, i) => ({ texto, estado: i < n ? "hecho" : i === n ? "en_curso" : "pendiente" }));
 const tc = (nombre, args) => ({ nombre, args });

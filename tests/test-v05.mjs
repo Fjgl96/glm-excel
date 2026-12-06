@@ -412,7 +412,7 @@ test("revisarModelo: entrega el diagnóstico ya hecho, solo lectura + backlog, y
 test("skills de la v0.5 presentes y receta 3E inmoviliza solo la columna de etiquetas", () => {
   for (const n of ["revision-modelo", "implementar-backlog", "estandares-modelado"]) {
     const md = fs.readFileSync(new URL(`../skills/${n}/SKILL.md`, import.meta.url), "utf8");
-    assert.match(md, new RegExp(`^---\\nname: ${n}\\ndescription: .{40,}\\n---`));
+    assert.match(md, new RegExp(`^---\\r?\\nname: ${n}\\r?\\ndescription: .{40,}\\r?\\n---`));
     assert.ok(md.length < 14000, n + " es demasiado larga para inyectarla en el rol");
   }
   const tres = fs.readFileSync(new URL("../skills/tres-estados/SKILL.md", import.meta.url), "utf8");

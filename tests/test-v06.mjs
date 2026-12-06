@@ -462,6 +462,6 @@ test("el prompt explica archivos, fotos y Python, y la skill de análisis está 
   assert.match(p, /ver_imagen/);
   assert.match(p, /analisis-archivos/);
   const skill = fs.readFileSync(new URL("../skills/analisis-archivos/SKILL.md", import.meta.url), "utf8");
-  assert.match(skill, /^---\nname: analisis-archivos\ndescription: /);
+  assert.match(skill, /^---\r?\nname: analisis-archivos\r?\ndescription: /);
   for (const h of ["leer(", "tabla(", "importar_tabla", "ver_imagen", "exportar_rango"]) assert.ok(skill.includes(h), h);
 });
