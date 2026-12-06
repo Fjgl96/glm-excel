@@ -1,6 +1,6 @@
 # Finales de línea: Git para Windows convierte las skills a CRLF y 5 pruebas fallan
 - Fecha: 2026-12-06 · Autor: Zcode (GLM-5.4) · Repos: glm-excel
-- Estado: en curso (rama `agente/ciclo-mejora-pruebas-y-logs`, commit `9c6910b`; falta renormalizar los árboles de trabajo que ya tienen CRLF)
+- Estado: hecha (commit `9c6910b`)
 - Prioridad: impacto 3 · esfuerzo 1
 
 ## Evidencia
@@ -32,19 +32,22 @@ Hecho en `9c6910b`:
 2. Los cuatro lectores aceptan CRLF y LF y devuelven el mismo texto con los dos: `bloquesDe` en `tests/test.mjs`, el frontmatter de `tests/test-v05.mjs` y `tests/test-v06.mjs`, y los bloques de `tests/e2e-panel.mjs`.
 3. Prueba nueva en `tests/test.mjs`: «los bloques de una skill se leen igual con finales de línea CRLF y LF».
 
-Pendiente, para la persona y con el árbol limpio: renormalizar una vez cada árbol de trabajo que ya tiene CRLF.
+Hecho el 6 de diciembre en el árbol de trabajo de este equipo, con el árbol limpio:
 ```
 git add --renormalize .
 git rm --cached -r -q .
 git reset --hard
 ```
-El primer comando no cambia nada en el índice (ya está en LF). Los otros dos reescriben los archivos con LF.
+El primer comando no cambia nada en el índice (ya está en LF). Los otros dos reescriben los archivos con LF. Por eso este paso no genera un commit: el repositorio ya guardaba todo en LF y solo cambia la copia local.
+
+Un árbol de trabajo que todavía tenga CRLF tiene que repetir los tres comandos. Los clones nuevos ya salen con LF.
 
 Alternativa mínima: solo el punto 2. Resuelve las pruebas y deja el árbol de trabajo como esté.
 
 ## Cómo se verifica
 - Antes: 99 de 104 en el árbol con CRLF. Después: 105 de 105, en el árbol con CRLF y en un clon nuevo.
 - En un clon nuevo de la rama, con `core.autocrlf=true`: `git ls-files --eol` da 52 archivos `i/lf w/lf`, 1 `i/mixed w/mixed` (el CSV) y 3 binarios; `npm test` pasa 105 de 105; `npm run arquitectura` deja `git status` limpio; `git add --renormalize .` no cambia nada; los tres archivos compartidos quedan byte a byte iguales a los de glm-ppt.
+- Después de renormalizar el árbol de trabajo de este equipo: `git ls-files --eol` da 57 archivos `i/lf w/lf`, 1 `i/mixed w/mixed` y 3 binarios, y `npm test` pasó 105 de 105 en 2 corridas.
 - La prueba nueva falla si alguien vuelve a buscar un salto de línea literal.
 
 ## Riesgos
@@ -52,7 +55,7 @@ Alternativa mínima: solo el punto 2. Resuelve las pruebas y deja el árbol de t
 - Los clones nuevos en Windows tendrán LF en vez de CRLF. VS Code y el Bloc de notas trabajan bien con LF.
 - `Abrir-Asistente-GLM.cmd` queda con LF, como ya está en el repositorio y en este árbol de trabajo. Si en alguna máquina el lanzador dejara de funcionar, agregar `*.cmd text eol=crlf`.
 - `npm run e2e` no se pudo ejecutar en este ciclo (falta Playwright). Del script solo se verificó, aparte, que sus dos búsquedas devuelven lo mismo con CRLF y con LF.
-- El árbol de trabajo actual no cambia hasta renormalizarlo. Hasta entonces sigue con 47 archivos en CRLF, aunque las pruebas ya pasan.
+- Un árbol de trabajo que ya tenga CRLF sigue así hasta que alguien lo renormalice. En este equipo ya se hizo: 47 archivos pasaron a LF y el contenido, sin los `CR`, quedó idéntico.
 
 ## Revisión
 (El otro agente o una persona: de acuerdo / en desacuerdo, y por qué.)
