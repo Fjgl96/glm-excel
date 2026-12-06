@@ -32,3 +32,28 @@ test("llamada al modelo, eventos del panel y consulta /api/logs", async () => {
     assert.equal((await fetch(base + "/api/logs", { headers: { Origin: "https://otra-pagina.com" } })).status, 403);
   } finally { s.close(); }
 });
+
+test("resumen distingue bloqueos de prueba y estados de llamadas fallidas", () => {
+  const eventos = [
+    { tipo: "bloqueado", nivel: "aviso", de_prueba: true },
+    { tipo: "bloqueado", nivel: "aviso" },
+    { tipo: "llamada_modelo", nivel: "info", status: 200 },
+    { tipo: "llamada_modelo", nivel: "error", status: 500 }
+  ].map(e => ({ ...e, app: "glm-ppt", ts: "2026-12-06T12:00:00Z" }));
+  const r = resumir(eventos);
+  assert.equal(r.apps["glm-ppt"].avisos, 1);
+  assert.equal(r.apps["glm-ppt"].de_prueba, 1);
+  assert.equal(r.modelo["glm-ppt"].errores, 1);
+  assert.deepEqual(r.modelo["glm-ppt"].status_error, [500]);
+  assert.equal(r.errores.length, 2);
+  assert.equal(r.apps["glm-ppt"].errores, 1);
+  assert.ok(r.senales.some(s => s.includes("500") && !s.includes("200")));
+});
+
+
+test('e2e exige Playwright y explica su ausencia', async () => {
+  const { cargarPlaywright } = await import('../scripts/requisitos-e2e.mjs');
+  assert.throws(() => cargarPlaywright(() => { throw Error('MODULE_NOT_FOUND'); }), /Playwright.*Chromium/);
+  const modulo = { chromium: {} };
+  assert.equal(cargarPlaywright(() => modulo), modulo);
+});

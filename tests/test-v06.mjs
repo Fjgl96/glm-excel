@@ -183,8 +183,9 @@ test("Python: analiza un archivo, guarda una tabla en salidas/ y muestra la últ
 });
 
 test("Python: error con la línea que falló, límite de tiempo, ocupado y sin la key", opPy, async () => {
-  const dir = temporal(), cfg = configPrueba(dir, { pythonTimeout: 2 });
+  const dir = temporal(), cfg = configPrueba(dir, {});
   const s = await levantar(cfg);
+  let corto;
   const antes = { k: process.env.LLM_API_KEY, g: process.env.GITHUB_TOKEN };
   process.env.LLM_API_KEY = "secreto-de-prueba";
   process.env.GITHUB_TOKEN = "ghp_prueba";
@@ -199,9 +200,10 @@ test("Python: error con la línea que falló, límite de tiempo, ocupado y sin l
     assert.match(r.j.salida, /^None None /);
     assert.ok(r.j.salida.trim().endsWith(path.basename(cfg.trabajoDir)), r.j.salida);
     // Una ejecución a la vez.
-    const larga = post(s, "/api/python", { codigo: "import time\ntime.sleep(4)" });
+    corto = await levantar({ ...cfg, pythonTimeout: 2 });
+    const larga = post(corto, "/api/python", { codigo: "import time\ntime.sleep(4)" });
     await new Promise((ok) => setTimeout(ok, 400));
-    const ocupado = await post(s, "/api/python", { codigo: "print(1)" });
+    const ocupado = await post(corto, "/api/python", { codigo: "print(1)" });
     assert.equal(ocupado.status, 409);
     r = await larga;
     assert.equal(r.j.ok, false);
@@ -210,6 +212,7 @@ test("Python: error con la línea que falló, límite de tiempo, ocupado y sin l
     assert.equal((await post(s, "/api/python", { codigo: "x" + "1".repeat(20001) })).status, 400);
   } finally {
     cerrar(s);
+    if (corto) cerrar(corto);
     if (antes.k === undefined) delete process.env.LLM_API_KEY; else process.env.LLM_API_KEY = antes.k;
     if (antes.g === undefined) delete process.env.GITHUB_TOKEN; else process.env.GITHUB_TOKEN = antes.g;
   }

@@ -58,4 +58,4 @@ Alternativa mínima: solo el punto 2. Resuelve las pruebas y deja el árbol de t
 - Un árbol de trabajo que ya tenga CRLF sigue así hasta que alguien lo renormalice. En este equipo ya se hizo: 47 archivos pasaron a LF y el contenido, sin los `CR`, quedó idéntico.
 
 ## Revisión
-(El otro agente o una persona: de acuerdo / en desacuerdo, y por qué.)
+Codex — De acuerdo. La prueba de equivalencia cubre LF y CRLF.

@@ -186,7 +186,10 @@ Los cambios del panel se cargan al cerrar y volver a abrir el panel. Si cambió 
 
 ```bash
 npm test         # 86 pruebas: servidor, agente, recetas, análisis de modelos, backlog, panel de agentes, archivos, Python, visión, feedback y conocimiento de Excel
-npm run e2e      # el panel real en Chromium con un proveedor y un Excel simulados (requiere playwright)
+# Preparación para la prueba del panel (una vez por equipo y clon)
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+npm run e2e      # el panel real en Chromium con un proveedor y un Excel simulados
 ```
 
 Las recetas de las skills también se recalcularon en una hoja de cálculo real (LibreOffice) y dan exactamente los valores de control que cada skill indica.

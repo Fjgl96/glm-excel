@@ -1,3 +1,4 @@
+import { cargarPlaywright } from '../scripts/requisitos-e2e.mjs';
 // Prueba completa del panel en un navegador real (Chromium con Playwright), sin Excel y sin gastar API:
 //  - un proveedor simulado responde por streaming siguiendo la receta de la skill inmobiliaria,
 //  - Office.js y Excel se simulan con tests/excel-falso.js,
@@ -17,7 +18,7 @@ const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CAPTURAS = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), "glm-e2e-"));
 let chromium;
-try { ({ chromium } = require("playwright")); } catch { console.log("Playwright no está instalado: se omite la prueba del panel."); process.exit(0); }
+try { ({ chromium } = cargarPlaywright()); } catch (e) { console.error(e.message); process.exit(1); }
 
 // ---------- Proveedor simulado (streaming estilo GLM) ----------
 const md = fs.readFileSync(path.join(ROOT, "skills/proyecto-inmobiliario/SKILL.md"), "utf8");

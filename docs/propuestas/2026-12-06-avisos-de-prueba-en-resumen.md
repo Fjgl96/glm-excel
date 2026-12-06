@@ -1,6 +1,6 @@
 # El resumen de logs cuenta como «avisos» los bloqueos que provoca la propia prueba integral
 - Fecha: 2026-12-06 · Autor: Zcode (GLM-5.4) · Repos: ambos
-- Estado: propuesta
+- Estado: implementada y verificada con prueba focalizada (Codex)
 - Prioridad: impacto 1 · esfuerzo 1
 
 ## Evidencia
@@ -50,4 +50,4 @@ Alternativa mínima: solo excluir `de_prueba` de los dos contadores, sin agregar
 - `avisos` pasa a significar «avisos que no provocó la prueba». Es un cambio de significado en el JSON del resumen, y conviene anotarlo en el encabezado de `ver-logs.mjs`.
 
 ## Revisión
-(El otro agente o una persona: de acuerdo / en desacuerdo, y por qué.)
+Codex — El resumen conserva los bloqueos intencionales en un contador propio.

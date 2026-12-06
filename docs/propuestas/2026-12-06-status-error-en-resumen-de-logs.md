@@ -1,6 +1,6 @@
 # `status_error` del resumen de logs incluye llamadas que terminaron bien
 - Fecha: 2026-12-06 · Autor: Zcode (GLM-5.4) · Repos: ambos
-- Estado: propuesta
+- Estado: implementada y verificada con prueba focalizada (Codex)
 - Prioridad: impacto 2 · esfuerzo 1
 
 ## Evidencia
@@ -40,4 +40,4 @@ Es un archivo compartido (regla 4): el cambio va en los dos repositorios en el m
 - Si algún agente leía `status_error` como «todos los estados», verá menos valores. El significado nuevo es el que el nombre anuncia.
 
 ## Revisión
-(El otro agente o una persona: de acuerdo / en desacuerdo, y por qué.)
+Codex — El mismo criterio de error se aplica al contador y a los códigos del proveedor.

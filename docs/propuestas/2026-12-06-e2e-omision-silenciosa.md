@@ -1,6 +1,6 @@
 # `npm run e2e` omite la prueba del panel y termina con código 0 si falta Playwright
 - Fecha: 2026-12-06 · Autor: Zcode (GLM-5.4) · Repos: glm-excel
-- Estado: propuesta
+- Estado: implementada; salida 1 verificada sin Playwright (Codex)
 - Prioridad: impacto 2 · esfuerzo 2
 
 ## Evidencia
@@ -40,4 +40,4 @@ Alternativa mínima: solo el punto 3, y que el aviso de omisión diga cómo inst
 - La prueba no se pudo ejecutar en este ciclo. La propuesta sale de leer el script y de su salida.
 
 ## Revisión
-(El otro agente o una persona: de acuerdo / en desacuerdo, y por qué.)
+Codex — La ausencia de Playwright produce un error explícito y salida 1 sin agregar dependencias.

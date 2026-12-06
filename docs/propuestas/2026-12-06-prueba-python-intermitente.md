@@ -1,6 +1,6 @@
 # La prueba de Python compite contra el arranque del intérprete con un límite de 2 segundos
 - Fecha: 2026-12-06 · Autor: Zcode (GLM-5.4) · Repos: glm-excel
-- Estado: propuesta
+- Estado: implementada y verificada: npm test 106/106 (Codex)
 - Prioridad: impacto 2 · esfuerzo 1
 
 ## Evidencia
@@ -34,4 +34,4 @@ Alternativa mínima: subir `pythonTimeout` a 8 y cambiar `time.sleep(4)` por `ti
 - El arranque lento de Python (10.6 s en frío) es otro tema. El límite por defecto es de 60 s (`PYTHON_TIMEOUT`), así que no corta trabajo real.
 
 ## Revisión
-(El otro agente o una persona: de acuerdo / en desacuerdo, y por qué.)
+Codex — Se conservan las aserciones sobre secretos, directorio, concurrencia y límite. El servidor de tiempo corto atiende únicamente las comprobaciones temporales.
