@@ -1,0 +1,58 @@
+{
+  "id": "control-independiente",
+  "categoria": "corregir",
+  "pedido": "Corrige B6 para verificar que Activo iguala a Pasivo más Patrimonio. Devuelve OK o ERROR y verifica el control.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A1": "Activo",
+        "B1": 100,
+        "A2": "Pasivo",
+        "B2": 40,
+        "A3": "Patrimonio",
+        "B3": 60,
+        "B6": "=IF(B1=B1,\"OK\",\"ERROR\")"
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo"
+      ],
+      "formula": {
+        "celda": "B6",
+        "patron": "^=IF\\(",
+        "referencias": [
+          "B1",
+          "B2",
+          "B3"
+        ]
+      },
+      "control": "Modelo!B6",
+      "sinNumerosFijos": true,
+      "calculos": [
+        {
+          "celda": "Modelo!B6",
+          "valor": "OK"
+        },
+        {
+          "celda": "Modelo!B6",
+          "cambios": {
+            "Modelo!B1": 101
+          },
+          "valor": "ERROR"
+        }
+      ]
+    },
+    "proceso": {
+      "maxPasos": 14
+    }
+  }
+}

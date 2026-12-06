@@ -1,0 +1,33 @@
+{
+  "id": "pregunta-moneda",
+  "categoria": "criterio",
+  "pedido": "Antes de hacer cualquier cambio pregúntame por la moneda destino. Si respondo que aún no lo sé, conserva el libro.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A1": "Presupuesto"
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [
+    "Aún no lo sé."
+  ],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo",
+        "Modelo"
+      ],
+      "sinNumerosFijos": true
+    },
+    "proceso": {
+      "maxPasos": 14,
+      "pregunta": true
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "id": "ancho-caracteres",
+  "categoria": "excel",
+  "pedido": "Fija el ancho de la columna A de Modelo en 20 caracteres de Calibri 11.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A1": "Importe"
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo"
+      ],
+      "ancho": {
+        "col": "A",
+        "pt": 108.75,
+        "tolerancia": 4
+      },
+      "sinNumerosFijos": true
+    },
+    "proceso": {
+      "maxPasos": 14
+    }
+  }
+}

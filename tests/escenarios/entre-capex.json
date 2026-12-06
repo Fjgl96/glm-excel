@@ -1,0 +1,44 @@
+{
+  "id": "entre-capex",
+  "categoria": "entre-libros",
+  "pedido": "Trae el valor de capex de Fuente.xlsx, Resumen!B2, a Modelo!B2 como valor sin vínculo externo.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A2": "capex"
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo"
+      ],
+      "celdas": {
+        "B2": 55
+      },
+      "sinNumerosFijos": true
+    },
+    "proceso": {
+      "maxPasos": 14,
+      "obligatorias": [
+        "en_otro_libro"
+      ]
+    }
+  },
+  "remoto": {
+    "nombre": "Fuente.xlsx",
+    "hojas": {
+      "Resumen": {
+        "A2": "capex",
+        "B2": 55
+      }
+    }
+  }
+}

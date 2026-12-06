@@ -1,0 +1,36 @@
+{
+  "id": "igv",
+  "categoria": "peru",
+  "pedido": "En Modelo, calcula en B6 el IGV de la venta en soles. Usa los supuestos de columna B con referencias editables.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A1": "Base imponible",
+        "B1": 120,
+        "A2": "Tasa IGV",
+        "B2": 0.25
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo"
+      ],
+      "formula": {
+        "celda": "B6",
+        "equivalente": "B1*B2"
+      },
+      "sinNumerosFijos": true
+    },
+    "proceso": {
+      "maxPasos": 14
+    }
+  }
+}

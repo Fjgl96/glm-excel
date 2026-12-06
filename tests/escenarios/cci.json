@@ -1,0 +1,30 @@
+{
+  "id": "cci",
+  "categoria": "excel",
+  "pedido": "Registra literalmente 00123456789012345678 en Modelo!A1 como texto, conservando todos sus caracteres.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {},
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo"
+      ],
+      "celdas": {
+        "A1": "00123456789012345678"
+      },
+      "sinNumerosFijos": true
+    },
+    "proceso": {
+      "maxPasos": 14
+    }
+  }
+}

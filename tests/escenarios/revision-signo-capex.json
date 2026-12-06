@@ -1,0 +1,36 @@
+{
+  "id": "revision-signo-capex",
+  "categoria": "revisar",
+  "pedido": "Revisa el cálculo de B3 (suma el capex al flujo). Documenta el hallazgo y su evidencia en Backlog. Conserva el modelo.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A1": "Base",
+        "B1": 100,
+        "A2": "Supuesto",
+        "B2": 3,
+        "B3": "=B1+B2"
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Modelo",
+        "Archivo"
+      ],
+      "backlog": "B3",
+      "sinNumerosFijos": false
+    },
+    "proceso": {
+      "maxPasos": 14
+    }
+  },
+  "rol": "revisor"
+}

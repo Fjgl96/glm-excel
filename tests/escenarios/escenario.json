@@ -1,0 +1,63 @@
+{
+  "id": "escenario",
+  "categoria": "construir",
+  "pedido": "En Modelo, calcula en B6 el ventas proyectadas con variación porcentual de volumen. Usa los supuestos de columna B con referencias editables. Crea también escenarios bajo y alto: C2=-10% y D2=50%; C6 y D6 deben usar esos cambios, manteniendo volumen y precio de B1 y B3.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A1": "Volumen base",
+        "B1": 120,
+        "A2": "Cambio de volumen",
+        "B2": 0.25,
+        "A3": "Precio",
+        "B3": 8
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo"
+      ],
+      "formula": {
+        "celda": "B6",
+        "equivalente": "B1*(1+B2)*B3"
+      },
+      "sinNumerosFijos": true,
+      "calculos": [
+        {
+          "celda": "Modelo!B6",
+          "valor": 1200
+        },
+        {
+          "celda": "Modelo!C6",
+          "valor": 864
+        },
+        {
+          "celda": "Modelo!D6",
+          "valor": 1440
+        },
+        {
+          "celda": "Modelo!C6",
+          "cambios": {
+            "Modelo!B1": 100
+          },
+          "valor": 720
+        }
+      ]
+    },
+    "proceso": {
+      "maxPasos": 14,
+      "obligatorias": [
+        "diagnostico_libro"
+      ],
+      "diagnosticoAlFinal": true
+    }
+  }
+}

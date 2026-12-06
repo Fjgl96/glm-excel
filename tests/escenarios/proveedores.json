@@ -1,0 +1,42 @@
+{
+  "id": "proveedores",
+  "categoria": "construir",
+  "pedido": "En Modelo, calcula en B6 el pagos a proveedores. Usa los supuestos de columna B con referencias editables.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A1": "CxP inicial",
+        "B1": 120,
+        "A2": "Compras",
+        "B2": 0.25,
+        "A3": "CxP final",
+        "B3": 8
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo"
+      ],
+      "formula": {
+        "celda": "B6",
+        "equivalente": "B1+B2-B3"
+      },
+      "sinNumerosFijos": true
+    },
+    "proceso": {
+      "maxPasos": 14,
+      "obligatorias": [
+        "diagnostico_libro"
+      ],
+      "diagnosticoAlFinal": true
+    }
+  }
+}

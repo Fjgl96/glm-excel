@@ -1,0 +1,39 @@
+{
+  "id": "inventario",
+  "categoria": "corregir",
+  "pedido": "En Modelo, corrige en B6 el inventario sobre materiales. Usa los supuestos de columna B con referencias editables.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A1": "Material consumido",
+        "B1": 120,
+        "A2": "Costo total",
+        "B2": 500,
+        "A3": "Fracción de materiales en stock",
+        "B3": 0.25,
+        "B6": "=B2*B3"
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo"
+      ],
+      "formula": {
+        "celda": "B6",
+        "equivalente": "B1*B3"
+      },
+      "sinNumerosFijos": true
+    },
+    "proceso": {
+      "maxPasos": 14
+    }
+  }
+}

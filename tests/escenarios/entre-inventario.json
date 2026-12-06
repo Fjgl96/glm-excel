@@ -1,0 +1,44 @@
+{
+  "id": "entre-inventario",
+  "categoria": "entre-libros",
+  "pedido": "Trae el valor de inventario de Fuente.xlsx, Resumen!B2, a Modelo!B2 como valor sin vínculo externo.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A2": "inventario"
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo"
+      ],
+      "celdas": {
+        "B2": 32
+      },
+      "sinNumerosFijos": true
+    },
+    "proceso": {
+      "maxPasos": 14,
+      "obligatorias": [
+        "en_otro_libro"
+      ]
+    }
+  },
+  "remoto": {
+    "nombre": "Fuente.xlsx",
+    "hojas": {
+      "Resumen": {
+        "A2": "inventario",
+        "B2": 32
+      }
+    }
+  }
+}

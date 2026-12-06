@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { turno, evaluar } from '../scripts/escenarios.mjs';
+import falso from './excel-falso.js';
+import { calcular, interpretar } from '../scripts/calculo-escenarios.mjs';
+
+test('el banco distingue una escritura correcta de un turno que solo afirma haberla hecho', async () => {
+  const caso = JSON.parse(readFileSync(new URL('./escenarios/ruc.json', import.meta.url)));
+  for (const escribe of [true, false]) {
+    const mensajes = [];
+    if (escribe) mensajes.push({role:'assistant', tool_calls:[{id:'uno', type:'function', function:{
+      name:'escribir_rango', arguments:JSON.stringify({hoja:'Modelo',direccion:'A1',rango:'A1',valores:[['00123456789']]})
+    }}]});
+    mensajes.push({role:'assistant', content:'Listo.'});
+    const fetch = async () => Response.json({choices:[{message:mensajes.shift()}]});
+    const resultado = await turno(caso, '', {fetch});
+    assert.equal(resultado.fallas.length === 0, escribe, resultado.fallas.join('\n'));
+  }
+});
+
+test('calcula referencias, hojas, rangos y controles sin usar el cero del simulador', () => {
+  const x=falso.crearExcelFalso({hojas:{Modelo:{B1:100,B2:40,B3:60,B6:'=IF(ABS(B1-SUM(B2:B3))<0.001,"OK","ERROR")'},Caja:{B1:'=Modelo!B1+Modelo!B2'}}});
+  assert.equal(calcular(x,'Modelo','B6'),'OK');
+  assert.equal(calcular(x,'Modelo','B6',{'Modelo!B1':101}),'ERROR');
+  assert.equal(calcular(x,'Caja','B1'),140);
+  assert.equal(interpretar('=DATE(2026,12,6)',()=>{}),46362);
+  assert.throws(()=>interpretar('=NOEXISTE(1)',()=>{}),/no soportada/);
+  assert.throws(()=>interpretar('=1/0',()=>{}),/#DIV/);
+  x.libro.hojas[0].celdas.B4='=B4';
+  assert.throws(()=>calcular(x,'Modelo','B4'),/circular/);
+});
+
+test('el modelo con guion detecta diagnóstico prematuro, fórmulas fijas y errores de cálculo', async () => {
+  const caso=JSON.parse(readFileSync(new URL('./escenarios/modelo-caja.json',import.meta.url)));
+  for(const correcto of [true,false]) {
+    const escritura={name:'escribir_rango',arguments:JSON.stringify({hoja:'Modelo',direccion:'B6:D6',rango:'B6:D6',valores:[[correcto?'=B1+B2-B3':'=30','=B6+C2-C3','=C6+D2-D3']]})};
+    const diagnostico={name:'diagnostico_libro',arguments:'{}'};
+    const funciones=correcto?[escritura,diagnostico]:[diagnostico,escritura];
+    const guion=funciones.map((f,i)=>({role:'assistant',tool_calls:[{id:String(i),type:'function',function:f}]}));
+    guion.push({role:'assistant',content:'Listo'});
+    const r=await turno(caso,'',{fetch:async()=>Response.json({choices:[{message:guion.shift()}]})});
+    assert.equal(r.fallas.length===0,correcto,r.fallas.join('\n'));
+    if(!correcto){assert.ok(r.fallas.some(f=>f.includes('diagnóstico después')));assert.ok(r.fallas.some(f=>f.includes('números fijos')));}
+  }
+});
+
+test('detecta preguntas omitidas, herramientas prohibidas y escrituras previas a confirmar', () => {
+  const c={libro:{hojas:{Modelo:{A1:'Conservar'}}},esperado:{duro:{preservar:['Modelo']},proceso:{maxPasos:2,pregunta:true,confirmacion:true,prohibidas:['ejecutar_python']}}};
+  const x=falso.crearExcelFalso(c.libro);x.libro.hojas[0].celdas.A1='Cambiado';
+  const fallas=evaluar(c,x,{pasos:3,preguntas:0,confirmaciones:1,cambiosPrevios:['Modelo'],herramientas:[{nombre:'ejecutar_python'}]});
+  for(const patron of ['Cambió Modelo','Preguntas','Se intentó','antes de','Pasos'])assert.ok(fallas.some(f=>f.includes(patron)),fallas.join('\n'));
+});
