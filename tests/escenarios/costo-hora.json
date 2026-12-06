@@ -7,11 +7,11 @@
     "hojas": {
       "Modelo": {
         "A1": "Planilla total",
-        "B1": 120,
+        "B1": 12000,
         "A2": "Personas",
-        "B2": 0.25,
+        "B2": 10,
         "A3": "Horas por persona",
-        "B3": 8,
+        "B3": 160,
         "B6": "=B1"
       },
       "Archivo": {

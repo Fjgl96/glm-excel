@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { turno, evaluar } from '../scripts/escenarios.mjs';
+import { turno, evaluar, activarCalculo } from '../scripts/escenarios.mjs';
 import falso from './excel-falso.js';
 import { calcular, interpretar } from '../scripts/calculo-escenarios.mjs';
 
@@ -29,6 +29,17 @@ test('calcula referencias, hojas, rangos y controles sin usar el cero del simula
   assert.throws(()=>interpretar('=1/0',()=>{}),/#DIV/);
   x.libro.hojas[0].celdas.B4='=B4';
   assert.throws(()=>calcular(x,'Modelo','B4'),/circular/);
+});
+
+test('el agente recibe cálculos reales al escribir y leer, también tras modificar un supuesto',async()=>{
+  const A=(await import('../src/agent.js')).default;
+  const x=falso.crearExcelFalso({hojas:{Modelo:{B1:10,B2:20}}});await activarCalculo(x);
+  const ejecutar=A.crearEjecutor(x.Excel);
+  const r=await ejecutar('escribir_rango',{hoja:'Modelo',rango:'B3',valores:[['=SUM(B1:B2)']]});
+  assert.equal(r.resultados_formulas.B3,30);
+  await ejecutar('escribir_rango',{hoja:'Modelo',rango:'B1',valores:[[15]],sobrescribir:true});
+  const leido=await ejecutar('leer_rango',{hoja:'Modelo',rango:'B3'});
+  assert.ok(JSON.stringify(leido).includes('35'),JSON.stringify(leido));
 });
 
 test('el modelo con guion detecta diagnóstico prematuro, fórmulas fijas y errores de cálculo', async () => {

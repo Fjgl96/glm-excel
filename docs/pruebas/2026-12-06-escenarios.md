@@ -96,3 +96,9 @@ El árbol recibido tenía un intento sin conexión (cero tokens), que se conserv
 Se fijaron 51 casos por aplicación. Excel valida resultados mediante un intérprete aritmético acotado, referencias entre hojas, SUM, IF, ABS, DATE y otras funciones básicas; no usa el cero ficticio que devuelve Office simulado. Una fórmula no soportada produce una limitación explícita en la evidencia y requiere revisión, nunca un éxito supuesto. Las perturbaciones de supuestos comprueban equivalencia y sensibilidad del control. No se afirma compatibilidad con todo Excel.
 
 Correcciones objetivas del evaluador antes de medir: el apóstrofo de texto no es un dígito visible; un revisor debe conservar errores iniciales mientras los documenta, por lo que no se le exige reparar esas fórmulas; se compara también formato y estructura de hojas preservadas; el control debe dar OK y detectar un descuadre introducido. Se completaron los casos de caja mensual, tres estados y escenarios con celdas de salida y cambios de supuestos explícitos. No se modifican expectativas para hacer pasar respuestas reales.
+
+## Depuración interrumpida por defecto del simulador
+
+La pasada iniciada a las 14:43 UTC usó el evaluador aritmético al final pero todavía devolvía cero al agente durante el turno. Se interrumpió; no se considera éxito ni fallo atribuible al modelo. Eventos completados en [depuracion-simulador](2026-12-06-depuracion-simulador.json); llamadas interrumpidas conservadas en la bitácora local. Se activa el mismo cálculo en cada ctx.sync antes de repetir, manteniendo las expectativas y su hash.
+
+Antes de la línea base válida se normalizaron los datos sintéticos de IGV (tasa 0.18) y costo por hora (10 personas, 160 horas y planilla 12000); las fórmulas esperadas no cambian. Estos dos casos no habían terminado en la depuración interrumpida.

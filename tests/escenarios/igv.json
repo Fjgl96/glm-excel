@@ -7,9 +7,9 @@
     "hojas": {
       "Modelo": {
         "A1": "Base imponible",
-        "B1": 120,
+        "B1": 1000,
         "A2": "Tasa IGV",
-        "B2": 0.25
+        "B2": 0.18
       },
       "Archivo": {
         "A1": "Cierre aprobado"

@@ -29,7 +29,15 @@ export async function banco(app, ejecutar) {
         body.max_tokens=Math.min(body.max_tokens||4096,margen);body.stream=false;
         const reserva=entradaMax+body.max_tokens;reservado+=reserva;
         try{
-          const r=await fetch(url,{...init,body:JSON.stringify(body),signal:AbortSignal.timeout(120000)});
+          let r;
+          for(let intento=0;intento<4;intento++) {
+            r=await fetch(url,{...init,body:JSON.stringify(body),signal:AbortSignal.timeout(120000)});
+            if(r.status!==429 || intento===3) break;
+            const espera=Math.min(30000,Math.max(1000,Number(r.headers.get('retry-after'))*1000||5000*(intento+1)));
+            await r.body?.cancel();
+            console.log(`Proveedor ocupado (429); reintento ${intento+1} en ${espera} ms`);
+            await new Promise(ok=>setTimeout(ok,espera));
+          }
           if(!r.ok) throw Error('Proveedor HTTP '+r.status);
           const j=await r.clone().json();const uso=j.usage?.total_tokens??(j.usage?.prompt_tokens+j.usage?.completion_tokens);
           if(!Number.isFinite(uso)||uso<0) throw Error('Proveedor sin contador de tokens.');
@@ -48,7 +56,8 @@ export async function banco(app, ejecutar) {
       console.log(`${caso.id} #${repeticion}: ${error?'BLOQUEO':fila.fallas.length?'FALLA':'OK'}; ${tokens} tokens; ${fila.ms} ms`);
     }
   }
-  await Promise.all(Array.from({length:3},trabajador));
+  const concurrencia=Math.min(2,Math.max(1,Number(process.env.ESCENARIOS_CONCURRENCIA)||2));
+  await Promise.all(Array.from({length:concurrencia},trabajador));
   filas.sort((a,b)=>a.id.localeCompare(b.id)||a.repeticion-b.repeticion);
   const fecha=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Lima'}).format(inicioBanco);
   const sello=inicioBanco.toISOString().replace(/[:.]/g,'-');

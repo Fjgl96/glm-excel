@@ -83,8 +83,20 @@ function instantanea(x,nombre) {
   const h=x.libro.hojas.find(h=>h.nombre===nombre);
   return h ? JSON.parse(JSON.stringify(h)) : null;
 }
+export function activarCalculo(x) {
+  const sincronizar=x.ctx.sync;
+  x.ctx.sync=async function() {
+    for(const h of x.libro.hojas) for(const [a,f] of Object.entries(h.celdas)) if(typeof f==='string'&&f.startsWith('=')) {
+      try { h.calc[a]=calcular(x,h.nombre,a); }
+      catch(e) { h.calc[a]=/#[A-Z/0-9]+[!?]/.exec(e.message)?.[0] || '#NAME?'; }
+    }
+    return sincronizar.call(x.ctx);
+  };
+  return x.ctx.sync();
+}
 export async function turno(c,baseUrl,opciones={}){
   const x=falso.crearExcelFalso(c.libro);
+  await activarCalculo(x);
   const traza={pasos:0,herramientas:[],preguntas:0,confirmaciones:0};
   traza.inicial=Object.fromEntries(x.hojas().map(h=>[h,instantanea(x,h)]));
   const ej=A.crearEjecutor(x.Excel,{baseUrl,panelId:"origen",libro:c.libro.nombre});
@@ -92,6 +104,7 @@ export async function turno(c,baseUrl,opciones={}){
   try{
     if(c.remoto){
       const y=falso.crearExcelFalso(c.remoto);
+      await activarCalculo(y);
       puente=A.crearPuente({id:"fuente",baseUrl,libro:()=>c.remoto.nombre,ejecutar:A.crearEjecutor(y.Excel,{baseUrl,panelId:"fuente",libro:c.remoto.nombre})});
       await puente.registrar();puente.iniciar();
     }
