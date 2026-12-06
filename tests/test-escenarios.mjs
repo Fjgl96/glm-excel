@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { turno, evaluar, activarCalculo } from '../scripts/escenarios.mjs';
 import falso from './excel-falso.js';
 import { calcular, interpretar } from '../scripts/calculo-escenarios.mjs';
+import { motivoCuota, reanudarCorridas } from '../scripts/banco.mjs';
 
 test('el banco distingue una escritura correcta de un turno que solo afirma haberla hecho', async () => {
   const caso = JSON.parse(readFileSync(new URL('./escenarios/ruc.json', import.meta.url)));
@@ -81,4 +82,14 @@ test('el simulador calcula la prioridad escrita por el Backlog real', async () =
   const r=await ejecutar('backlog_agregar',{items:[{tipo:'Corregir',hallazgo:'Revisar A1',ubicacion:'Modelo!A1',accion:'Leer',criterio:'Valor documentado',impacto:2,esfuerzo:1}]});
   assert.equal(r.ok,true);
   assert.equal(calcular(x,'Backlog','J2'),6);
+});
+
+test('conserva los resultados ya medidos y permite repetir un bloqueo de proveedor', () => {
+  const trabajos=[1,2,3].map(repeticion=>({caso:{id:'caja'},repeticion}));
+  const filas=[{id:'caja',repeticion:1,fallas:['faltó la fórmula']},{id:'caja',repeticion:2,bloqueo:'429'}];
+  const seleccion=reanudarCorridas(trabajos,filas);
+  assert.deepEqual(seleccion.filas,[filas[0]]);
+  assert.deepEqual(seleccion.pendientes,trabajos.slice(1));
+  assert.match(motivoCuota({error:{code:'1308',message:'Your limit will reset at 2026-12-07 01:27:54'}}),/1308.*2026-12-07 01:27:54/);
+  assert.equal(motivoCuota({error:{code:'1302'}}),null);
 });

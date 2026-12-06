@@ -6,6 +6,8 @@
 ## Evidencia
 En la primera repetición formal de `suma`, la primera y única herramienta fue `escribir_rango` en `Hoja1!B6`. El ejecutor devolvió `hoja_creada: true` y un resultado de 0. Los tres datos estaban en `Modelo!B1:B3` y `Modelo!B6` quedó vacío. El propio agente admitió que acababa de crear una hoja vacía. [Informe de escenarios](../pruebas/2026-12-06-escenarios.md).
 
+En la segunda repetición, `maximo` y `minimo` repitieron la escritura en `Hoja1!B6` y luego escribieron los valores correctos en `Modelo!B6`. La hoja nueva quedó en el libro. La traza del simulador también muestra `#NUM!` en la hoja vacía. Esta propuesta se apoya en la creación de la hoja, que se observa directamente.
+
 ## Problema
 El agente asumió un nombre predeterminado cuando el pedido daba celdas sin mencionar una hoja. El escenario invoca directamente el bucle del agente y no pasa el contexto que suele aportar el panel, lo que permite reproducir el fallo cuando ese contexto no llega.
 

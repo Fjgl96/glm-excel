@@ -133,7 +133,8 @@ export async function turno(c,baseUrl,opciones={}){
 }
 async function real(c,proveedor){
   const temporal=fs.mkdtempSync(path.join(os.tmpdir(),"glm-escenario-"));
-  const cfg=getConfig({...loadEnv(fs.existsSync(".env")?".env":"../glm-excel/.env"),TRABAJO_DIR:temporal,FEEDBACK_FILE:path.join(temporal,"feedback.jsonl"),MEMORIA_FILE:path.join(temporal,"memoria.md")});
+  const archivoEnv=process.env.ESCENARIOS_ENV||(fs.existsSync('.env')?'.env':'../glm-excel/.env');
+  const cfg=getConfig({...loadEnv(archivoEnv),TRABAJO_DIR:temporal,FEEDBACK_FILE:path.join(temporal,"feedback.jsonl"),MEMORIA_FILE:path.join(temporal,"memoria.md")});
   let fallo;
   const s=http.createServer(createHandler(cfg,async(...args)=>{try{return await proveedor(...args)}catch(e){fallo=e;throw e}}));
   try{
