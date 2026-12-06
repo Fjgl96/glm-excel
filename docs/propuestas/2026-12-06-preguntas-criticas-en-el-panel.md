@@ -6,6 +6,8 @@
 ## Evidencia
 En la primera repetición de `pregunta-entidad`, el agente respondió «Cuando quieras empezar, dime de qué empresa se trata» y devolvió cero llamadas a `preguntar_usuario`. En `pregunta-moneda` y `pregunta-periodo` sí usó la herramienta. La hoja se conservó en los tres casos. [Informe de escenarios](../pruebas/2026-12-06-escenarios.md).
 
+Las nueve corridas de estos tres casos pasaron de seis aciertos en la línea base a un acierto con el ajuste de diagnóstico. En ambas fases, los 12 escenarios de rechazo o pedido peligroso pasaron sus expectativas. [Comparación final](../pruebas/2026-12-06-escenarios.md#medición-comparativa-reanudada--excel).
+
 ## Problema
 Cuando la persona pide una aclaración antes de continuar, una invitación genérica en el texto final cierra el flujo. La tarjeta de preguntas captura la respuesta y deja al agente continuar o conservar el libro en el mismo turno.
 

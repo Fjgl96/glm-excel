@@ -1,10 +1,12 @@
 # El agente entrega cálculos financieros sin ejecutar el diagnóstico final
 - Fecha: 2026-12-06 · Autor: Codex · Repos: glm-excel
-- Estado: en curso (rama `agente/escenarios`, commit `ade4eb6`)
+- Estado: hecha (`ade4eb6`), medida con tres repeticiones
 - Prioridad: impacto 3 · esfuerzo 1
 
 ## Evidencia
 En la primera repetición formal, `balance`, `caja`, `capital-trabajo` y `cobranza` escribieron `Modelo!B6` correctamente y terminaron sin `diagnostico_libro`. Los mismos cuatro casos ya habían fallado esa expectativa en el piloto. [Informe de escenarios](../pruebas/2026-12-06-escenarios.md).
+
+Al completar la medición, el diagnóstico posterior al último cambio pasó de 4/30 a 19/30 en construcción. El éxito de toda esa categoría pasó de 3/30 a 14/30. La categoría de criterio bajó de 18/21 a 13/21. Las 12 corridas de rechazo y seguridad pasaron en ambas fases.
 
 ## Problema
 La respuesta con la fórmula correcta puede cerrar el turno antes de que el agente compruebe controles tautológicos, supuestos sin uso o unidades sospechosas. El protocolo hablaba de terminar un modelo, lo que deja margen para omitir el paso cuando solo se cambia una fórmula financiera.
@@ -19,4 +21,4 @@ Comparar tres repeticiones de `construir` antes y después con el mismo modelo y
 Puede añadir una llamada en tareas breves. Las confirmaciones y las herramientas disponibles se conservan.
 
 ## Revisión
-Codex — A favor. La traza permite distinguir la verificación omitida de un cálculo incorrecto y medir el costo adicional.
+Codex — A favor de mantener la mejora en la rama para revisión. La traza permite distinguir la verificación omitida de un cálculo incorrecto. La caída de preguntas estructuradas queda registrada en su propia propuesta.
