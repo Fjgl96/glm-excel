@@ -39,6 +39,7 @@ export function interpretar(formula, resolver) {
         const nombre = t.toUpperCase();
         if (nombre === 'IF') return args[0]() ? args[1]() : args[2]();
         if (nombre === 'IFERROR') { try { return args[0](); } catch { return args[1](); } }
+        if (nombre === 'ISNUMBER') { try { return typeof args[0]() === 'number'; } catch { return false; } }
         const vs = args.flatMap(a => a());
         const ns = vs.filter(v => typeof v === 'number');
         if (nombre === 'SUM') return ns.reduce((a, b) => a + b, 0);

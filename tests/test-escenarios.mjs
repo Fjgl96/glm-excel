@@ -72,3 +72,13 @@ test('compara el periodo visible sin el apóstrofo que fuerza texto', () => {
   x.libro.hojas[0].celdas.A1="'2026-10";
   assert.notDeepEqual(evaluar(c,x,traza),[]);
 });
+
+test('el simulador calcula la prioridad escrita por el Backlog real', async () => {
+  const A=(await import('../src/agent.js')).default;
+  const x=falso.crearExcelFalso({hojas:{Modelo:{A1:'Base'}}});
+  await activarCalculo(x);
+  const ejecutar=A.crearEjecutor(x.Excel);
+  const r=await ejecutar('backlog_agregar',{items:[{tipo:'Corregir',hallazgo:'Revisar A1',ubicacion:'Modelo!A1',accion:'Leer',criterio:'Valor documentado',impacto:2,esfuerzo:1}]});
+  assert.equal(r.ok,true);
+  assert.equal(calcular(x,'Backlog','J2'),6);
+});
