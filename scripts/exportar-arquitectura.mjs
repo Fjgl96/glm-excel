@@ -52,6 +52,9 @@ const MODULOS = [
   ["python/runner.py", "Ejecutor de Python"],
   ["manifest.xml", "Manifiesto del complemento de Office"],
   ["tests/excel-falso.js", "Excel simulado para pruebas"],
+  ["bitacora.mjs", "Bitácora: logs estructurados (compartido con glm-ppt)"],
+  ["scripts/prueba-integral.mjs", "Prueba integral de los dos complementos"],
+  ["scripts/ver-logs.mjs", "Resumen de logs de los dos complementos"],
 ];
 for (const [rel, desc] of MODULOS) {
   if (!fs.existsSync(path.join(ROOT, rel))) continue;

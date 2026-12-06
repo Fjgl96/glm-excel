@@ -7,6 +7,7 @@
 // La API key se lee de .env y nunca llega al navegador, al libro de Excel ni a Python.
 // Solo atiende al panel: rechaza pedidos de otras páginas web (Origin) y de otros nombres de host.
 import https from "node:https";
+import { crearBitacora } from "./bitacora.mjs";
 import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
@@ -80,6 +81,9 @@ export function getConfig(env = { ...loadEnv(path.join(ROOT, ".env")), ...proces
     pythonPath: env.PYTHON_PATH || "",
     pythonTimeout: Math.min(Math.max(Number(env.PYTHON_TIMEOUT) || 60, 5), 600),
     // Modelos de visión: el de .env o, en Z.ai, los que leen imágenes; en otros proveedores, el mismo modelo.
+    // Logs estructurados (ver bitacora.mjs y AGENTS.md). En las pruebas automáticas no se escriben a disco.
+    logsDir: env.LOGS_DIR ? path.resolve(env.LOGS_DIR) : process.env.NODE_TEST_CONTEXT ? "" : path.join(ROOT, "logs"),
+    logNivel: env.LOG_NIVEL || "info",
     visionModels: env.LLM_VISION_MODEL ? env.LLM_VISION_MODEL.split(",").map((x) => x.trim()).filter(Boolean)
       : esZai ? VISION_ZAI.slice() : [env.LLM_MODEL || "gpt-4o-mini"],
   };
@@ -591,6 +595,22 @@ export function crearRelevo({ vivoMs = 45_000, esperaMs = 25_000, respuestaMs = 
 export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKILLS_DIR, guiasDir = GUIAS_DIR) {
   let pythonOcupado = false;
   const relevo = crearRelevo(cfg.relevo);
+  const bit = cfg.bitacora || crearBitacora({ dir: cfg.logsDir, app: "glm-excel", version: VERSION, nivel: cfg.logNivel });
+  function ultimoPedido(payload) {
+    const m = [...(payload.messages || [])].reverse().find((x) => x.role === "user");
+    const c = m && (typeof m.content === "string" ? m.content : JSON.stringify(m.content));
+    return c ? c.slice(-500) : undefined;
+  }
+  function registrarLlamada(payload, t0, usage, finish, extra = "") {
+    registrar(payload, t0, usage, finish, extra);
+    bit.escribir({
+      tipo: "llamada_modelo", modelo: payload.model, esfuerzo: payload.reasoning_effort, stream: !!payload.stream, ms: Date.now() - t0,
+      mensajes: (payload.messages || []).length, herramientas: (payload.tools || []).length,
+      tokens_entrada: usage?.prompt_tokens, tokens_salida: usage?.completion_tokens, tokens_razonamiento: usage?.completion_tokens_details?.reasoning_tokens,
+      fin: finish, cortado: extra ? extra.replace(/^ · cortado: /, "") : undefined, nivel: extra ? "aviso" : "info",
+      pedido: bit.debug ? ultimoPedido(payload) : undefined,
+    });
+  }
   async function llamarProveedor(payload, signal) {
     const pedir = (p) => fetchImpl(`${cfg.baseUrl}/chat/completions`, {
       method: "POST",
@@ -617,11 +637,14 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
     return { ok: true, resp: r };
   }
 
-  return async function handler(req, res) {
+  handler.bitacora = bit;
+  return handler;
+  async function handler(req, res) {
     try {
       const url = new URL(req.url, "https://localhost");
       if (!origenPermitido(req.headers)) {
         console.log(`[${hora()}] Bloqueado: pedido de otra página o host (${recortar(req.headers.origin || req.headers.host || "?", 80)}) a ${url.pathname}`);
+        bit.escribir({ tipo: "bloqueado", nivel: "aviso", de_prueba: !!req.headers["x-glm-prueba"] || undefined, ruta: url.pathname, origen_pedido: recortar(req.headers.origin || req.headers.host || "?", 80) });
         return send(res, 403, { error: "Solo el panel del complemento puede usar este servidor." });
       }
       if (req.method === "OPTIONS") return send(res, 204, "");
@@ -699,6 +722,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
           const nuevos = listarTrabajo(cfg.trabajoDir).filter((f) => f.archivo.startsWith("salidas/") && antes.get(f.archivo) !== f.fecha + f.bytes).map((f) => f.archivo);
           if (nuevos.length) out.archivos_nuevos = nuevos.slice(0, 20);
           if (out.ok && r.stderr.trim()) out.avisos = recortar(r.stderr.trim().slice(-600), 600);
+          bit.escribir({ tipo: "python", nivel: out.ok ? "info" : "aviso", segundos: Number(seg), ok: !!out.ok, descripcion: recortar(input.descripcion || "", 120), error: out.ok ? undefined : recortar(out.error || "", 400) });
           console.log(`[${hora()}] Python ${n} · ${seg} s · ${out.ok ? "ok" : "error"}${input.descripcion ? " · " + recortar(input.descripcion, 80) : ""}`);
           return send(res, 200, out);
         } finally { pythonOcupado = false; }
@@ -735,7 +759,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
               return send(res, r.status, { error: `El modelo de visión respondió ${r.status}`, detail: recortar(r.detalle, 1500) });
             }
             const j = JSON.parse(await r.resp.text());
-            registrar(payload, t0, j.usage, j.choices?.[0]?.finish_reason, " · visión");
+            registrarLlamada(payload, t0, j.usage, j.choices?.[0]?.finish_reason, " · visión");
             const contenido = String(j.choices?.[0]?.message?.content || "").trim();
             // Respuesta vacía (p. ej. el modelo gastó los tokens razonando): otro modelo o un error claro, nunca un «ok» vacío.
             if (!contenido) {
@@ -744,6 +768,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
               return send(res, 502, { error: "El modelo de visión devolvió una respuesta vacía. Repite con una pregunta más concreta o un rango más pequeño, o comprueba con lecturas de celdas." });
             }
             const out = { modelo: modelos[k], respuesta: recortar(contenido, 12000) };
+            bit.escribir({ tipo: "vision", modelo: modelos[k], ms: Date.now() - t0, intento: k + 1, salida: input.salida || "texto" });
             const csv = tabla ? (extraerCSV(contenido) || (/[,;].*\n.*[,;]/.test(contenido) ? { csv: contenido, resto: "" } : null)) : null;
             if (csv && csv.csv) {
               const dirs = asegurarTrabajo(cfg.trabajoDir);
@@ -755,6 +780,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
             } else if (tabla) out.aviso = "El modelo no devolvió una tabla en CSV. Pide de nuevo con una pregunta más concreta.";
             return send(res, 200, out);
           }
+          bit.escribir({ tipo: "vision", nivel: "error", status: ultimo?.status, error: recortar(ultimo?.detalle, 400) });
           return send(res, ultimo?.status || 502, { error: "Ningún modelo de visión respondió.", detail: recortar(ultimo?.detalle, 1500) });
         } finally { clearTimeout(timer); }
       }
@@ -774,6 +800,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
           velocidad: recortar(input.velocidad || "", 20) || undefined,
         };
         fs.appendFileSync(cfg.feedbackFile, JSON.stringify(reg) + "\n", "utf8");
+        bit.escribir({ tipo: "feedback", valor, item: reg.item, comentario: recortar(comentario, 300) });
         console.log(`[${hora()}] Feedback ${valor > 0 ? "positivo" : valor < 0 ? "negativo" : "(comentario)"}${comentario ? ": " + recortar(comentario, 160) : ""}`);
         return send(res, 200, { ok: true });
       }
@@ -782,6 +809,16 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         try { lineas = fs.readFileSync(cfg.feedbackFile, "utf8").split(/\r?\n/).filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean); } catch { /* sin feedback */ }
         return send(res, 200, { total: lineas.length, positivos: lineas.filter((x) => x.valor > 0).length, negativos: lineas.filter((x) => x.valor < 0).length,
           ultimos_negativos: lineas.filter((x) => x.valor < 0).slice(-10).map((x) => ({ fecha: x.fecha, comentario: x.comentario, pedido: recortar(x.pedido, 200) })) });
+      }
+
+      // ----- Logs (bitácora): el panel manda sus eventos; los scripts y agentes los consultan -----
+      if (url.pathname === "/api/log" && req.method === "POST") {
+        let cuerpo = {}; try { cuerpo = JSON.parse((await readBody(req, 500_000)) || "{}"); } catch { return send(res, 400, { error: "JSON inválido" }); }
+        return send(res, 200, { ok: true, registrados: bit.desdePanel(cuerpo) });
+      }
+      if (url.pathname === "/api/logs" && req.method === "GET") {
+        const q = Object.fromEntries(url.searchParams);
+        return send(res, 200, { app: "glm-excel", version: VERSION, sesion: bit.sesion, nivel: bit.nivel, carpeta: bit.dir || null, eventos: bit.consultar(q) });
       }
 
       // ----- Trabajo entre libros (relevo entre paneles) -----
@@ -802,7 +839,9 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
       }
       if (mp && mp[2] === "/pedidos" && req.method === "POST") {
         const input = JSON.parse((await readBody(req, 8_000_000)) || "{}");
+        const t0 = Date.now();
         const r = await relevo.pedir(mp[1], input);
+        bit.escribir({ tipo: "entre_libros", nivel: r && r.error ? "aviso" : "info", libro_origen: recortar(input.libroOrigen || "", 80), destino: mp[1], herramienta: recortar(input.herramienta || "", 40), ms: Date.now() - t0, ok: !(r && r.error), error: r && r.error ? recortar(r.error, 300) : undefined });
         console.log(`[${hora()}] Entre libros: «${recortar(input.libroOrigen || "?", 40)}» → ${recortar(input.herramienta || "?", 30)}${r && r.error ? " (error)" : ""}`);
         return send(res, 200, r);
       }
@@ -856,9 +895,9 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
           const timer = setTimeout(() => ctrl.abort(), 300_000);
           try {
             const r = await llamarProveedor(payload, ctrl.signal);
-            if (!r.ok) return send(res, r.status, { error: `El proveedor respondió ${r.status}`, detail: r.detalle });
+            if (!r.ok) { bit.escribir({ tipo: "llamada_modelo", nivel: "error", modelo: payload.model, status: r.status, ms: Date.now() - t0, error: recortar(r.detalle, 500) }); return send(res, r.status, { error: `El proveedor respondió ${r.status}`, detail: r.detalle }); }
             const text = await r.resp.text();
-            try { const j = JSON.parse(text); registrar(payload, t0, j.usage, j.choices?.[0]?.finish_reason); } catch { /* ignore */ }
+            try { const j = JSON.parse(text); registrarLlamada(payload, t0, j.usage, j.choices?.[0]?.finish_reason); } catch { /* ignore */ }
             return send(res, 200, text);
           } finally { clearTimeout(timer); }
         }
@@ -869,7 +908,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         const dec = new TextDecoder();
         try {
           const r = await llamarProveedor(payload, ctrl.signal);
-          if (!r.ok) return send(res, r.status, { error: `El proveedor respondió ${r.status}`, detail: r.detalle });
+          if (!r.ok) { bit.escribir({ tipo: "llamada_modelo", nivel: "error", modelo: payload.model, status: r.status, ms: Date.now() - t0, error: recortar(r.detalle, 500) }); return send(res, r.status, { error: `El proveedor respondió ${r.status}`, detail: r.detalle }); }
           res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-store", Connection: "keep-alive" });
           const reader = r.resp.body.getReader();
           for (;;) {
@@ -880,12 +919,12 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
             medidor.feed(dec.decode(value, { stream: true }));
             res.write(value);
           }
-          registrar(payload, t0, medidor.m.usage, medidor.m.finish);
+          registrarLlamada(payload, t0, medidor.m.usage, medidor.m.finish);
         } catch (err) {
           // Antes de empezar el stream, el error va al manejador general (respuesta 500 legible).
           if (!res.headersSent) throw err;
           const motivo = ctrl.signal.aborted && res.destroyed ? "cancelado por el panel" : String(err?.message || err);
-          registrar(payload, t0, medidor.m.usage, medidor.m.finish, ` · cortado: ${motivo}`);
+          registrarLlamada(payload, t0, medidor.m.usage, medidor.m.finish, ` · cortado: ${motivo}`);
           if (!res.destroyed) res.write(`data: ${JSON.stringify({ error: `Se interrumpió la respuesta del proveedor (${motivo}).` })}\n\n`);
         } finally {
           clearTimeout(idle);
@@ -902,6 +941,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
       return send(res, 200, fs.readFileSync(file), MIME[path.extname(file)] || "application/octet-stream");
     } catch (err) {
       if (res.headersSent) { try { res.end(); } catch { /* ignore */ } return; }
+      bit.escribir({ tipo: "error_servidor", nivel: "error", ruta: (() => { try { return new URL(req.url, "https://localhost").pathname; } catch { return "?"; } })(), error: recortar(String(err?.stack || err?.message || err), 800) });
       return send(res, 500, { error: String(err?.message || err) });
     }
   };
@@ -941,6 +981,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       } else console.log("Python: no encontrado. " + AYUDA_PYTHON);
       console.log(`Archivos y resultados: ${cfg.trabajoDir} · visión: ${cfg.visionModels.join(" → ")}`);
       console.log(`Conocimiento: ${listarGuias().length} guías de Excel · ${listarSkills().length} skills`);
+      handler.bitacora.escribir({ tipo: "inicio", puerto: cfg.port, https: !!certs, proveedor: cfg.host, modelo: cfg.model, key: !!cfg.apiKey, vision: cfg.visionModels,
+        python: py.disponible ? py.version : null, guias: listarGuias().length, skills: listarSkills().length, node: process.version, plataforma: process.platform });
+      if (handler.bitacora.dir) console.log(`Logs: ${handler.bitacora.dir} (nivel ${handler.bitacora.nivel}; resumen con «npm run logs»)`);
     });
   });
 }

@@ -13,6 +13,27 @@
   var panelId = "p" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
   var libroActual = "";
   var puente = null;
+  // ---------- Bitácora: eventos del panel al servidor (logs/glm-excel-AAAA-MM-DD.jsonl) ----------
+  var colaLog = [], timerLog = null;
+  function bitacora(tipo, datos) {
+    var ev = { tipo: tipo, ts: new Date().toISOString(), panel: panelId, libro: libroActual || undefined };
+    Object.keys(datos || {}).forEach(function (k) { if (datos[k] !== undefined) ev[k] = datos[k]; });
+    colaLog.push(ev);
+    if (colaLog.length > 200) colaLog.shift();
+    if (!timerLog) timerLog = setTimeout(vaciarLog, 2000);
+  }
+  function vaciarLog(alCerrar) {
+    clearTimeout(timerLog); timerLog = null;
+    if (!colaLog.length) return;
+    var cuerpo = JSON.stringify({ eventos: colaLog.splice(0, colaLog.length) });
+    try {
+      if (alCerrar && navigator.sendBeacon) navigator.sendBeacon("/api/log", new Blob([cuerpo], { type: "application/json" }));
+      else fetch("/api/log", { method: "POST", headers: { "Content-Type": "application/json" }, body: cuerpo, keepalive: true }).catch(function () { /* servidor antiguo o cerrado */ });
+    } catch (e) { /* sin red */ }
+  }
+  function errorTexto(e) { return String((e && (e.message || e.reason && e.reason.message)) || e || "").slice(0, 500); }
+  window.addEventListener("error", function (e) { bitacora("error_panel", { nivel: "error", error: errorTexto(e), donde: (e.filename || "").split("/").pop() + ":" + (e.lineno || "") }); });
+  window.addEventListener("unhandledrejection", function (e) { bitacora("error_panel", { nivel: "error", error: errorTexto(e.reason) }); });
   var skills = [], guias = [];
   var memoria = "";
   var recursosListos = Promise.resolve();
@@ -569,6 +590,11 @@
   // ---------- Fin de un pedido ----------
   // fb (opcional): { tipo, pedido, respuesta, item, herrs } para el 👍/👎 de esta respuesta.
   function pie(vista, uso, t0, fb) {
+    var herrs = (fb && fb.herrs) || vista.herrs || [];
+    bitacora("turno", { modo: (fb && fb.tipo) || "chat", ok: true, segundos: Math.round((Date.now() - t0) / 100) / 10, pasos: uso && uso.llamadas,
+      tokens_entrada: uso && uso.entrada, tokens_salida: uso && uso.salida, tokens_reales: uso && uso.reales,
+      herramientas: herrs.length, fallidas: herrs.filter(function (h) { return !h.ok; }).length, limite: !!(fb && fb.limite),
+      pedido: fb && fb.pedido ? String(fb.pedido).slice(0, 500) : undefined });
     var fila = el("div", "pie");
     if (fb) fila.appendChild(controlesFeedback(vista, uso, t0, fb));
     if (uso) {
@@ -772,8 +798,13 @@
       alFinPaso: function (n, msg) { finPaso(vista, msg); },
       alAviso: function (t) { agregar(el("div", "aviso-linea", t), vista.paso ? vista.paso.nodo : vista.cont); },
       alPlan: mostrarPlan,
-      alPaso: function (nombre, args) { if (vista.paso) herrEjecutando(vista.paso, nombre, args); },
+      alPaso: function (nombre, args) { lote._t0herr = Date.now(); if (vista.paso) herrEjecutando(vista.paso, nombre, args); },
       alResultado: function (nombre, args, res) {
+        var error = res && res.error ? String(res.error).slice(0, 400) : undefined;
+        bitacora("herramienta", { nivel: error ? "aviso" : "info", nombre: nombre, ok: !error, ms: lote._t0herr ? Date.now() - lote._t0herr : undefined, error: error,
+          sub: nombre === "en_otro_libro" ? args && args.herramienta : undefined, destino: nombre === "en_otro_libro" ? args && args.libro : undefined,
+          rango: args && args.hoja ? args.hoja + (args.rango ? "!" + args.rango : "") : undefined });
+        lote._t0herr = 0;
         lote.herrs = lote.herrs || [];
         lote.herrs.push({ nombre: nombre, ok: !(res && res.error) });
         if (vista.paso) herrResultado(vista.paso, nombre, args, res);
@@ -835,6 +866,8 @@
       await recursosListos;
       await trabajo(vista, t0);
     } catch (e) {
+      bitacora("turno", { nivel: e && e.name === "AbortError" ? "aviso" : "error", ok: false, detenido: !!(e && e.name === "AbortError"),
+        segundos: Math.round((Date.now() - t0) / 100) / 10, error: errorTexto(e), pedido: String(textoMostrado || "").slice(0, 500) });
       cerrarPaso(vista);
       A.repararHistorial(historial);
       if (e && e.name === "AbortError") { if (op.alAbortar) op.alAbortar(vista); else ofrecerContinuar(vista, "Detenido. Lo que ya hice queda en el libro (puedes usar Deshacer)."); }
@@ -886,7 +919,7 @@
       }, ganchos(vista));
       cerrarPaso(vista);
       if (r.texto && r.texto !== vista.ultimoTexto) mensaje("bot", "", vista.cont).innerHTML = A.markdownAHtml(r.texto);
-      pie(vista, r.uso, t0, { tipo: "chat", pedido: texto, respuesta: r.texto || vista.ultimoTexto, herrs: vista.herrs });
+      pie(vista, r.uso, t0, { tipo: "chat", limite: !!r.limite, pedido: texto, respuesta: r.texto || vista.ultimoTexto, herrs: vista.herrs });
       if (r.limite) ofrecerContinuar(vista, "Me detuve en un punto seguro.");
     }, { adjuntos: lista });
   }
@@ -975,6 +1008,7 @@
             alEstado: function (estado) { run.estado.textContent = estado; run.estado.className = "etq " + claseEstado(estado); refrescarBacklog(); },
           });
           sumarUso(total, r.uso);
+          bitacora("item_backlog", { nivel: r.error ? "aviso" : "info", id: it.id, estado: r.estado, cumple: r.cumple, intentos: r.intentos, error: r.error ? String(r.error).slice(0, 300) : undefined });
           resultados.push(r);
           resultadoItem(run, r);
           delete seleccion[it.id];
@@ -1313,6 +1347,7 @@
     return r;
   }
   function avisoPedidoRemoto(p, res) {
+    bitacora("pedido_remoto", { nivel: res && res.error ? "aviso" : "info", desde: p.libro_origen, herramienta: p.herramienta, ok: !(res && res.error), error: res && res.error ? String(res.error).slice(0, 300) : undefined });
     var desde = "«" + (p.libro_origen || "otro libro") + "»";
     var texto = res && res.error ? desde + " intentó: " + describir(p.herramienta, p.argumentos) + " · " + recortar(res.error, 160)
       : desde + " " + (A.HERRAMIENTAS_ESCRITURA[p.herramienta] ? "cambió este libro: " + describirHecho(p.herramienta, p.argumentos || {}, res) : "consultó: " + describir(p.herramienta, p.argumentos));
@@ -1322,7 +1357,11 @@
   function iniciarPuente() {
     puente = A.crearPuente({ id: panelId, libro: nombreDeEsteLibro, ejecutar: ejecutarRemoto, alPedido: avisoPedidoRemoto, alPaneles: mostrarConectados });
     puente.iniciar();
-    window.addEventListener("pagehide", function () { puente.detener(); });
+    window.addEventListener("pagehide", function () { puente.detener(); vaciarLog(true); });
+    nombreDeEsteLibro().then(function () {
+      var d = (window.Office && window.Office.context && window.Office.context.diagnostics) || {};
+      bitacora("panel_abierto", { plataforma: d.platform, version_office: d.version, host: d.host, excel_api_1_13: !!(window.Office && window.Office.context && window.Office.context.requirements && window.Office.context.requirements.isSetSupported("ExcelApi", "1.13")) });
+    });
   }
 
   // ---------- Inicio ----------

@@ -115,6 +115,14 @@ El análisis completo del diseño está en [docs/arquitectura.md](docs/arquitect
 
 Diferencia con `skills/`: una skill es un procedimiento para una tarea (armar un DCF); una guía es conocimiento de Excel que aplica a cualquier tarea. Para contribuir una guía, ver `conocimiento/README.md`.
 
+**Pruebas y logs (para pruebas integrales con GLM-ppt)**
+
+- `npm test`: más de 100 pruebas sin Excel ni modelo. `npm run e2e` abre el panel en un navegador.
+- `npm run prueba-integral`: con los servidores de Excel (3000) y PowerPoint (3011) abiertos, revisa el entorno, los dos servidores, la seguridad y una llamada real al modelo (`-- --sin-modelo` para no gastar tokens).
+- `npm run logs`: resumen de los logs de los dos complementos: llamadas al modelo, turnos, herramientas con más fallas, errores y señales para mejorar.
+- Los logs se guardan en `logs/glm-excel-AAAA-MM-DD.jsonl`, una línea JSON por evento, sin la key y sin el texto de los pedidos salvo con `LOG_NIVEL=debug`.
+- Para agentes de código (Zcode, OpenCode, Claude Code): `AGENTS.md` explica la arquitectura, las reglas y el ciclo de mejora. Las propuestas van en `docs/propuestas/`.
+
 **Más funciones**
 
 - **Trabajo entre libros** (como «trabajar entre aplicaciones» de Claude). Abre el panel de GLM en cada libro y, desde cualquiera, pide por ejemplo «trae las ventas mensuales de Ventas 2027.xlsx a la hoja Supuestos». El agente usa `libros_abiertos` y `en_otro_libro`: el panel del otro libro ejecuta la lectura o la escritura en su libro, porque Office.js solo toca el libro de su propio panel, y muestra en su chat qué se hizo. Las reglas:

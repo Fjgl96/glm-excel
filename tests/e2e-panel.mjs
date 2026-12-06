@@ -161,7 +161,7 @@ async function main() {
   const memoria = path.join(tmp, "memoria.md"), feedback = path.join(tmp, "feedback.jsonl"), trabajo = path.join(tmp, "trabajo");
   const srv = spawn(process.execPath, [path.join(ROOT, "server.mjs")], {
     env: { ...process.env, PORT: String(puerto), LLM_BASE_URL: `http://127.0.0.1:${prov.address().port}/v1`, LLM_API_KEY: "clave-de-prueba", LLM_MODEL: "glm-prueba", MEMORIA_FILE: memoria,
-      FEEDBACK_FILE: feedback, TRABAJO_DIR: trabajo, LLM_VISION_MODEL: "glm-vision-prueba",
+      FEEDBACK_FILE: feedback, TRABAJO_DIR: trabajo, LOGS_DIR: path.join(CAPTURAS, "logs"), LLM_VISION_MODEL: "glm-vision-prueba",
       LLM_SEND_EFFORT: "true", LLM_TOOL_STREAM: "true", LLM_THINKING: "enabled", LLM_CLEAR_THINKING: "true" },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -360,6 +360,12 @@ async function main() {
       await pagina.screenshot({ path: path.join(CAPTURAS, "13-no-conforme.png") });
     }
     afirmar(erroresConsola.length === 0, "sin errores de JavaScript en la página" + (erroresConsola.length ? ": " + erroresConsola.join(" | ") : ""));
+    // La bitácora recibió los eventos del panel y del servidor (los que analizan los agentes con npm run logs).
+    await pagina.evaluate(() => new Promise((r) => setTimeout(r, 2500)));
+    const eventos = fs.existsSync(path.join(CAPTURAS, "logs")) ? fs.readdirSync(path.join(CAPTURAS, "logs")).flatMap((f) => fs.readFileSync(path.join(CAPTURAS, "logs", f), "utf8").trim().split("\n").map((l) => JSON.parse(l))) : [];
+    const hay = (o, t) => eventos.some((e) => e.origen === o && e.tipo === t);
+    afirmar(hay("servidor", "inicio") && hay("servidor", "llamada_modelo") && hay("panel", "turno") && hay("panel", "herramienta") && hay("panel", "panel_abierto"), "la bitácora registró servidor y panel (" + eventos.length + " eventos)");
+    afirmar(!eventos.some((e) => "pedido" in e && e.origen === "panel"), "sin textos del usuario en el log con el nivel por defecto");
     console.log("\nCapturas en " + CAPTURAS);
   } finally {
     await navegador.close();
