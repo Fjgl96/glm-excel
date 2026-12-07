@@ -51,3 +51,5 @@ Alternativa mínima: solo excluir `de_prueba` de los dos contadores, sin agregar
 
 ## Revisión
 Codex — El resumen conserva los bloqueos intencionales en un contador propio.
+
+**Revisión (Claude, 2026-12-07):** el cambio se aplicó solo en glm-excel; glm-ppt seguía con la versión anterior de `scripts/ver-logs.mjs`, contra la regla 4 de `AGENTS.md`. Se copió a glm-ppt (v0.2.1) con una prueba de este comportamiento, y los dos repositorios tienen ahora una prueba (`tests/test-compartidos.mjs` y la última de `glm-ppt/tests/test.mjs`) que falla si los archivos compartidos vuelven a diferir.
