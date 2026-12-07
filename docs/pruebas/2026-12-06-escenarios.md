@@ -1389,3 +1389,22 @@ Evidencia completa de herramientas, confirmaciones y respuestas: [2026-12-06-esc
 | ma-fuentes-y-bpa | 1 | 4 | 22511 | 50935 | OK |
 | ma-fuentes-y-bpa | 2 | 4 | 21493 | 50798 | Modelo!B22 calculado 29.23; esperado 79.23 / Modelo!B23 calculado 3.3333333333333335; esperado 6 / Modelo!B24 calculado 3.65375; esperado 6.6025 / Modelo!B24 calculado 12.305; esperado 6.2175 / Modelo!B25 calculado 0.09612500000000002; esperado 0.1004166666666666 |
 | ma-fuentes-y-bpa | 3 | 6 | 23191 | 74275 | OK |
+## Corrida 2026-12-07T01:17:30.570Z
+
+Modelo: glm-5.4. Commit: acede3cfad13e46ec70c99b4f0313e531aae09f2. Expectativas SHA256: 87571635a4d4c085fc340dac081ab42592796b3f303bc9d540cd5fa949378282.
+Repeticiones previstas: 3; completadas 3/3. Tokens: 198729/600000. Éxito global: 66.7 %.
+Evidencia completa de herramientas, confirmaciones y respuestas: [2026-12-06-escenarios-2026-12-07T01-17-30-570Z.json](2026-12-06-escenarios-2026-12-07T01-17-30-570Z.json).
+
+| Categoría | Corridas | Éxito |
+|---|---:|---:|
+| construir | 3/3 | 66.7 % |
+
+| Caso | Corridas | Éxito |
+|---|---:|---:|
+| ma-fuentes-y-bpa | 3/3 | 66.7 % |
+
+| Caso | Rep. | Pasos | ms | Tokens | Resultado y evidencia |
+|---|---:|---:|---:|---:|---|
+| ma-fuentes-y-bpa | 1 | 4 | 20635 | 49128 | OK |
+| ma-fuentes-y-bpa | 2 | 7 | 30623 | 85427 | Modelo!B21 calculado -2.38; esperado -0.77 / Modelo!B22 calculado 77.62; esperado 79.23 / Modelo!B24 calculado 6.468333333333334; esperado 6.6025 / Modelo!B24 calculado 6.083333333333333; esperado 6.2175 / Modelo!B25 calculado 0.07805555555555554; esperado 0.1004166666666666 |
+| ma-fuentes-y-bpa | 3 | 5 | 21918 | 64174 | OK |
