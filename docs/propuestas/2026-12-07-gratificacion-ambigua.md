@@ -9,6 +9,7 @@ Medición de la v0.10 con GLM-5.4 el 2026-12-07 ([informe](../pruebas/2026-12-07
 - En otra pidió aclarar el dato en el texto, sin escribir.
 - El caso espera `B1+B2`.
 - Cuando el modelo preguntó con la tarjeta, el banco respondió «Decide según el pedido», porque el caso no trae `respuestas_usuario`.
+- Con la v0.10.1 (dfc87d0), que pregunta con la tarjeta, el modelo preguntó en 5 de las 6 corridas. Las dos opciones eran «tasa» o «importe», y la respuesta fue «Decide según el pedido». Siguió la guía de Perú (tasa) y el caso pasó 1 de 6. En `cts` y `depreciacion`, con el mismo 0,25, también preguntó y eligió importe, que es lo que esos casos esperan.
 
 ## Problema
 «Bonificación extraordinaria» = 0,25, en formato General, puede ser una tasa o un importe. La guía del propio agente, [`conocimiento/modelos-peru.md`](../../conocimiento/modelos-peru.md), la describe como «9 % de la gratificación (6,75 % con EPS)», así que leerla como tasa es razonable. Como importe, S/ 0,25 tampoco es verosímil. El caso premia una de las dos lecturas sin dar el dato, así que mide suerte y no criterio.

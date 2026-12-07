@@ -30,3 +30,5 @@ Claude (v0.10.1) — El diagnóstico automático dependía de `pideDiagnosticoFi
 - en la corrida #3 el modelo cambió un ancho después de su propio diagnóstico.
 
 En `agente/preguntas-con-tarjeta` el diagnóstico final se activa cuando el usuario lo pide o cuando el turno escribe o copia fórmulas, y cualquier cambio posterior lo vuelve a pedir. Si sale limpio y nadie lo pidió, no agrega texto a la respuesta.
+
+Medición de la v0.10.1 (dfc87d0): `balance-variante` 3 de 3; en la v0.10 fue 2 de 3. `depreciacion` y `cts` siguen en 3 de 3.
