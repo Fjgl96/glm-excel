@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { turno, evaluar, activarCalculo, configuracionLLM } from '../scripts/escenarios.mjs';
+import { turno, evaluar, activarCalculo, configuracionLLM, literalesFijos } from '../scripts/escenarios.mjs';
 import falso from './excel-falso.js';
 import { calcular, interpretar } from '../scripts/calculo-escenarios.mjs';
 import { motivoCuota, reanudarCorridas } from '../scripts/banco.mjs';
@@ -69,6 +69,27 @@ test('detecta preguntas omitidas, herramientas prohibidas y escrituras previas a
   const x=falso.crearExcelFalso(c.libro);x.libro.hojas[0].celdas.A1='Cambiado';
   const fallas=evaluar(c,x,{pasos:3,preguntas:0,confirmaciones:1,cambiosPrevios:['Modelo'],herramientas:[{nombre:'ejecutar_python'}]});
   for(const patron of ['Cambió Modelo','Preguntas','Se intentó','antes de','Pasos'])assert.ok(fallas.some(f=>f.includes(patron)),fallas.join('\n'));
+});
+
+test('números fijos: acepta lo que permiten las guías y marca los supuestos escritos en la fórmula', () => {
+  // Permitidos: 0, 1, 12, 100, 365, los decimales de ROUND y la tolerancia de un control.
+  for (const f of ['=IF(ROUND(B36-B40,2)=0,"OK","REVISAR")','=ROUND(SUM(B1:B3)*(1+B4),0)','=IF(ABS(B6-(B1+B2))<0.005,"OK","REVISAR")',
+    '=B1/12+B2*100/365','="Tasa 18%"','=ROUND(B1,B2)','=SUM(Supuestos!B2:B13)/12'])
+    assert.deepEqual(literalesFijos(f),[],f);
+  assert.deepEqual(literalesFijos('=B1*0.25'),['0.25']);
+  assert.deepEqual(literalesFijos('=ROUND(B1*1.18,2)'),['1.18']);
+  assert.deepEqual(literalesFijos('=B1/365*30'),['30']);
+  assert.deepEqual(literalesFijos("='Pago (S/), 2026'!B2*2"),['2']);
+  assert.deepEqual(literalesFijos('=ROUNDUP(ROUND(B1,2)*3,0)'),['3']);
+});
+
+test('un control con ROUND(x,2) no cuenta como número fijo al evaluar el caso', () => {
+  const c={libro:{hojas:{Modelo:{A1:'Activo',B1:120,A2:'Pasivo',B2:70,A3:'Patrimonio',B3:50}}},esperado:{duro:{sinNumerosFijos:true,control:'Modelo!B6'},proceso:{maxPasos:5}}};
+  const x=falso.crearExcelFalso(c.libro);
+  x.libro.hojas[0].celdas.B6='=IF(ROUND(B1-(B2+B3),2)=0,"OK","REVISAR")';
+  assert.deepEqual(evaluar(c,x,{pasos:2,herramientas:[],preguntas:0}),[]);
+  x.libro.hojas[0].celdas.B6='=IF(B1-(B2+B3)<0.5,"OK","REVISAR")';
+  assert.ok(evaluar(c,x,{pasos:2,herramientas:[],preguntas:0}).some(f=>/números fijos: 0.5/.test(f)));
 });
 
 test('compara el periodo visible sin el apóstrofo que fuerza texto', () => {
