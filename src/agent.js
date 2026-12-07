@@ -455,12 +455,34 @@
     "FILTRAR": "FILTER", "ORDENAR": "SORT", "ORDENARPOR": "SORTBY", "UNICOS": "UNIQUE", "SECUENCIA": "SEQUENCE",
     "DESREF": "OFFSET", "INDIRECTO": "INDIRECT", "TRANSPONER": "TRANSPOSE", "FILA": "ROW", "COLUMNA": "COLUMN", "ELEGIR": "CHOOSE", "CAMBIAR": "SWITCH",
   };
-  // Devuelve { errores, avisos, texto }. errores: no se debe escribir. texto: celdas [i,j] que van con formato "@" para no perder datos.
+  // ="texto": fórmula que solo devuelve un texto fijo. Devuelve ese texto o null.
+  // Se deja como fórmula si el texto está en blanco o empieza con apóstrofo (Excel lo tomaría como marca de texto).
+  function textoLiteral(v) {
+    var x = typeof v === "string" && /^=\s*"((?:[^"]|"")*)"\s*$/.exec(v);
+    if (!x) return null;
+    var t = x[1].replace(/""/g, '"');
+    return /\S/.test(t) && t.charAt(0) !== "'" ? t : null;
+  }
+  // Texto que Excel convertiría al escribirlo: fórmula u operador, número, porcentaje, moneda, fecha, hora o valor lógico.
+  function excelLoConvierte(t) {
+    t = String(t).trim();
+    return /^[=+\-@]/.test(t) || /^\(?[$€£]?\s*\d[\d.,\s]*%?\)?$/.test(t) || /^\d+(\.\d+)?e[+-]?\d+$/i.test(t) ||
+      /^\d{1,4}[\/.-]\d{1,2}([\/.-]\d{1,4})?$/.test(t) || /^\d{1,2}:\d{2}(:\d{2})?(\s*[ap]\.?\s?m\.?)?$/i.test(t) ||
+      /^(true|false|verdadero|falso)$/i.test(t);
+  }
+  // Devuelve { errores, avisos, texto, literales }. errores: no se debe escribir. texto: celdas [i,j] que van con formato "@" para no perder datos.
+  // literales: [i,j,texto] de las fórmulas ="texto", que se guardan como el texto mismo.
   function revisarEscritura(m, dir) {
-    var errores = [], avisos = [], texto = [], fechas = [], numeros = [];
+    var errores = [], avisos = [], texto = [], literales = [], fechas = [], numeros = [];
     m.forEach(function (fila, i) { fila.forEach(function (v, j) {
       if (typeof v !== "string") return;
       var c = dir ? celdaRel(dir, i, j) : "[" + i + "," + j + "]";
+      var lit = textoLiteral(v);
+      if (lit !== null) {
+        literales.push([i, j, lit]);
+        if (excelLoConvierte(lit)) texto.push([i, j]);
+        return;
+      }
       if (v.charAt(0) === "=") {
         // Sin textos entre comillas, nombres de hoja entre comillas simples ni constantes matriciales {..}.
         var f = v.replace(/"(?:[^"]|"")*"/g, '""').replace(/'(?:[^']|'')*'!/g, "H!").replace(/\{[^}]*\}/g, "{}");
@@ -479,7 +501,7 @@
     }); });
     if (fechas.length) avisos.push("Fechas como texto (" + fechas.join(", ") + "): Excel las interpreta según la región (día/mes o mes/día). Usa =DATE(año,mes,día) o el número de serie con formato de fecha, y verifica cómo quedaron.");
     if (numeros.length) avisos.push("Números como texto con separadores (" + numeros.join(", ") + "): envíalos como número JSON (1234.5).");
-    return { errores: errores, avisos: avisos, texto: texto };
+    return { errores: errores, avisos: avisos, texto: texto, literales: literales };
   }
   function erroresEn(valores, base, limite) {
     var out = []; limite = limite || 10;
@@ -926,21 +948,31 @@
           } else {
             registrar({ tipo: "hoja", hoja: a.hoja });
           }
-          // Códigos con ceros a la izquierda o de más de 15 dígitos: formato texto antes de escribir.
+          // Códigos con ceros a la izquierda o de más de 15 dígitos, y textos fijos que Excel convertiría: formato texto antes de escribir.
           if (rev.texto.length) {
             r.load("numberFormat"); await ctx.sync();
             var nf = r.numberFormat.map(function (f) { return f.slice(); });
             rev.texto.forEach(function (p) { nf[p[0]][p[1]] = "@"; });
             r.numberFormat = nf;
           }
-          r.formulas = m;
+          // ="texto" se guarda como el texto mismo: el dato queda literal y no como fórmula.
+          var contenido = m;
+          if (rev.literales.length) {
+            contenido = m.map(function (f) { return f.slice(); });
+            rev.literales.forEach(function (p) { contenido[p[0]][p[1]] = p[2]; });
+          }
+          r.formulas = contenido;
           await ctx.sync();
           r.load("values"); await ctx.sync();
           var res = { ok: true, escrito: a.hoja + "!" + dir };
           if (creada) res.hoja_creada = true;
           var errs = erroresEn(r.values, dir, 10); if (errs.length) res.errores_excel = errs;
-          var muestra = muestraCalculada(m, r.values, dir, 12); if (Object.keys(muestra).length) res.resultados_formulas = muestra;
+          var muestra = muestraCalculada(contenido, r.values, dir, 12); if (Object.keys(muestra).length) res.resultados_formulas = muestra;
           if (rev.texto.length) res.texto_forzado = rev.texto.slice(0, 20).map(function (p) { return celdaRel(dir, p[0], p[1]); });
+          if (rev.literales.length) {
+            res.texto_literal = rev.literales.slice(0, 20).map(function (p) { return celdaRel(dir, p[0], p[1]); });
+            rev.avisos.push("Guardé como texto, no como fórmula, lo que venía como =\"…\" (" + res.texto_literal.join(", ") + "). Para un texto fijo envía el texto tal cual; escribir_rango le pone formato '@' si Excel lo fuera a convertir.");
+          }
           if (rev.avisos.length) res.avisos = rev.avisos;
           return res;
         });
@@ -1743,7 +1775,7 @@
     if (nombre === "copiar_rango") return !args || (args.tipo !== "valores" && args.tipo !== "formatos");
     if (nombre !== "escribir_rango" || !args || !Array.isArray(args.valores)) return false;
     return args.valores.some(function (fila) {
-      return (Array.isArray(fila) ? fila : [fila]).some(function (v) { return typeof v === "string" && /^\s*=/.test(v); });
+      return (Array.isArray(fila) ? fila : [fila]).some(function (v) { return typeof v === "string" && /^\s*=/.test(v) && textoLiteral(v) === null; });
     });
   }
 

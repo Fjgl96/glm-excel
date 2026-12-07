@@ -22,6 +22,18 @@ test('el banco distingue una escritura correcta de un turno que solo afirma habe
   }
 });
 
+test('cci: un código escrito como ="…" queda como texto literal y el caso pasa', async () => {
+  const caso = JSON.parse(readFileSync(new URL('./escenarios/cci.json', import.meta.url)));
+  const codigo = caso.esperado.duro.celdas.A1;
+  const mensajes = [
+    {role:'assistant', tool_calls:[{id:'uno', type:'function', function:{name:'escribir_rango', arguments:JSON.stringify({hoja:'Modelo',rango:'A1',valores:[['="'+codigo+'"']]})}}]},
+    {role:'assistant', content:'Listo.'},
+  ];
+  const fetch = async () => Response.json({choices:[{message:mensajes.shift()}]});
+  const resultado = await turno(caso, '', {fetch});
+  assert.deepEqual(resultado.fallas, []);
+});
+
 test('calcula referencias, hojas, rangos y controles sin usar el cero del simulador', () => {
   const x=falso.crearExcelFalso({hojas:{Modelo:{B1:100,B2:40,B3:60,B6:'=IF(ABS(B1-SUM(B2:B3))<0.001,"OK","ERROR")'},Caja:{B1:'=Modelo!B1+Modelo!B2'}}});
   assert.equal(calcular(x,'Modelo','B6'),'OK');
