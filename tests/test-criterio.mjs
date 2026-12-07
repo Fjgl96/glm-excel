@@ -150,6 +150,13 @@ test("escribir solo valores no agrega el diagnóstico final", async () => {
   assert.equal(r.texto, "Listo.");
 });
 
+test("el Excel simulado tiene Worksheet.getCell y getRangeByIndexes, como Office.js", async () => {
+  const x = crearExcelFalso({ hojas: { Modelo: { A1: "Gratificación", B1: 120, A2: "Bonificación", B2: 0.25 } } });
+  const r = await A.crearEjecutor(x.Excel)("ejecutar_officejs", { descripcion: "Leer B2 y A1:B2 por índices", codigo:
+    "const ws = context.workbook.worksheets.getItem('Modelo');\nconst c = ws.getCell(1, 1);\nconst b = ws.getRangeByIndexes(0, 0, 2, 2);\nc.load('values,address');\nb.load('values');\nawait context.sync();\nreturn [c.values[0][0], b.values];" });
+  assert.deepEqual(r.resultado, [0.25, [["Gratificación", 120], ["Bonificación", 0.25]]]);
+});
+
 test("el agente no fija fórmulas por frase: se escribe el componente adicional que pide el usuario", async () => {
   const x = crearExcelFalso({ hojas: { Modelo: { A5: "EBIT", B5: 1000, A6: "Depreciación", B6: 200, A7: "Capex", B7: 300, A8: "Variación de capital de trabajo", B8: 50 } } });
   const g = guionTurno(llamadaTurno("leer_rango", { hoja: "Modelo", rango: "A5:B8" }),
