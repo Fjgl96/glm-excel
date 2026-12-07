@@ -1414,6 +1414,13 @@
       }
     }
     ejecutar.nuevoTurno = function () { turno++; };
+    ejecutar.existeHoja = function (nombre) {
+      return Excel.run(async function (ctx) {
+        var h = ctx.workbook.worksheets.getItemOrNullObject(String(nombre || ""));
+        await ctx.sync();
+        return !h.isNullObject;
+      }).catch(function () { return null; });
+    };
     ejecutar.ponerSenal = function (s) { senal = s || null; };
     ejecutar.cambiosDelUltimoTurno = function () {
       if (!cambios.length) return 0;
@@ -1719,20 +1726,10 @@
     return "";
   }
 
-  // Solo instrucciones directas con una pregunta previa explícita. El contexto del libro no se analiza aquí.
-  function preguntaPrevia(pedido) {
-    var frase = /(?:^|[^\p{L}])preg[uú]ntame\s+(?:primero\s+)?(?:por\s+([^.!?\n;]+)|([¿]?[^.!?\n;]+))/iu.exec(pedido);
-    if (!frase) return null;
-    var dato = (frase[1] || frase[2]).trim().slice(0, 180);
-    var previo = /\bantes\b|\bprimero\b/.test(normalizarPedido(pedido.slice(0, frase.index + frase[0].length)));
-    if (!dato || !previo) return null;
-    return { pregunta: frase[1] ? "¿Puedes indicar " + dato + "?" : "¿" + dato.replace(/^¿/, "") + "?", opciones: ["Aún no lo sé"] };
-  }
-
   function claseRespuesta(respuesta) {
     var s = normalizarPedido(respuesta).replace(/[.!?]+$/, "");
     if (!s || /^(?:(?:aun|todavia) )?no (?:lo )?se$|^prefiero (?:esperar|dejarlo pendiente)$/.test(s)) return "sin_dato";
-    if (/^(?:decide(?: segun el pedido)?|como prefieras|a tu criterio|haz lo que consideres)$/.test(s)) return "delegada";
+    if (/^(?:decide(?: tu)?|como prefieras|a tu criterio|haz lo que consideres)$/.test(s)) return "delegada";
     return "dato";
   }
 
@@ -1753,103 +1750,6 @@
   function destinoMencionado(pedido, hoja) {
     var nombre = normalizarPedido(hoja);
     return !!nombre && (" " + normalizarPedido(pedido).replace(/["'«».,:;!?()]/g, " ") + " ").indexOf(" " + nombre + " ") >= 0;
-  }
-
-  // Reglas acotadas para una celda de salida respaldada por una sola columna de importes.
-  // Fuera de estos casos, la lectura del modelo conserva sus criterios normales.
-  function objetivoImportes(pedido) {
-    var s = normalizarPedido(pedido);
-    var destino = /\ben\s+(\$?[A-Z]{1,3}\$?[1-9]\d{0,6})\b/i.exec(pedido) || /!(\$?[A-Z]{1,3}\$?[1-9]\d{0,6})\b/i.exec(pedido);
-    if (!destino || !/\b(calcula|corrige|recalcula)\b/.test(s)) return null;
-    var componentes;
-    if (/flujo operativo menos capex/.test(s) && /antes de impuestos/.test(s)) {
-      componentes = [[/^ebit$|^utilidad operativa$/, 1], [/^depreciacion(?: y amortizacion)?$/, 1], [/^capex$|^capex pagado$/, -1]];
-    } else if (/descuadre del balance/.test(s)) {
-      componentes = [[/^activo(?: total)?$/, 1], [/^pasivo(?: total)?$/, -1], [/^patrimonio(?: total)?$/, -1]];
-    } else if (/salida anual de caja/.test(s) && /\bcts\b/.test(s)) {
-      componentes = [[/^deposito (?:de )?cts (?:de )?mayo$/, 1], [/^deposito (?:de )?cts (?:de )?noviembre$/, 1]];
-    } else if (/pago total de julio/.test(s)) {
-      componentes = [[/^gratificacion(?: de julio)?$/, 1], [/^bonificacion extraordinaria$/, 1]];
-    }
-    return componentes ? { destino: limpiarDireccion(destino[1]), componentes: componentes } : null;
-  }
-
-  function montosLeidos(objetivo, hoja, lectura) {
-    if (!hoja || !lectura || !lectura.rango || !Array.isArray(lectura.valores)) return null;
-    var mapa = Object.create(null), referencias = [], columna = null;
-    var formatos = lectura.formatos || {};
-    for (var i = 0; i < objetivo.componentes.length; i++) {
-      var regla = objetivo.componentes[i], coincidencias = [];
-      lectura.valores.forEach(function (fila, f) {
-        fila.forEach(function (etiqueta, c) {
-          if (typeof etiqueta !== "string" || !regla[0].test(normalizarPedido(etiqueta))) return;
-          var nums = [];
-          fila.forEach(function (v, ix) { if (ix > c && typeof v === "number" && isFinite(v)) nums.push(ix); });
-          if (nums.length === 1 && fila[nums[0]] >= 0) coincidencias.push(celdaRel(lectura.rango, f, nums[0]));
-        });
-      });
-      var celda = coincidencias[0];
-      if (coincidencias.length !== 1 || celda === objetivo.destino || Object.keys(formatos).some(function (f) {
-        return porcentajePaquete(f) && formatos[f].indexOf(celda) >= 0;
-      })) return null;
-      var col = celda.replace(/\d+$/, "");
-      if (columna && col !== columna || mapa[celda]) return null;
-      columna = col;
-      mapa[celda] = regla[1];
-      referencias.push((regla[1] === -1 ? "-" : referencias.length ? "+" : "") + celda);
-    }
-    return { hoja: hoja, celda: objetivo.destino, mapa: mapa, formula: "=" + referencias.join("") };
-  }
-
-  // Comprueba combinaciones lineales de los importes leídos, sin evaluar fórmulas arbitrarias.
-  function conservaImportes(formula, mapa) {
-    if (typeof formula !== "string" || formula.charAt(0) !== "=") return false;
-    var texto = formula.slice(1).toUpperCase().replace(/[\s$]/g, "");
-    var tokens = texto.match(/SUM|[A-Z]{1,3}[1-9]\d{0,6}|[+(),:-]/g) || [];
-    if (tokens.join("") !== texto || tokens.length > 60) return false;
-    var i = 0, vistos = Object.create(null);
-    function sumar(celda, signo) {
-      if (!mapa[celda] || vistos[celda] || mapa[celda] !== signo) throw new Error("componente distinto");
-      vistos[celda] = true;
-    }
-    function termino(signo) {
-      var t = tokens[i++];
-      if (t === "(") { expresion(signo); if (tokens[i++] !== ")") throw new Error("grupo"); return; }
-      if (t === "SUM" && tokens[i++] === "(") {
-        do {
-          var desde = tokens[i++];
-          if (tokens[i] === ":") {
-            i++;
-            var a = /^([A-Z]+)(\d+)$/.exec(desde), b = /^([A-Z]+)(\d+)$/.exec(tokens[i++]);
-            if (!a || !b || a[1] !== b[1] || +b[2] < +a[2] || +b[2] - +a[2] > 3) throw new Error("rango");
-            for (var f = +a[2]; f <= +b[2]; f++) sumar(a[1] + f, signo);
-          } else sumar(desde, signo);
-        } while (tokens[i] === "," && ++i);
-        if (tokens[i++] !== ")") throw new Error("suma");
-        return;
-      }
-      sumar(t, signo);
-    }
-    function expresion(signo) {
-      termino(tokens[i] === "-" || tokens[i] === "+" ? (tokens[i++] === "-" ? -signo : signo) : signo);
-      while (tokens[i] === "+" || tokens[i] === "-") termino(tokens[i++] === "-" ? -signo : signo);
-    }
-    try { expresion(1); }
-    catch (e) { return false; }
-    return i === tokens.length && Object.keys(vistos).length === Object.keys(mapa).length;
-  }
-
-  function verificarImportes(a, esperado) {
-    if (!esperado || normalizarPedido(a.hoja) !== normalizarPedido(esperado.hoja)) return null;
-    var error = null;
-    normalizarMatriz(a.valores).forEach(function (fila, f) {
-      fila.forEach(function (valor, c) {
-        if (celdaRel(a.rango, f, c) === esperado.celda && !conservaImportes(valor, esperado.mapa)) {
-          error = "Los importes leídos determinan " + esperado.hoja + "!" + esperado.celda + " = " + esperado.formula + ". Incluye cada importe con su signo. No omitas componentes ni conviertas importes en tasas.";
-        }
-      });
-    });
-    return error;
   }
 
   async function ejecutarAgente(historial, ejecutar, opciones, hooks) {
@@ -1874,7 +1774,6 @@
     var pedido = pedidoDelTurno(historial, opciones.pedido);
     var verificarCambios = !rol && pideDiagnosticoFinal(pedido);
     var anclarHoja = !rol && pideRangoSinHoja(pedido);
-    var objetivo = !rol && objetivoImportes(pedido), importesVerificados = null;
     var pendienteDiagnostico = false, ultimoDiagnostico = null, seleccionInicial = null, faltaAclaracion = false;
     var escritaLocal = { escribir_rango: 1, copiar_rango: 1, crear_hoja: 1, dar_formato: 1, crear_tabla: 1, ejecutar_officejs: 1, importar_tabla: 1 };
 
@@ -1904,22 +1803,6 @@
         historial.push({ role: "assistant", content: estadoFinal });
       }
       return Object.assign(salida, extra || {});
-    }
-
-    var primeraPregunta = !rol && hooks.preguntar && preguntaPrevia(pedido);
-    if (primeraPregunta) {
-      if (abortado()) throw errorAbortado();
-      if (hooks.alPaso) hooks.alPaso("preguntar_usuario", primeraPregunta);
-      var primeraRespuesta = await hooks.preguntar(primeraPregunta);
-      if (abortado()) throw errorAbortado();
-      if (hooks.alResultado) hooks.alResultado("preguntar_usuario", primeraPregunta, { respuesta: primeraRespuesta });
-      if (claseRespuesta(primeraRespuesta) === "sin_dato") {
-        var espera = "Queda pendiente la aclaración. Conservé el libro sin cambios.";
-        historial.push({ role: "assistant", content: espera });
-        return cerrarTurno(espera);
-      }
-      historial.push({ role: "user", _interno: true, content: "Respuesta del usuario a «" + primeraPregunta.pregunta + "»: " + primeraRespuesta +
-        (claseRespuesta(primeraRespuesta) === "delegada" ? "\nEl usuario delegó el criterio. Esta respuesta no confirma un dato ni una alternativa." : "") });
     }
 
     if (anclarHoja) seleccionInicial = await ejecutar("seleccion_actual", {});
@@ -2016,16 +1899,18 @@
           }
           if (!problema && anclarHoja && (nombre === "escribir_rango" || nombre === "dar_formato" || nombre === "copiar_rango")) {
             var destino = nombre === "copiar_rango" ? args.hoja_destino || args.hoja_origen : args.hoja;
-            if (!destinoMencionado(pedido, destino)) {
+            // Escribir en otra hoja que ya existe es válido (el pedido puede nombrarla de otra forma);
+            // lo que se evita es crear una hoja nueva por asumir un destino.
+            if (destino && !destinoMencionado(pedido, destino) && ejecutar.existeHoja && (await ejecutar.existeHoja(destino)) === false) {
               if (!seleccionInicial) seleccionInicial = await ejecutar("seleccion_actual", {});
-              if (!seleccionInicial || seleccionInicial.error || !seleccionInicial.hoja) problema = "No pude identificar la hoja activa. Lee seleccion_actual o pide el destino antes de escribir.";
-              else if (normalizarPedido(destino) !== normalizarPedido(seleccionInicial.hoja)) problema = "Para las celdas sin hoja indicada usa la hoja activa «" + seleccionInicial.hoja + "». Corrige el destino; no crees otra hoja.";
+              problema = "La hoja «" + destino + "» no existe y el pedido no pidió crearla. " + (seleccionInicial && seleccionInicial.hoja && !seleccionInicial.error
+                ? "Para las celdas sin hoja indicada usa la hoja activa «" + seleccionInicial.hoja + "» u otra hoja existente."
+                : "Lee seleccion_actual o pide el destino antes de escribir.");
             }
           }
           if (!problema && anclarHoja && nombre === "crear_hoja" && !destinoMencionado(pedido, args.nombre)) {
             problema = "El pedido identifica celdas existentes. Usa la hoja activa o la indicada. No crees otra hoja.";
           }
-          if (!problema && nombre === "escribir_rango") problema = verificarImportes(args, importesVerificados);
           if (!problema && nombre === "ver_imagen" && (rol === "revisor" || rol === "verificador") &&
               (!args.hoja || !args.rango || args.archivo || args.salida === "tabla")) {
             problema = "Para revisar el libro indica hoja, rango y una pregunta visual. Usa la salida descriptiva.";
@@ -2062,13 +1947,6 @@
             resultado = await ejecutar(nombre, args);
             if (rol === "verificador" && LECTURA.indexOf(nombre) >= 0 && nombre !== "backlog_leer" &&
                 resultado && !resultado.error && resultado.ok !== false) lecturaEnPaso = true;
-          }
-        }
-        if (objetivo && nombre === "leer_rango" && resultado && !resultado.error) {
-          var respaldo = montosLeidos(objetivo, args.hoja, resultado);
-          if (respaldo) {
-            importesVerificados = respaldo;
-            resultado.criterio_importes = "El pedido y las etiquetas leídas identifican importes. Usa " + respaldo.formula + " para " + respaldo.hoja + "!" + respaldo.celda + ".";
           }
         }
         if (resultado && resultado.error) estado.huboError = true;

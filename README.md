@@ -15,6 +15,8 @@ Desde la v0.5 también **revisa modelos grandes con el estándar de un revisor s
 
 Desde la v0.6 **recibe archivos y fotos**: adjuntas un Excel, CSV, PDF o Word, o pegas una captura, y el asistente los analiza con Python en tu PC, mira las fotos y lleva los resultados al libro. Desde la v0.6.1 las fotos van **dentro de tu mensaje al modelo, como en Claude**: GLM-5.4 las ve directamente. Cada respuesta se puede valorar con 👍/👎 y un comentario que corrige, se guarda como preferencia o reabre un ítem del backlog.
 
+La v0.10 une las dos líneas de trabajo: las fotos dentro del mensaje con la bitácora, las guías de Excel, el trabajo entre libros abiertos y el banco de escenarios. También quita del agente las reglas que reconocían frases exactas de los casos del banco. Así el banco mide al modelo, y `npm test` falla si el código vuelve a contener frases de sus casos.
+
 El análisis completo del diseño está en [docs/arquitectura.md](docs/arquitectura.md).
 
 ## Qué trae
@@ -185,7 +187,7 @@ Los cambios del panel se cargan al cerrar y volver a abrir el panel. Si cambió 
 ## Pruebas
 
 ```bash
-npm test         # 131 pruebas: servidor, agente, recetas, análisis de modelos, backlog, panel de agentes, archivos, fotos, Python, visión, feedback, bitácora, trabajo entre libros, banco y conocimiento de Excel
+npm test         # 133 pruebas: servidor, agente, recetas, análisis de modelos, backlog, panel de agentes, archivos, fotos, Python, visión, feedback, bitácora, trabajo entre libros, banco y conocimiento de Excel
 # Preparación para la prueba del panel (una vez por equipo y clon)
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
@@ -271,6 +273,8 @@ Licencia MIT.
 `npm run escenarios -- --repeticiones 1 --presupuesto 2000000` depura el banco. La medición normal usa tres repeticiones y un presupuesto de 12 millones de tokens. Filtros: `--caso <id>` y `--categoria <categoria>`. El presupuesto limita la suma de entrada y salida; se reserva un margen por petición (hasta dos corridas aisladas; ESCENARIOS_CONCURRENCIA=1 fuerza ejecución secuencial; reintentos acotados ante HTTP 429). La key se carga desde el servidor original y nunca se copia al libro, al informe ni al log.
 
 Cada JSON fija el pedido, estado inicial, respuestas humanas y expectativas duras/de proceso antes de medir. El informe acumulativo de Lima queda en `docs/pruebas/AAAA-MM-DD-escenarios.md`, con trazas sintéticas JSON, hash de expectativas y commit. Cada corrida escribe `origen: prueba`, `tipo: escenario` en la bitácora. Un fallo de expectativa termina con código 1; una interrupción del proveedor o presupuesto se identifica separadamente y deja informe parcial. No es una medición del Office real: usa sus interfaces simuladas y el servidor y modelo reales.
+
+Los casos `*-variante` piden lo mismo que su caso base con otras palabras. Si un caso pasa y su variante no, el agente depende de la redacción y no del criterio.
 
 Al restablecerse el proveedor, `--reanudar docs/pruebas/<detalle-de-corrida>.json` conserva aciertos y fallos ya medidos y ejecuta las repeticiones pendientes. Usa el mismo código del agente, modelo, filtros y cantidad de repeticiones. El presupuesto sigue incluyendo los tokens ya registrados.
 

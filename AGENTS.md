@@ -66,7 +66,8 @@ Campos comunes: `ts`, `app`, `version`, `sesion` (un arranque del servidor), `or
 4. **`bitacora.mjs`, `scripts/prueba-integral.mjs` y `scripts/ver-logs.mjs` son iguales en los dos repositorios.** Si cambias uno, copia el cambio al otro en el mismo ciclo. Los campos del log solo se agregan: nunca se renombran ni se quitan, porque los resúmenes y el análisis dependen de ellos.
 5. **Estilo de `src/agent.js` y `src/analisis.js`**: corren en el navegador de Office. Usa `var` y `function`, permite `async/await`, pero no `?.` ni `??` en esos dos archivos.
 6. **Fórmulas en `range.formulas`**: en inglés, con coma como separador. `columnWidth` está en puntos, no en caracteres (ver `conocimiento/unidades-y-dimensiones.md`).
-7. **Trabaja en una rama** `agente/<tema>`, con commits pequeños en español que digan qué cambió y por qué. No hagas push a `main` sin que la persona lo apruebe.
+7. **Nada en `src/` reconoce frases de los casos del banco.** Una regla que se activa con la redacción de un caso mide la regla y no al modelo, y falla con el mismo pedido dicho de otra forma. `tests/test-banco-limpio.mjs` lo vigila; los casos `*-variante` piden lo mismo con otras palabras. Si una mejora solo funciona con la frase exacta de un caso, no es una mejora.
+8. **Trabaja en una rama** `agente/<tema>`, con commits pequeños en español que digan qué cambió y por qué. No hagas push a `main` sin que la persona lo apruebe.
 
 ## Ciclo de mejora (cómo proponer cambios)
 1. **Mide.** Corre `npm test`. Con los servidores arriba, corre `npm run prueba-integral -- --guardar`. Usa los complementos, o pide a la persona que los use, y corre `npm run logs -- --guardar`.

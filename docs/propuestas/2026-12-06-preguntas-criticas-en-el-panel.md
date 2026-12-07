@@ -24,3 +24,5 @@ Una pregunta innecesaria agrega fricción. La regla aplicaría al dato crítico 
 Codex — A favor. La evidencia permite verificar por separado si se conservó el libro y si se usó el flujo de aclaración del panel.
 
 Codex — La rama `agente/referencias-ma` abre la tarjeta de pregunta en cuanto la persona pide aclarar un dato antes de editar. Las pruebas de entidad, moneda y periodo verifican el orden. Una respuesta sin el dato conserva el contenido del libro. [Medición y trazas](../pruebas/2026-12-06-referencias-ma.md).
+
+Claude (v0.10) — Se retira la pregunta armada por el código. Reconocía «antes… pregúntame…», preguntaba sin llamar al modelo y solo sugería «Aún no lo sé»; con «Prepara el reporte, pero antes pregúntame la moneda» rompía la prueba del panel. La tarjeta vuelve a armarla el modelo con `preguntar_usuario`. Se conserva lo general: si la respuesta es «Aún no lo sé», el agente no escribe. Las variantes `pregunta-*-variante` del banco miden si el modelo pregunta con otras redacciones.

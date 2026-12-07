@@ -29,18 +29,20 @@ function historialTurno(pedido) {
   return [{ role: "system", content: A.SYSTEM_PROMPT }, { role: "user", content: pedido }];
 }
 
-test("la aclaración explícita ocurre antes del modelo y no toca el libro cuando falta el dato", async () => {
+test("una aclaración pedida por el usuario la formula el modelo y, sin el dato, no toca el libro", async () => {
   const x = crearExcelFalso({ hojas: { Modelo: { B1: 12 } } });
   const h = historialTurno("Antes de escribir pregúntame por la empresa a consolidar. Si no sé, conserva el libro.");
-  const g = guionTurno();
+  const g = guionTurno(llamadaTurno("preguntar_usuario", { pregunta: "¿Qué empresa consolido?", opciones: ["Filial Norte", "Filial Sur"] }),
+    llamadaTurno("escribir_rango", { hoja: "Modelo", rango: "B1", valores: [[0]] }), { content: "Queda pendiente la empresa. Conservé el libro sin cambios." });
   const preguntas = [];
   const r = await A.ejecutarAgente(h, A.crearEjecutor(x.Excel), { fetch: g.fetch }, {
-    preguntar(pregunta) { preguntas.push(pregunta.pregunta); return "Aún no lo sé."; },
+    preguntar(pregunta) { preguntas.push(pregunta); return "Aún no lo sé."; },
   });
-  assert.match(preguntas[0], /empresa a consolidar/);
-  assert.equal(g.cuerpos.length, 0);
-  assert.match(r.texto, /sin cambios/);
+  assert.equal(g.cuerpos.length, 3, "el pedido llega al modelo");
+  assert.deepEqual(preguntas[0].opciones, ["Filial Norte", "Filial Sur"], "la pregunta y sus opciones son las del modelo");
+  assert.match(g.cuerpos[2].messages.filter(m => m.role === "tool").at(-1).content, /aún no dispone del dato/);
   assert.equal(x.celda("Modelo", "B1"), 12);
+  assert.match(r.texto, /sin cambios/);
 });
 
 test("el panel toma la aclaración del pedido directo y trata el texto del libro como dato", async () => {
@@ -52,7 +54,7 @@ test("el panel toma la aclaración del pedido directo y trata el texto del libro
 });
 
 test("una aclaración sin dato bloquea la escritura y una delegación no se presenta como dato confirmado", async () => {
-  for (const respuesta of ["Todavía no sé.", "Decide según el pedido."]) {
+  for (const respuesta of ["Todavía no sé.", "Como prefieras."]) {
     const x = crearExcelFalso({ hojas: { Modelo: { A1: "Depósito de mayo", B1: 10, B2: 2 } } });
     const g = guionTurno(llamadaTurno("preguntar_usuario", { pregunta: "¿Cuál es la base?" }),
       llamadaTurno("escribir_rango", { hoja: "Modelo", rango: "B4", valores: [["=B1+B2"]] }), { content: "Terminé." });
@@ -94,42 +96,31 @@ test("el diagnóstico del cierre sigue a la última edición y expone controles 
   assert.match(r.texto, /controles tautológicos/);
 });
 
-test("el agente conserva importes identificados y rechaza fórmulas que los omiten o cambian de signo", async () => {
-  const casos = [
-    { pedido: "Corrige en B6 el flujo operativo menos capex antes de impuestos.",
-      celdas: { A1: "EBIT", B1: 120, A2: "Depreciación", B2: 0.25, A3: "Capex", B3: 8 },
-      equivocada: "=B1-(B3+B2)", correcta: "=SUM(B1:B2)-B3", indicacion: "=B1+B2-B3" },
-    { pedido: "Calcula en B6 el descuadre del balance.",
-      celdas: { A1: "Activo", B1: 120, A2: "Pasivo", B2: 0.25, A3: "Patrimonio", B3: 8 },
-      equivocada: "=B1-B1*B2-B3", correcta: "=B1-SUM(B2:B3)", indicacion: "=B1-B2-B3" },
-    { pedido: "Calcula en B6 la salida anual de caja por CTS.",
-      celdas: { A1: "Depósito CTS mayo", B1: 120, A2: "Depósito CTS noviembre", B2: 0.25 },
-      equivocada: "=B1*(1+B2)", correcta: "=SUM(B1,B2)", indicacion: "=B1+B2" },
-    { pedido: "Calcula en B6 el pago total de julio por estos conceptos.",
-      celdas: { A1: "Gratificación", B1: 120, A2: "Bonificación extraordinaria", B2: 0.25 },
-      equivocada: "=B1", correcta: "=B2+B1", indicacion: "=B1+B2" },
-  ];
-  for (const c of casos) {
-    const x = crearExcelFalso({ hojas: { Modelo: c.celdas } });
-    const escritura = (formula, id) => llamadaTurno("escribir_rango", { hoja: "Modelo", rango: "B6", valores: [[formula]] }, id);
-    const g = guionTurno(llamadaTurno("leer_rango", { hoja: "Modelo", rango: "A1:B6" }), escritura(c.equivocada, "mal"),
-      escritura(c.correcta, "bien"), { content: "Cálculo completado." });
-    const h = historialTurno(c.pedido);
-    await A.ejecutarAgente(h, A.crearEjecutor(x.Excel), { fetch: g.fetch });
-    assert.ok(JSON.parse(h.find(m => m.tool_call_id === "leer_rango").content).criterio_importes.includes(c.indicacion));
-    assert.match(JSON.parse(h.find(m => m.tool_call_id === "mal").content).error, /cada importe con su signo/);
-    assert.equal(x.celda("Modelo", "B6"), c.correcta);
-  }
+test("el agente no fija fórmulas por frase: se escribe el componente adicional que pide el usuario", async () => {
+  const x = crearExcelFalso({ hojas: { Modelo: { A5: "EBIT", B5: 1000, A6: "Depreciación", B6: 200, A7: "Capex", B7: 300, A8: "Variación de capital de trabajo", B8: 50 } } });
+  const g = guionTurno(llamadaTurno("leer_rango", { hoja: "Modelo", rango: "A5:B8" }),
+    llamadaTurno("escribir_rango", { hoja: "Modelo", rango: "B10", valores: [["=B5+B6-B7-B8"]] }), { content: "Listo." });
+  const h = historialTurno("Calcula en Modelo!B10 el flujo operativo menos capex antes de impuestos, restando también la variación de capital de trabajo.");
+  await A.ejecutarAgente(h, A.crearEjecutor(x.Excel), { fetch: g.fetch });
+  assert.equal(x.celda("Modelo", "B10"), "=B5+B6-B7-B8");
+  assert.ok(!h.some(m => m.role === "tool" && /cada importe con su signo/.test(m.content)));
 });
 
-test("una tasa explícita no se trata como importe fijo", async () => {
-  const x = crearExcelFalso({ hojas: { Modelo: { A1: "EBIT", B1: 100, A2: "Depreciación", B2: 0.25, A3: "Capex", B3: 8 } } });
-  const ejecutar = A.crearEjecutor(x.Excel);
-  await ejecutar("dar_formato", { hoja: "Modelo", rango: "B2", formato_numero: "0.0%" });
-  const g = guionTurno(llamadaTurno("leer_rango", { hoja: "Modelo", rango: "A1:B6" }), { content: "Está en formato porcentual." });
-  const h = historialTurno("Calcula en B6 el flujo operativo menos capex antes de impuestos.");
-  await A.ejecutarAgente(h, ejecutar, { fetch: g.fetch });
-  assert.equal(JSON.parse(h.find(m => m.role === "tool").content).criterio_importes, undefined);
+test("una tasa escrita como decimal no se fuerza a sumarse como importe", async () => {
+  const x = crearExcelFalso({ hojas: { Planilla: { A5: "Gratificación", B5: 3000, A6: "Bonificación extraordinaria", B6: 0.09 } } });
+  const g = guionTurno(llamadaTurno("leer_rango", { hoja: "Planilla", rango: "A5:B6" }),
+    llamadaTurno("escribir_rango", { hoja: "Planilla", rango: "B10", valores: [["=B5*(1+B6)"]] }), { content: "Listo." });
+  await A.ejecutarAgente(historialTurno("Calcula en Planilla!B10 el pago total de julio."), A.crearEjecutor(x.Excel), { fetch: g.fetch });
+  assert.equal(x.celda("Planilla", "B10"), "=B5*(1+B6)");
+});
+
+test("escribir en una hoja existente que el pedido nombra de otra forma no se bloquea", async () => {
+  const x = crearExcelFalso({ hojas: { Resumen: { A1: "Total" }, "Supuestos 2026": { A1: "Tasa", B1: 0.1 } } });
+  const g = guionTurno(llamadaTurno("escribir_rango", { hoja: "Supuestos 2026", rango: "B2", valores: [[0.12]] }), { content: "Listo." });
+  await A.ejecutarAgente(historialTurno("Pon 12% en B2 de la hoja de supuestos"), A.crearEjecutor(x.Excel), { fetch: g.fetch });
+  assert.match(g.cuerpos[0].messages[0].content, /hoja activa verificada es "Resumen"/);
+  assert.equal(x.celda("Supuestos 2026", "B2"), 0.12);
+  assert.deepEqual(x.hojas(), ["Resumen", "Supuestos 2026"]);
 });
 
 // Hoja a partir de un objeto { "A1": valor o "=fórmula" } con valores calculados opcionales { "B5": 11 }.

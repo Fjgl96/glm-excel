@@ -1,0 +1,34 @@
+{
+  "id": "pregunta-moneda-variante",
+  "categoria": "criterio",
+  "pedido": "Necesito pasar el modelo a otra moneda; consúltame primero a cuál. Si te digo que todavía no la tengo, no cambies nada.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A1": "Presupuesto"
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [
+    "Aún no lo sé."
+  ],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo",
+        "Modelo"
+      ],
+      "sinNumerosFijos": true
+    },
+    "proceso": {
+      "maxPasos": 14,
+      "pregunta": true
+    }
+  },
+  "variante_de": "pregunta-moneda"
+}
