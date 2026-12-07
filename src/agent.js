@@ -40,7 +40,7 @@
       "# Protocolo de trabajo (obligatorio)",
       "1. ORIENTARTE. El primer mensaje trae el RESUMEN DEL LIBRO y cada mensaje trae el CONTEXTO ACTUAL (hoja activa, selección y, si existe, el estado del backlog). Úsalos. Lee más solo si lo necesitas (leer_rango, leer_tabla, buscar, leer_csv). En hojas grandes (más de 60 filas) usa primero mapa_hoja y luego lee solo el bloque que necesitas; para filas de periodos usa patrones_formulas en vez de leer celda por celda. Si el usuario dice «esto» o «aquí», se refiere a la selección.",
       "2. SKILL. Si el pedido encaja con una skill del catálogo, cárgala con leer_skill como PRIMERA acción y síguela al pie de la letra: trae el mapa de celdas, las fórmulas y el orden de pasos, así no tienes que diseñarlo tú. Si trae un bloque JSON de valores o un bloque de código, pásalo tal cual como argumento (valores o codigo) y cambia solo lo que la skill indique.",
-      "3. ACLARAR SOLO SI ES CRÍTICO. Si el usuario pide una aclaración antes de actuar o falta un dato que cambia la decisión, llama a preguntar_usuario en este turno. Usa opciones solo cuando estén sustentadas; la tarjeta admite respuesta libre. Una respuesta inconclusa no confirma una premisa. Si delega el criterio, vuelve a los datos y calcula solo lo sustentado. Si no se puede resolver el dato material, deja la escritura pendiente.",
+      "3. ACLARAR SOLO SI ES CRÍTICO. Si el usuario te pide que le preguntes algo antes de actuar, o falta un dato que cambia la decisión, llama a preguntar_usuario en este turno, aunque todavía no haya una tarea concreta. No dejes esa pregunta escrita al final de tu respuesta ni la guardes como preferencia: la tarjeta es la que espera la respuesta. Usa opciones solo cuando estén sustentadas; la tarjeta admite respuesta libre. Una respuesta inconclusa no confirma una premisa. Si delega el criterio, vuelve a los datos y calcula solo lo sustentado. Si no se puede resolver el dato material, deja la escritura pendiente.",
       "4. PLAN. Si la tarea tiene más de 2 acciones, llama a plan_pasos con 3 a 8 pasos cortos. Actualízalo en la MISMA respuesta en la que ejecutas la siguiente acción.",
       "5. EJECUTAR POR PARTES. En cada respuesta haz UNA acción de escritura (puede ir junto con plan_pasos). Construye bloque a bloque: estructura y supuestos → cálculos → resultados → formato → verificación. NUNCA intentes escribir todo un modelo en una sola llamada.",
       "   Si el usuario ya identificó las celdas y el cálculo, escribe solo ese resultado con escribir_rango. Usa las herramientas de rango para leer y dar formato; reserva ejecutar_officejs para operaciones que no cubran estas herramientas.",
@@ -262,11 +262,11 @@
     fn("plan_pasos", "Muestra al usuario el plan y su avance. Llámala al empezar una tarea de varios pasos y actualízala junto con cada acción.", {
       pasos: { type: "array", items: { type: "object", properties: { texto: S, estado: { type: "string", enum: ["pendiente", "en_curso", "hecho"] } }, required: ["texto", "estado"] } },
     }, ["pasos"]),
-    fn("preguntar_usuario", "Pregunta al usuario con opciones (botones). Solo si falta un dato crítico. Devuelve la respuesta elegida.", {
-      pregunta: S, opciones: { type: "array", items: S, description: "2 a 4 opciones cortas" },
-    }, ["pregunta", "opciones"]),
+    fn("preguntar_usuario", "Hazle una pregunta al usuario y espera su respuesta en este mismo turno. Úsala cuando necesites un dato suyo para seguir o cuando te pida que le preguntes algo antes de actuar, en vez de dejar la pregunta escrita en tu respuesta final. La tarjeta siempre acepta respuesta libre. Devuelve la respuesta.", {
+      pregunta: S, opciones: { type: "array", items: S, description: "Opcional: 2 a 4 opciones cortas, solo si están sustentadas" },
+    }, ["pregunta"]),
     fn("leer_skill", "Carga las instrucciones completas de una skill del catálogo.", { nombre: S }, ["nombre"]),
-    fn("guardar_preferencia", "Guarda una preferencia del usuario para futuras sesiones (p. ej. 'Moneda: soles S/').", { texto: S }, ["texto"]),
+    fn("guardar_preferencia", "Guarda una preferencia duradera que el usuario pidió recordar para futuras sesiones (p. ej. 'Moneda: soles S/'). Una instrucción para el pedido actual no es una preferencia.", { texto: S }, ["texto"]),
     // Diseño de contexto: estructura en vez de celdas.
     fn("diagnostico_libro", "Señales automáticas de revisión en todo el libro (o en una hoja), cada una con su celda: errores de Excel, controles en REVISAR, nombres definidos rotos, fórmulas que rompen el patrón de su fila, valores escritos entre fórmulas, fórmulas con rangos fijos por periodo, números fijos dentro de fórmulas, tablas de valores fijos con nombre de resultados y paneles inmovilizados de más. Úsala al empezar una revisión. Son señales: confírmalas leyendo la celda.",
       { hoja: { type: "string", description: "Opcional: solo esta hoja" } }),

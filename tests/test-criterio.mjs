@@ -96,6 +96,20 @@ test("el diagnóstico del cierre sigue a la última edición y expone controles 
   assert.match(r.texto, /controles tautológicos/);
 });
 
+test("preguntar_usuario no exige opciones: una pregunta abierta llega a la tarjeta y su respuesta al modelo", async () => {
+  const esquema = A.HERRAMIENTAS.find(t => t.function.name === "preguntar_usuario").function.parameters;
+  assert.deepEqual(esquema.required, ["pregunta"]);
+  const x = crearExcelFalso({ hojas: { Modelo: { A1: "Presupuesto" } } });
+  const g = guionTurno(llamadaTurno("preguntar_usuario", { pregunta: "¿Qué empresa se integra?" }), { content: "Anotado." });
+  const vistas = [];
+  await A.ejecutarAgente(historialTurno("Vamos a integrar una empresa al modelo; pregúntame cuál."), A.crearEjecutor(x.Excel), { fetch: g.fetch }, {
+    preguntar(args) { vistas.push(args); return "Filial Norte"; },
+  });
+  assert.equal(vistas[0].pregunta, "¿Qué empresa se integra?");
+  assert.equal(vistas[0].opciones, undefined);
+  assert.match(g.cuerpos[1].messages.filter(m => m.role === "tool").at(-1).content, /Filial Norte/);
+});
+
 test("el agente no fija fórmulas por frase: se escribe el componente adicional que pide el usuario", async () => {
   const x = crearExcelFalso({ hojas: { Modelo: { A5: "EBIT", B5: 1000, A6: "Depreciación", B6: 200, A7: "Capex", B7: 300, A8: "Variación de capital de trabajo", B8: 50 } } });
   const g = guionTurno(llamadaTurno("leer_rango", { hoja: "Modelo", rango: "A5:B8" }),
