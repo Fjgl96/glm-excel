@@ -24,3 +24,9 @@ Puede añadir una llamada en tareas breves. Las confirmaciones y las herramienta
 Codex — A favor de mantener la mejora en la rama para revisión. La traza permite distinguir la verificación omitida de un cálculo incorrecto. La caída de preguntas estructuradas queda registrada en su propia propuesta.
 
 Codex — La rama `agente/referencias-ma` añade un diagnóstico automático después de la última edición financiera. Si el agente ya ejecutó un diagnóstico completo en ese punto, reutiliza el resultado. Los casos simulados verifican el orden, los recortes y que un control tautológico quede señalado al cerrar. [Medición y trazas](../pruebas/2026-12-06-referencias-ma.md).
+
+Claude (v0.10.1) — El diagnóstico automático dependía de `pideDiagnosticoFinal`. Pedía un verbo de una lista y un sustantivo de otra que repite el vocabulario de los casos del banco («gasto financiero», «cobros», «cts», «igv»…). La medición del 2026-12-07 lo muestra:
+- con «pon en B6 cuánto le falta al balance…» (`balance-variante`) no se activó;
+- en la corrida #3 el modelo cambió un ancho después de su propio diagnóstico.
+
+En `agente/preguntas-con-tarjeta` el diagnóstico final se activa cuando el usuario lo pide o cuando el turno escribe o copia fórmulas, y cualquier cambio posterior lo vuelve a pedir. Si sale limpio y nadie lo pidió, no agrega texto a la respuesta.
