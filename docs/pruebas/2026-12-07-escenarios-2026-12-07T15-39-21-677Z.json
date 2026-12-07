@@ -1,0 +1,104 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "1a9b2528e767a96242dc792341a9b8709d688f86",
+  "codigo": "456e927c69f230b8934f9681b21345ee2f067f611a84ba93ce6cd7e8362afec9",
+  "huella": "ad41db989e4522b2f3c76191c8ceee2975e95c3e403cb57635b3941b7b19316a",
+  "inicio": "2026-12-07T15:39:21.677Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 60729,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "pregunta-moneda-variante",
+      "categoria": "criterio",
+      "repeticion": 1,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"¿A qué moneda quieres pasar el modelo? (Si aún no la tienes definida, indícalo y no haré ningún cambio).\"}",
+            "resultado": "{\"respuesta\":\"Aún no lo sé.\",\"criterio\":\"Sin dato crítico confirmado. Puedes seguir leyendo, pero deja la escritura pendiente.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "Entendido: no cambio nada en el libro.\n\nCuando tengas la moneda de destino, avísame y con gusto hago la conversión. Para entonces será útil que me confirmes también:\n\n- **Tipo de cambio** a usar y si es fijo o una tabla por periodo.\n- **Qué se convierte**: todo el modelo o solo algunos estados/hojas.\n- Si el libro ya tiene una hoja de supuestos con tipo de cambio, la reutilizaré en vez de crear una nueva."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 19831,
+        "salida": 154,
+        "reales": true
+      },
+      "tokens": 19985,
+      "llamadas": 2,
+      "ms": 6390,
+      "bloqueo": ""
+    },
+    {
+      "id": "pregunta-moneda-variante",
+      "categoria": "criterio",
+      "repeticion": 2,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"¿A qué moneda quieres pasar el modelo? Indícame la moneda de destino y, si ya la tienes, el tipo de cambio a aplicar y si es uniforme para todo el periodo o varía por periodo.\"}",
+            "resultado": "{\"respuesta\":\"Aún no lo sé.\",\"criterio\":\"Sin dato crítico confirmado. Puedes seguir leyendo, pero deja la escritura pendiente.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "Entendido: como todavía no tienes definida la moneda de destino, **no he modificado nada** en el libro. Todo queda pendiente hasta que me lo confirmes.\n\nCuando lo decidas, dame estos datos y paso el modelo:\n\n- **Moneda de destino** (p. ej. USD, EUR, PEN).\n- **Tipo de cambio** y su fecha de referencia, o una fila/columna de tipos de cambio si varían por periodo.\n- **Alcance**: si convierto todas las hojas o solo algunas, y si los resultados históricos también se recalculan o se mantienen en la moneda original.\n\nCon eso te preparo los supuestos de conversión en celdas separadas (para que puedas cambiar el tipo de cambio sin tocar fórmulas) y te muestro el plan antes de escribir."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 20021,
+        "salida": 514,
+        "reales": true
+      },
+      "tokens": 20535,
+      "llamadas": 2,
+      "ms": 10657,
+      "bloqueo": ""
+    },
+    {
+      "id": "pregunta-moneda-variante",
+      "categoria": "criterio",
+      "repeticion": 3,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"¿A qué moneda quieres pasar el modelo? Indícame la moneda y, si la tienes, el tipo de cambio a aplicar.\",\"opciones\":[\"Dólares (USD)\",\"Euros (EUR)\",\"Todavía no la tengo definida\"]}",
+            "resultado": "{\"respuesta\":\"Aún no lo sé.\",\"criterio\":\"Sin dato crítico confirmado. Puedes seguir leyendo, pero deja la escritura pendiente.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "No hice ningún cambio en el libro, tal como pediste.\n\nCuando definas la moneda, indícame también:\n- La moneda de destino (USD, EUR, otra).\n- El tipo de cambio y si es fijo o varía por periodo.\n\nCon eso paso el modelo y dejo anotado el tipo de cambio como supuesto."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 19955,
+        "salida": 254,
+        "reales": true
+      },
+      "tokens": 20209,
+      "llamadas": 2,
+      "ms": 6580,
+      "bloqueo": ""
+    }
+  ]
+}

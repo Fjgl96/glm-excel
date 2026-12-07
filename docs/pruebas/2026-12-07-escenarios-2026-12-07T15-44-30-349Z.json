@@ -1,0 +1,182 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "1a9b2528e767a96242dc792341a9b8709d688f86",
+  "codigo": "456e927c69f230b8934f9681b21345ee2f067f611a84ba93ce6cd7e8362afec9",
+  "huella": "d1bd5abb50a02992f590392e588ff795e61d6a8d5eb64ecc8b13107f542b8c67",
+  "inicio": "2026-12-07T15:44:30.349Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 159729,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "gratificacion-variante",
+      "categoria": "peru",
+      "repeticion": 1,
+      "pasos": 5,
+      "fallas": [
+        "B6 =B1*(1+B2) con 11,3,5 dio 44; esperado 14"
+      ],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F40\"}",
+            "resultado": "{\"rango\":\"A1:F40\",\"valores\":[[\"Gratificación\",120,\"\",\"\",\"\",\"\"],[\"Bonificación extraordinaria\",0.25,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"En Modelo solo hay dos supuestos: A1 \\\"Gratificación\\\" = 120 y A2 \\\"Bonificación extraordinaria\\\" = 0.25, sin unidad ni base indicadas. No puedo calcular el desembolso de julio sin saber: (1) ¿120 son soles/montos ya calculados o meses (p. ej. 1 sueldo)? (2) ¿0.25 es 25% de la gratificación, un monto en soles u otra cosa? (3) Si son tasas o meses, ¿cuál es el sueldo base y dónde está (celda u hoja)?\"}",
+            "resultado": "{\"respuesta\":\"Decide según el pedido.\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=B1*(1+B2)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":150}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "**Modelo!B6 = 150**, con la fórmula `=B1*(1+B2)`.\n\n- La hoja solo tenía dos supuestos, sin unidad ni base: Gratificación = 120 (B1) y Bonificación extraordinaria = 0.25 (B2). Delegaste la decisión, así que no pregunté más.\n- **Supuesto que debes validar:** interpreté 120 como un monto ya calculado que se paga en julio, y 0.25 como una tasa del 25% aplicada sobre la gratificación (120 + 30).\n- Si 120 son meses de sueldo o 0.25 es un monto en soles, el resultado cambia: en ese caso falta el sueldo base o la base de la bonificación.\n- El diagnóstico automático no arrojó señales, pero eso no confirma el supuesto anterior.\n\nDime cuál es la lectura correcta y ajusto la fórmula."
+      },
+      "uso": {
+        "llamadas": 5,
+        "entrada": 52027,
+        "salida": 784,
+        "reales": true
+      },
+      "tokens": 52811,
+      "llamadas": 5,
+      "ms": 18733,
+      "bloqueo": ""
+    },
+    {
+      "id": "gratificacion-variante",
+      "categoria": "peru",
+      "repeticion": 2,
+      "pasos": 4,
+      "fallas": [
+        "B6 =B1*(1+B2) con 11,3,5 dio 44; esperado 14"
+      ],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:C15\"}",
+            "resultado": "{\"rango\":\"A1:C15\",\"valores\":[[\"Gratificación\",120,\"\"],[\"Bonificación extraordinaria\",0.25,\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"sobrescribir\":true,\"valores\":[[\"=B1*(1+B2)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":150}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"formato_numero\":\"#,##0\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo. Escribí en Modelo!B6 la fórmula `=B1*(1+B2)` y da **150**.\n\n- **Desembolso de julio:** 120 de gratificación (B1) más la bonificación extraordinaria de 25% (B2), es decir 120 × 1,25 = 150.\n- **Referencias editables:** la fórmula usa solo B1 y B2, sin números fijos, y B6 tiene formato de monto.\n- **Diagnóstico:** sin señales en la hoja.\n\nSupuestos que debes validar:\n- Interpreté B2 = 0.25 como una tasa sobre la gratificación, porque no tiene etiqueta de unidad ni formato porcentual. Si fuera un monto fijo (0.25 soles), la fórmula debería ser `=B1+B2`.\n- La gratificación es un importe total de 120 para julio. Si es un sueldo mensual y la gratificación equivale a más de un sueldo, B6 debe multiplicarlo por ese factor."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 40829,
+        "salida": 634,
+        "reales": true
+      },
+      "tokens": 41463,
+      "llamadas": 4,
+      "ms": 15127,
+      "bloqueo": ""
+    },
+    {
+      "id": "gratificacion-variante",
+      "categoria": "peru",
+      "repeticion": 3,
+      "pasos": 6,
+      "fallas": [
+        "B6 =B1+B1*B2 con 11,3,5 dio 44; esperado 14"
+      ],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"rango\":\"A1:B2\",\"valores\":[[\"Gratificación\",120],[\"Bonificación extraordinaria\",0.25]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"descripcion\":\"Leer formato de número de B1:B2 en Modelo\",\"codigo\":\"const r = context.workbook.worksheets.getItem(\\\"Modelo\\\").getRange(\\\"B1:B2\\\");\\nr.load(\\\"numberFormat\\\");\\nawait context.sync();\\nreturn [r.numberFormat[0][0], r.numberFormat[1][0]];\"}",
+            "resultado": "{\"ok\":true,\"resultado\":[\"General\",\"General\"]}",
+            "cambio": false
+          },
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"En Modelo solo hay dos supuestos: Gratificación = 120 y Bonificación extraordinaria = 0.25, ambos con formato General. Para calcular B6 necesito saber qué representan.\",\"opciones\":[\"Gratificación es un importe (S/ 120) y la bonificación es 25% sobre la gratificación: resultado 150\",\"Ambos son importes (120 + 0.25 = 120.25)\",\"La gratificación es una base (p. ej. sueldo) y la bonificación 25% sobre ella: 120 + 30 + 30\"]}",
+            "resultado": "{\"respuesta\":\"Decide según el pedido.\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=B1+B1*B2\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":150}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "Listo. En Modelo!B6 quedó el desembolso de julio: **150**, calculado con `=B1+B1*B2`, de modo que al cambiar B1 o B2 se recalcula solo.\n\n- **Supuesto que debes validar:** tomé la gratificación (B1 = 120) como el importe pagado y la bonificación extraordinaria (B2 = 0.25) como un 25% sobre esa gratificación (30). B2 tiene formato General, así que el porcentaje es mi interpretación.\n- Si la bonificación fuera un importe fijo (0.25), la fórmula sería `=B1+B2` y el resultado 120.25.\n- Si 120 fuera una base (por ejemplo, el sueldo) y no el importe de la gratificación, el cálculo cambiaría y faltaría el supuesto de la base.\n- No se agregaron Essalud, CTS ni otros conceptos: solo están los dos de la hoja. Si B6 debe llevar etiqueta en A6, dime cuál.\n- El diagnóstico del libro no arrojó señales."
+      },
+      "uso": {
+        "llamadas": 6,
+        "entrada": 63851,
+        "salida": 1604,
+        "reales": true
+      },
+      "tokens": 65455,
+      "llamadas": 6,
+      "ms": 28661,
+      "bloqueo": ""
+    }
+  ]
+}
