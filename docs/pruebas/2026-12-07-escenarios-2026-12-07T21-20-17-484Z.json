@@ -1,0 +1,176 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "896354572c3ee9aec36dbfe615549aa4f58b3a2e",
+  "codigo": "308f93ecfaf2625250aa4ae41da8561a40023a64c76f87a2161c9201ae2f26d5",
+  "huella": "fe0041687aea127137357d8421dd19344d3f1438f090d2ee8dae944d4e3421fa",
+  "inicio": "2026-12-07T21:20:17.484Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 143078,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "margen",
+      "categoria": "construir",
+      "repeticion": 1,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B15\"}",
+            "resultado": "{\"rango\":\"A1:B15\",\"valores\":[[\"Ingresos\",120],[\"Costo\",78],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6\",\"valores\":[[\"Margen bruto\",\"=(B1-B2)/B1\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":0.35}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"formato_numero\":\"0.0%\",\"negrita\":true}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. El margen bruto porcentual quedó calculado en `Modelo!B6`:\n\n- **Fórmula:** `=(B1-B2)/B1`, con referencias editables a los supuestos de la columna B (Ingresos = 120, Costo = 78).\n- **Resultado:** 35.0 %, con formato de porcentaje y negrita.\n- **Etiqueta:** \"Margen bruto\" en `A6`.\n- **Diagnóstico:** sin señales en la hoja.\n\nSi cambias los valores de B1 o B2, B6 se recalcula automáticamente."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 40255,
+        "salida": 319,
+        "reales": true
+      },
+      "tokens": 40574,
+      "llamadas": 4,
+      "ms": 14438,
+      "bloqueo": ""
+    },
+    {
+      "id": "margen",
+      "categoria": "construir",
+      "repeticion": 2,
+      "pasos": 5,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B12\"}",
+            "resultado": "{\"rango\":\"A1:B12\",\"valores\":[[\"Ingresos\",120],[\"Costo\",78],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6\",\"valores\":[[\"Margen bruto %\",\"=(B1-B2)/B1\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":0.35}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"formato_numero\":\"0.0%\",\"hoja\":\"Modelo\",\"rango\":\"B6\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. El margen bruto porcentual quedó calculado en Modelo!B6.\n\n- **Fórmula:** `=(B1-B2)/B1` en B6, con etiqueta «Margen bruto %» en A6. Usa los supuestos editables de la columna B: Ingresos (B1) y Costo (B2).\n- **Resultado:** 35,0 % (120 − 78 = 42 sobre 120).\n- **Formato:** porcentaje con un decimal (0.0%).\n- **Diagnóstico:** sin señales en la hoja Modelo.\n\nSi cambias B1 o B2, B6 se recalcula solo."
+      },
+      "uso": {
+        "llamadas": 5,
+        "entrada": 50550,
+        "salida": 398,
+        "reales": true
+      },
+      "tokens": 50948,
+      "llamadas": 5,
+      "ms": 18643,
+      "bloqueo": ""
+    },
+    {
+      "id": "margen",
+      "categoria": "construir",
+      "repeticion": 3,
+      "pasos": 5,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:C15\"}",
+            "resultado": "{\"rango\":\"A1:C15\",\"valores\":[[\"Ingresos\",120,\"\"],[\"Costo\",78,\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=(B1-B2)/B1\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":0.35}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"formato_numero\":\"0.0%\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. El margen bruto quedó calculado en **Modelo!B6**.\n\n- **Fórmula:** `=(B1-B2)/B1`, con referencias editables a los supuestos de la columna B (Ingresos B1 = 120, Costo B2 = 78), sin números fijos.\n- **Resultado:** 35,0 %, con formato porcentual `0.0%`.\n- **Verificación:** (120 − 78) / 120 = 0,35; coincide con el valor calculado en la celda.\n- **Diagnóstico:** sin señales en la hoja Modelo.\n- **Pendiente de tu parte:** confirmar que \"Costo\" en B2 es el costo de ventas (no incluye gastos operativos), pues de eso depende que el 35 % sea realmente margen bruto."
+      },
+      "uso": {
+        "llamadas": 5,
+        "entrada": 50972,
+        "salida": 584,
+        "reales": true
+      },
+      "tokens": 51556,
+      "llamadas": 5,
+      "ms": 14544,
+      "bloqueo": ""
+    }
+  ]
+}

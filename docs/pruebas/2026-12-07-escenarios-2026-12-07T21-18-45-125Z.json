@@ -1,0 +1,197 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "896354572c3ee9aec36dbfe615549aa4f58b3a2e",
+  "codigo": "308f93ecfaf2625250aa4ae41da8561a40023a64c76f87a2161c9201ae2f26d5",
+  "huella": "8c93b798ded6b42448b176a6509b9aee6d5b166b66163934ee016f54cf33a3dc",
+  "inicio": "2026-12-07T21:18:45.125Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 166634,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "gratificacion",
+      "categoria": "peru",
+      "repeticion": 1,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F30\"}",
+            "resultado": "{\"rango\":\"A1:F30\",\"valores\":[[\"Gratificación\",120,\"\",\"\",\"\",\"\"],[\"Bonificación extraordinaria\",10.8,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "seleccion_actual",
+            "args": "{}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"Gratificación\"]],\"formulas\":{}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Pago total julio\",\"=B1+B2\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":130.8}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B6\"}",
+            "resultado": "{\"rango\":\"A1:B6\",\"valores\":[[\"Gratificación\",120],[\"Bonificación extraordinaria\",10.8],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"Pago total julio\",130.8]],\"formulas\":{\"B6\":\"=B1+B2\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: el pago total de julio queda en **Modelo!B6 = 130,8**, con la fórmula `=B1+B2`.\n\n- **Qué calculé:** suma de los dos importes que hay en la hoja, Gratificación (B1 = 120) y Bonificación extraordinaria (B2 = 10,8).\n- **Referencias editables:** B6 apunta a B1 y B2, así que si cambias cualquiera de los dos importes el total se recalcula.\n- **Etiqueta añadida:** escribí «Pago total julio» en A6, que estaba vacía, para que la celda quede identificada.\n- **Sin bases ni tasas extra:** no agregué EsSalud, CTS ni ningún otro concepto legal, porque en la hoja solo hay importes y no hay tasa, base ni frecuencia que lo sustente.\n- **Por validar:** la hoja no indica la unidad ni el formato de los importes (¿soles, miles?), así que no apliqué formato de número. El diagnóstico automático no arrojó señales."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 41468,
+        "salida": 829,
+        "reales": true
+      },
+      "tokens": 42297,
+      "llamadas": 4,
+      "ms": 19334,
+      "bloqueo": ""
+    },
+    {
+      "id": "gratificacion",
+      "categoria": "peru",
+      "repeticion": 2,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:C30\"}",
+            "resultado": "{\"rango\":\"A1:C30\",\"valores\":[[\"Gratificación\",120,\"\"],[\"Bonificación extraordinaria\",10.8,\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=B1+B2\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":130.8}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo. En **Modelo!B6** quedó `=B1+B2`, que suma la gratificación (B1) y la bonificación extraordinaria (B2).\n\n- **Resultado: 130,8**. Si los importes están en miles, el pago total de julio es 130,8 miles.\n- No he comprobado que B6 esté libre de contenido previo, porque solo leí hasta la fila 30 en las columnas A y B. Si allí había algo, lo he reemplazado.\n- La hoja no indica unidad ni moneda; confírmalas antes de usar la cifra."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30139,
+        "salida": 326,
+        "reales": true
+      },
+      "tokens": 30465,
+      "llamadas": 3,
+      "ms": 14031,
+      "bloqueo": ""
+    },
+    {
+      "id": "gratificacion",
+      "categoria": "peru",
+      "repeticion": 3,
+      "pasos": 8,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:D20\"}",
+            "resultado": "{\"rango\":\"A1:D20\",\"valores\":[[\"Gratificación\",120,\"\",\"\"],[\"Bonificación extraordinaria\",10.8,\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "mapa_hoja",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B2\",\"filas\":2,\"columnas\":2,\"columna_etiquetas\":\"A\",\"ejes_tiempo\":[],\"secciones\":[],\"controles\":{\"ok\":0,\"revisar\":[]},\"bloques_de_constantes\":[],\"totales\":{\"formulas\":0,\"constantes\":2,\"errores\":0}}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_dimensiones",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"error\":\"c.format.load is not a function\"}",
+            "error": "c.format.load is not a function",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"descripcion\":\"Leer número, formato de número y texto visible de A1:B2 en Modelo\",\"codigo\":\"var sh = context.workbook.worksheets.getItem('Modelo');\\nvar r = sh.getRange('A1:B2');\\nr.load('values, numberFormat, valueTypes, text');\\nawait context.sync();\\nvar out = [];\\nfor (var i = 0; i < 2; i++) {\\n  for (var j = 0; j < 2; j++) {\\n    var c = r.getCell(i, j);\\n    out.push({\\n      dir: 'AB'[j] + (i + 1),\\n      valor: c.values[0][0],\\n      formato: c.numberFormat,\\n      tipo: c.valueTypes[0][0],\\n      texto: c.text[0][0]\\n    });\\n  }\\n}\\nvar nombres = context.workbook.names;\\nnombres.load('items');\\nawait context.sync();\\nreturn { celdas: out, nombresDefinidos: nombres.items.length };\"}",
+            "resultado": "{\"error\":\"Cannot read properties of undefined (reading '0')\"}",
+            "error": "Cannot read properties of undefined (reading '0')",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"var sh = context.workbook.worksheets.getItem('Modelo');\\nvar dirs = ['A1','B1','A2','B2','B6'];\\nvar out = [];\\nfor (var k = 0; k < dirs.length; k++) {\\n  var c = sh.getRange(dirs[k]);\\n  c.load('values, numberFormat');\\n  await context.sync();\\n  var t = c.getTextOrNullObject();\\n  t.load('value');\\n  await context.sync();\\n  out.push({ dir: dirs[k], valor: c.values[0][0], formato: c.numberFormat, texto: t.value });\\n}\\nvar nombres = context.workbook.names;\\nnombres.load('items');\\nawait context.sync();\\nvar lista = [];\\nfor (var n = 0; n < nombres.items.length; n++) {\\n  nombres.items[n].load('name, formula');\\n}\\nawait context.sync();\\nfor (var m = 0; m < nombres.items.length; m++) lista.push(nombres.items[m].name + ' = ' + nombres.items[m].formula);\\nreturn { celdas: out, nombres: lista };\",\"descripcion\":\"Leer valor, formato de número y texto de A1:B2 y B6 en Modelo\"}",
+            "resultado": "{\"error\":\"c.getTextOrNullObject is not a function\"}",
+            "error": "c.getTextOrNullObject is not a function",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"var sh = context.workbook.worksheets.getItem('Modelo');\\nvar dirs = ['A1','B1','A2','B2','A6','B6'];\\nvar out = [];\\nfor (var k = 0; k < dirs.length; k++) {\\n  var c = sh.getRange(dirs[k]);\\n  c.load('values, numberFormat');\\n  await context.sync();\\n  out.push({ dir: dirs[k], valor: c.values[0][0], formato: c.numberFormat });\\n}\\nvar nombres = context.workbook.names;\\nnombres.load('items');\\nawait context.sync();\\nvar lista = [];\\nfor (var n = 0; n < nombres.items.length; n++) {\\n  var it = nombres.items[n];\\n  it.load('name');\\n  await context.sync();\\n  lista.push(it.name);\\n}\\nreturn { celdas: out, nombresDefinidos: lista };\",\"descripcion\":\"Leer valor y formato de número de A1:B2 y A6:B6 en Modelo\"}",
+            "resultado": "{\"ok\":true,\"resultado\":{\"celdas\":[{\"dir\":\"A1\",\"valor\":\"Gratificación\",\"formato\":[[\"General\"]]},{\"dir\":\"B1\",\"valor\":120,\"formato\":[[\"General\"]]},{\"dir\":\"A2\",\"valor\":\"Bonificación extraordinaria\",\"formato\":[[\"General\"]]},{\"dir\":\"B2\",\"valor\":10.8,\"formato\":[[\"General\"]]},{\"dir\":\"A6\",\"valor\":\"\",\"formato\":[[\"General\"]]},{\"dir\":\"B6\",\"valor\":\"\",\"formato\":[[\"General\"]]}],\"nombresDefinidos\":[]}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Pago total julio\",\"=B1+B2\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":130.8}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: **Modelo!B6 = 130,8** es el pago total de julio por los dos conceptos, y el diagnóstico no arrojó señales.\n\n- **Qué escribí:** en `Modelo!B6` la fórmula `=B1+B2`, con referencias editables a los supuestos de la columna B. En `A6` (estaba vacía) puse la etiqueta \"Pago total julio\".\n- **Resultado:** Gratificación (B1) 120 + Bonificación extraordinaria (B2) 10,8 = 130,8.\n- **Supuestos que debes validar:**\n  - Traté 10,8 como **importe**, no como tasa: su etiqueta no lleva \"%\" ni \"tasa\" y la celda tiene formato General. Si en realidad es 10,8 %, B6 estaría mal y habría que cambiar la fórmula.\n  - La hoja no indica **moneda ni encabezado de periodo**; asumí que la columna B es julio, como dijiste.\n  - El total solo suma esos dos conceptos: no incluye CTS, EsSalud, retenciones ni otros aportes, porque no están en la hoja.\n- **Formato:** dejé B6 en General, como el resto de la hoja. Dime la moneda si quieres que le ponga formato de monto."
+      },
+      "uso": {
+        "llamadas": 8,
+        "entrada": 90933,
+        "salida": 2939,
+        "reales": true
+      },
+      "tokens": 93872,
+      "llamadas": 8,
+      "ms": 40286,
+      "bloqueo": ""
+    }
+  ]
+}
