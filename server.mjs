@@ -89,6 +89,8 @@ export function getConfig(env = { ...loadEnv(path.join(ROOT, ".env")), ...proces
     // Logs estructurados (ver bitacora.mjs y AGENTS.md). En las pruebas automáticas no se escriben a disco.
     logsDir: env.LOGS_DIR ? path.resolve(env.LOGS_DIR) : process.env.NODE_TEST_CONTEXT ? "" : path.join(ROOT, "logs"),
     logNivel: env.LOG_NIVEL || "info",
+    // Días de logs que se guardan (0 = todos). Se borran solo los archivos glm-excel-AAAA-MM-DD.jsonl más antiguos.
+    logDias: Math.max(0, parseInt(env.LOG_DIAS || "0", 10) || 0),
     visionModels: env.LLM_VISION_MODEL ? env.LLM_VISION_MODEL.split(",").map((x) => x.trim()).filter(Boolean)
       : esZai ? VISION_ZAI.slice() : [env.LLM_MODEL || "gpt-4o-mini"],
     // Fotos adjuntas dentro del mensaje al modelo principal. auto: se envían y, si el modelo las rechaza,
@@ -460,6 +462,19 @@ export function extraerCSV(texto) {
 // se cambia por la imagen (data URL) leída de la carpeta de trabajo, así el panel no carga megas en cada paso.
 // Con quitar=true, o si una foto no se puede enviar, queda una nota para que el modelo use ver_imagen.
 // No modifica los mensajes originales (hacen falta para reintentar sin fotos).
+// Borra los logs de la bitácora con más de `dias` días, según la fecha del nombre. Solo toca glm-excel-AAAA-MM-DD.jsonl.
+export function limpiarLogsViejos(dir, dias, hoy = new Date()) {
+  if (!dir || !(dias > 0) || !fs.existsSync(dir)) return 0;
+  const limite = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - dias);
+  let n = 0;
+  for (const f of fs.readdirSync(dir)) {
+    const m = /^glm-excel-(\d{4})-(\d{2})-(\d{2})\.jsonl$/.exec(f);
+    if (!m || new Date(+m[1], +m[2] - 1, +m[3]) >= limite) continue;
+    try { fs.unlinkSync(path.join(dir, f)); n++; } catch { /* sigue con los demás */ }
+  }
+  return n;
+}
+
 // Texto de un contenido de mensaje (string o lista de partes), sin las fotos.
 export function textoContenido(c) {
   if (typeof c === "string") return c;
@@ -651,6 +666,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
   let pythonOcupado = false;
   const relevo = crearRelevo(cfg.relevo);
   const bit = cfg.bitacora || crearBitacora({ dir: cfg.logsDir, app: "glm-excel", version: VERSION, nivel: cfg.logNivel });
+  if (cfg.logDias > 0) limpiarLogsViejos(cfg.logsDir, cfg.logDias);
   // Solo el texto del último pedido, sin fotos (en debug se guarda recortado en la bitácora).
   function ultimoPedido(payload) {
     const m = [...(payload.messages || [])].reverse().find((x) => x.role === "user");
@@ -887,7 +903,8 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
           velocidad: recortar(input.velocidad || "", 20) || undefined,
         };
         fs.appendFileSync(cfg.feedbackFile, JSON.stringify(reg) + "\n", "utf8");
-        bit.escribir({ tipo: "feedback", valor, item: reg.item, comentario: recortar(comentario, 300) });
+        // El comentario es texto del usuario: como los pedidos, solo se guarda con LOG_NIVEL=debug.
+        bit.escribir({ tipo: "feedback", valor, item: reg.item, con_comentario: !!comentario, comentario: bit.debug ? recortar(comentario, 300) : undefined });
         console.log(`[${hora()}] Feedback ${valor > 0 ? "positivo" : valor < 0 ? "negativo" : "(comentario)"}${comentario ? ": " + recortar(comentario, 160) : ""}`);
         return send(res, 200, { ok: true });
       }

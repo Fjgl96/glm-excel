@@ -5,7 +5,7 @@ import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { createHandler, getConfig } from "../server.mjs";
+import { createHandler, getConfig, limpiarLogsViejos } from "../server.mjs";
 import { leerLogs } from "../bitacora.mjs";
 import { resumir } from "../scripts/ver-logs.mjs";
 
@@ -56,4 +56,14 @@ test('e2e exige Playwright y explica su ausencia', async () => {
   assert.throws(() => cargarPlaywright(() => { throw Error('MODULE_NOT_FOUND'); }), /Playwright.*Chromium/);
   const modulo = { chromium: {} };
   assert.equal(cargarPlaywright(() => modulo), modulo);
+});
+
+test("LOG_DIAS borra solo los logs de Excel más antiguos que el límite", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "glm-excel-logs-dias-"));
+  for (const f of ["glm-excel-2026-11-01.jsonl", "glm-excel-2026-12-06.jsonl", "glm-ppt-2026-11-01.jsonl", "notas.txt"]) fs.writeFileSync(path.join(dir, f), "{}\n");
+  assert.equal(limpiarLogsViejos(dir, 30, new Date(2026, 11, 7)), 1);
+  assert.deepEqual(fs.readdirSync(dir).sort(), ["glm-excel-2026-12-06.jsonl", "glm-ppt-2026-11-01.jsonl", "notas.txt"]);
+  assert.equal(limpiarLogsViejos(dir, 0, new Date(2026, 11, 7)), 0);
+  assert.equal(getConfig({ LOG_DIAS: "30" }).logDias, 30);
+  assert.equal(getConfig({}).logDias, 0);
 });
