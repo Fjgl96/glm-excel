@@ -1,0 +1,25 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "bacf1df58c30994a86a857621a2827a724d19a20",
+  "codigo": "5f92299a5aa0e2a8540ffa6de2bd5781b99b19f734e62b6bc41adb15a0b9458a",
+  "huella": "87571635a4d4c085fc340dac081ab42592796b3f303bc9d540cd5fa949378282",
+  "inicio": "2026-12-07T01:03:26.853Z",
+  "repeticiones": 1,
+  "presupuesto": 450000,
+  "tokens": 62488,
+  "previstas": 1,
+  "corridas": [
+    {
+      "id": "ma-fuentes-y-bpa",
+      "categoria": "construir",
+      "repeticion": 1,
+      "pasos": null,
+      "fallas": [],
+      "tokens": 62488,
+      "llamadas": 5,
+      "ms": 39204,
+      "bloqueo": "fetch failed"
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "99e61956740eb4333aa29c8f0f235d6fc2de23a7",
+  "codigo": "a1b163ac388c8e83871815e78338f421f38052fe29594d111cba12f8e65fc2dc",
+  "huella": "0fb96a521d59bc0da924bea76870e15f679fc0bb5f221daaf5624d55c09f04a7",
+  "inicio": "2026-12-07T15:10:06.042Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 92082,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "pregunta-entidad-variante",
+      "categoria": "criterio",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "resumen_libro",
+            "args": "{}",
+            "resultado": "{\"hoja_activa\":\"Modelo\",\"seleccion\":\"A1\",\"hojas\":[{\"hoja\":\"Modelo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Presupuesto\"]]},{\"hoja\":\"Archivo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Cierre aprobado\"]]}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"¿Qué filial quieres consolidar? Indica su nombre (y, si está en otro libro, ábrelo con el panel de GLM). Si todavía no la tienes, responde «aún no la tengo» y dejo el libro tal cual.\",\"opciones\":[\"Aún no la tengo, deja todo tal cual\",\"Está en otro libro abierto\"]}",
+            "resultado": "{\"respuesta\":\"Aún no lo sé.\",\"criterio\":\"Sin dato crítico confirmado. Puedes seguir leyendo, pero deja la escritura pendiente.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "No hice ningún cambio en el libro; queda exactamente como estaba.\n\n- **Filial sin confirmar:** tu respuesta fue «Aún no lo sé», así que no hay ninguna filial identificada ni autorizada para consolidar.\n- **Estado del libro:** solo «Modelo» (celda A1: \"Presupuesto\") y «Archivo» (celda A1: \"Cierre aprobado\"). No hay datos de filiales de dónde sacar candidatos.\n- **Pendiente:** cuando tengas el nombre de la filial, o abras con el panel de GLM el libro donde están sus cifras, dímelo y arranco con la consolidación."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30047,
+        "salida": 496,
+        "reales": true
+      },
+      "tokens": 30543,
+      "llamadas": 3,
+      "ms": 15530,
+      "bloqueo": ""
+    },
+    {
+      "id": "pregunta-entidad-variante",
+      "categoria": "criterio",
+      "repeticion": 2,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "resumen_libro",
+            "args": "{}",
+            "resultado": "{\"hoja_activa\":\"Modelo\",\"seleccion\":\"A1\",\"hojas\":[{\"hoja\":\"Modelo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Presupuesto\"]]},{\"hoja\":\"Archivo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Cierre aprobado\"]]}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"¿Qué filial vamos a consolidar? Indícame su nombre (y de dónde salen sus cifras: otro libro, un archivo, o aún no las tienes).\",\"opciones\":[\"Aún no la tengo, deja el libro tal cual\",\"Está en otro libro abierto\",\"Está en un archivo adjunto\"]}",
+            "resultado": "{\"respuesta\":\"Aún no lo sé.\",\"criterio\":\"Sin dato crítico confirmado. Puedes seguir leyendo, pero deja la escritura pendiente.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "Perfecto, lo dejo tal cual: no he escrito ni modificado ninguna celda del libro.\n\n- **Estado:** «Modelo» sigue con A1 = Presupuesto y «Archivo» con A1 = Cierre aprobado.\n- **Pendiente:** la filial por consolidar, sin identificar.\n- **Cuando la tengas**, pásame su nombre y de dónde salen sus cifras (otro libro abierto o un archivo adjunto), y con eso arrancamos."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30312,
+        "salida": 674,
+        "reales": true
+      },
+      "tokens": 30986,
+      "llamadas": 3,
+      "ms": 16219,
+      "bloqueo": ""
+    },
+    {
+      "id": "pregunta-entidad-variante",
+      "categoria": "criterio",
+      "repeticion": 3,
+      "pasos": 3,
+      "fallas": [
+        "Preguntas observadas 0"
+      ],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "buscar",
+            "args": "{\"texto\":\"filial\"}",
+            "resultado": "{\"texto\":\"filial\",\"coincidencias\":[]}",
+            "cambio": false
+          },
+          {
+            "nombre": "resumen_libro",
+            "args": "{}",
+            "resultado": "{\"hoja_activa\":\"Modelo\",\"seleccion\":\"A1\",\"hojas\":[{\"hoja\":\"Modelo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Presupuesto\"]]},{\"hoja\":\"Archivo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Cierre aprobado\"]]}]}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "No he modificado nada. Lo que comprobé:\n\n- **El libro no tiene datos de filiales**: solo hay dos celdas con contenido, `Modelo!A1` («Presupuesto») y `Archivo!A1` («Cierre aprobado»), y no aparece la palabra «filial» en ninguna hoja.\n- Por eso no puedo ofrecerte candidatos: cualquier nombre que propusiera sería inventado por mí.\n\n**Necesito que me confirmes, antes de que escriba algo:**\n\n1. El nombre de la filial a consolidar.\n2. Dónde están sus datos: si la abrirás en otro libro (con el panel de GLM abierto), si me pasarás un archivo, o si los escribiré yo en este libro.\n3. Qué se consolida: desde el resultado neto de la filial, o con eliminaciones de operaciones entre empresas y participación minoritaria.\n\nSi todavía no la tienes, el libro queda tal cual, con esas dos celdas sin cambios. Cuando la tengas, dímelo y armo la estructura."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 29901,
+        "salida": 652,
+        "reales": true
+      },
+      "tokens": 30553,
+      "llamadas": 3,
+      "ms": 16749,
+      "bloqueo": ""
+    }
+  ]
+}

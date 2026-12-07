@@ -1,2 +1,9 @@
 .env
 node_modules/
+memoria.md
+# Carpeta de trabajo (archivos subidos, resultados de Python) y valoraciones: son datos del usuario
+trabajo/
+feedback.jsonl
+__pycache__/
+# Logs de pruebas (pueden traer nombres de libros y hojas): se resumen con npm run logs
+logs/

@@ -1,14 +1,22 @@
 {
   "name": "glm-excel",
-  "version": "0.1.0",
-  "description": "Complemento de Excel open source: chat y funciones con tu propia API key (GLM u otro proveedor compatible con OpenAI).",
+  "version": "0.10.0",
+  "description": "Complemento de Excel open source: chat, archivos, fotos y Python con tu propia API key (GLM u otro proveedor compatible con OpenAI).",
   "license": "MIT",
   "private": true,
   "scripts": {
     "certs": "npx --yes office-addin-dev-certs install",
     "start": "node server.mjs",
-    "sideload": "npx --yes office-addin-debugging start manifest.xml desktop --no-debug --dev-server-port 3000",
-    "test": "node --test tests/test.mjs"
+    "sideload": "npx --yes office-addin-dev-settings sideload manifest.xml desktop",
+    "test": "node --test tests/test.mjs tests/test-v05.mjs tests/test-v06.mjs tests/test-conocimiento.mjs tests/test-criterio.mjs tests/test-entre-libros.mjs tests/test-bitacora.mjs tests/test-escenarios.mjs tests/test-banca.mjs tests/test-banco-limpio.mjs",
+    "e2e": "node tests/e2e-panel.mjs",
+    "arquitectura": "node scripts/exportar-arquitectura.mjs",
+    "prueba-integral": "node scripts/prueba-integral.mjs",
+    "prueba-traspaso-ma": "node scripts/prueba-traspaso-ma.mjs",
+    "logs": "node scripts/ver-logs.mjs",
+    "escenarios": "node scripts/escenarios.mjs"
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  }
 }

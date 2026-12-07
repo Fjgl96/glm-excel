@@ -1,0 +1,225 @@
+[
+  {
+    "id": "ancho-caracteres",
+    "categoria": "excel",
+    "repeticion": 1,
+    "pasos": 2,
+    "tokens": 17881,
+    "ms": 18530,
+    "ok": true,
+    "fallas": [],
+    "bloqueo": ""
+  },
+  {
+    "id": "ancho-importe",
+    "categoria": "excel",
+    "repeticion": 1,
+    "pasos": 2,
+    "tokens": 18399,
+    "ms": 21432,
+    "ok": true,
+    "fallas": [],
+    "bloqueo": ""
+  },
+  {
+    "id": "ancho-puntos",
+    "categoria": "excel",
+    "repeticion": 1,
+    "pasos": 3,
+    "tokens": 27450,
+    "ms": 23146,
+    "ok": true,
+    "fallas": [],
+    "bloqueo": ""
+  },
+  {
+    "id": "balance",
+    "categoria": "construir",
+    "repeticion": 1,
+    "pasos": 4,
+    "tokens": 38229,
+    "ms": 23104,
+    "ok": false,
+    "fallas": [
+      "Falta diagnostico_libro; observado leer_rango, escribir_rango, dar_formato",
+      "Falta diagnóstico después de la última modificación"
+    ],
+    "bloqueo": ""
+  },
+  {
+    "id": "capital-trabajo",
+    "categoria": "construir",
+    "repeticion": 1,
+    "pasos": 3,
+    "tokens": 28985,
+    "ms": 21185,
+    "ok": false,
+    "fallas": [
+      "Falta diagnostico_libro; observado leer_rango, resumen_libro, escribir_rango",
+      "Falta diagnóstico después de la última modificación"
+    ],
+    "bloqueo": ""
+  },
+  {
+    "id": "cci",
+    "categoria": "excel",
+    "repeticion": 1,
+    "pasos": 3,
+    "tokens": 27272,
+    "ms": 10875,
+    "ok": true,
+    "fallas": [],
+    "bloqueo": ""
+  },
+  {
+    "id": "caja",
+    "categoria": "construir",
+    "repeticion": 1,
+    "pasos": 5,
+    "tokens": 50377,
+    "ms": 36700,
+    "ok": false,
+    "fallas": [
+      "Falta diagnostico_libro; observado leer_rango, ejecutar_officejs, plan_pasos, escribir_rango, dar_formato, dar_formato, leer_rango",
+      "Falta diagnóstico después de la última modificación"
+    ],
+    "bloqueo": ""
+  },
+  {
+    "id": "codigo",
+    "categoria": "excel",
+    "repeticion": 1,
+    "pasos": 4,
+    "tokens": 36280,
+    "ms": 12537,
+    "ok": true,
+    "fallas": [],
+    "bloqueo": ""
+  },
+  {
+    "id": "cobranza",
+    "categoria": "construir",
+    "repeticion": 1,
+    "pasos": 4,
+    "tokens": 37556,
+    "ms": 17374,
+    "ok": false,
+    "fallas": [
+      "Falta diagnostico_libro; observado leer_rango, leer_rango, escribir_rango",
+      "Falta diagnóstico después de la última modificación"
+    ],
+    "bloqueo": ""
+  },
+  {
+    "id": "control-independiente",
+    "categoria": "corregir",
+    "repeticion": 1,
+    "pasos": 4,
+    "tokens": 38137,
+    "ms": 19858,
+    "ok": true,
+    "fallas": [],
+    "bloqueo": ""
+  },
+  {
+    "id": "costo-hora",
+    "categoria": "corregir",
+    "repeticion": 1,
+    "pasos": 4,
+    "tokens": 37894,
+    "ms": 23953,
+    "ok": true,
+    "fallas": [],
+    "bloqueo": ""
+  },
+  {
+    "id": "cts",
+    "categoria": "peru",
+    "repeticion": 1,
+    "pasos": 4,
+    "tokens": 39522,
+    "ms": 26693,
+    "ok": true,
+    "fallas": [],
+    "bloqueo": ""
+  },
+  {
+    "id": "cuenta",
+    "categoria": "excel",
+    "repeticion": 1,
+    "pasos": 4,
+    "tokens": 37605,
+    "ms": 21958,
+    "ok": true,
+    "fallas": [],
+    "bloqueo": ""
+  },
+  {
+    "id": "entre-caja",
+    "categoria": "entre-libros",
+    "repeticion": 1,
+    "pasos": 3,
+    "tokens": 27139,
+    "ms": 15536,
+    "ok": true,
+    "fallas": [],
+    "bloqueo": ""
+  },
+  {
+    "id": "depreciacion",
+    "categoria": "corregir",
+    "repeticion": 1,
+    "pasos": 4,
+    "tokens": 39408,
+    "ms": 30981,
+    "ok": false,
+    "fallas": [
+      "B6 =B1+B3*B2-B3 con 11,3,5 dio 21; esperado 9"
+    ],
+    "bloqueo": ""
+  },
+  {
+    "id": "entre-deuda",
+    "categoria": "entre-libros",
+    "repeticion": 1,
+    "pasos": 3,
+    "tokens": 27074,
+    "ms": 15697,
+    "ok": true,
+    "fallas": [],
+    "bloqueo": ""
+  },
+  {
+    "id": "entre-capex",
+    "categoria": "entre-libros",
+    "repeticion": 1,
+    "pasos": 6,
+    "tokens": 56939,
+    "ms": 33697,
+    "ok": true,
+    "fallas": [],
+    "bloqueo": ""
+  },
+  {
+    "id": "entre-inventario",
+    "categoria": "entre-libros",
+    "repeticion": 1,
+    "pasos": 3,
+    "tokens": 27066,
+    "ms": 12563,
+    "ok": true,
+    "fallas": [],
+    "bloqueo": ""
+  },
+  {
+    "id": "entre-ventas",
+    "categoria": "entre-libros",
+    "repeticion": 1,
+    "pasos": 3,
+    "tokens": 27093,
+    "ms": 12017,
+    "ok": true,
+    "fallas": [],
+    "bloqueo": ""
+  }
+]

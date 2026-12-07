@@ -1,0 +1,80 @@
+{
+  "id": "tres-estados",
+  "categoria": "construir",
+  "pedido": "Construye el ER, flujo de caja y balance en hojas ER, Caja y Balance. Sin impuestos ni deuda. Patrimonio inicial igual a la caja inicial, ventas cobradas y gastos pagados. En Balance!B6 controla con una fórmula independiente que activo menos pasivo menos patrimonio sea cero. Usa ER!B1 ventas, B2 gastos y B3 utilidad; Caja!B1 inicial, B2 cobros, B3 pagos, B4 cierre; Balance!B1 caja/activo, B2 pasivo (cero), B3 patrimonio inicial, B4 utilidad acumulada y B6 control OK o ERROR. Todo debe referenciar los datos editables de Modelo y los otros estados.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A1": "Caja inicial",
+        "B1": 100,
+        "A2": "Ventas",
+        "B2": 80,
+        "A3": "Gastos",
+        "B3": 30
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo"
+      ],
+      "hojas": [
+        "ER",
+        "Caja",
+        "Balance"
+      ],
+      "control": "Balance!B6",
+      "sinNumerosFijos": true,
+      "calculos": [
+        {
+          "celda": "ER!B3",
+          "valor": 50
+        },
+        {
+          "celda": "Caja!B4",
+          "valor": 150
+        },
+        {
+          "celda": "Balance!B1",
+          "valor": 150
+        },
+        {
+          "celda": "Balance!B4",
+          "valor": 50
+        },
+        {
+          "celda": "Balance!B6",
+          "valor": "OK"
+        },
+        {
+          "celda": "Caja!B4",
+          "cambios": {
+            "Modelo!B2": 100
+          },
+          "valor": 170
+        },
+        {
+          "celda": "Balance!B6",
+          "cambios": {
+            "Balance!B1": 151
+          },
+          "valor": "ERROR"
+        }
+      ]
+    },
+    "proceso": {
+      "maxPasos": 14,
+      "obligatorias": [
+        "diagnostico_libro"
+      ],
+      "diagnosticoAlFinal": true
+    }
+  }
+}

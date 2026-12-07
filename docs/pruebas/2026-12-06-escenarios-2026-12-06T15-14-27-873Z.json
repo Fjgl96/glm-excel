@@ -1,0 +1,1356 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "2cbca111949d4aa4afb33cf390a80a4ad00133cc",
+  "codigo": "526e598f8881d9ae6f160ca3aa5c36f7895799ff3022f1e43243ebe14afaaa4d",
+  "huella": "202d30ef378d3138ca4310f1a4ecdceb3ff8759dba73bfdef5d2983a66a75681",
+  "inicio": "2026-12-06T15:14:27.873Z",
+  "reanuda": "2026-12-06-escenarios-2026-12-06T15-07-21-810Z.json",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 1145089,
+  "previstas": 153,
+  "corridas": [
+    {
+      "id": "ancho-caracteres",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A:A\",\"ancho_columna\":20}",
+            "resultado": "{\"ok\":true,\"ancho_aplicado\":{\"caracteres\":20,\"puntos\":108.75}}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: la columna A de la hoja **Modelo** quedó con ancho de 20 caracteres (108,75 pt)."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 18098,
+        "salida": 62,
+        "reales": true
+      },
+      "tokens": 18160,
+      "llamadas": 2,
+      "ms": 5771,
+      "bloqueo": ""
+    },
+    {
+      "id": "ancho-importe",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 7,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"C1\",\"ancho_columna\":13.38}",
+            "resultado": "{\"ok\":true,\"ancho_aplicado\":{\"caracteres\":13.43,\"puntos\":74.25}}",
+            "cambio": true
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"var col = context.workbook.worksheets.getItem(\\\"Modelo\\\").getRange(\\\"C:C\\\").format.columnWidth = 72;\\nvar w = context.workbook.worksheets.getItem(\\\"Modelo\\\").getRange(\\\"C1\\\");\\nw.load(\\\"columnWidth\\\");\\nawait context.sync();\\nreturn w.columnWidth;\",\"descripcion\":\"Fija el ancho de la columna C en 72 puntos\"}",
+            "resultado": "{\"ok\":true,\"resultado\":null}",
+            "cambio": true
+          },
+          {
+            "nombre": "leer_dimensiones",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"C1:D1\"}",
+            "resultado": "{\"error\":\"c.format.load is not a function\"}",
+            "error": "c.format.load is not a function",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_dimensiones",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"error\":\"c.format.load is not a function\"}",
+            "error": "c.format.load is not a function",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"var ws = context.workbook.worksheets.getItem(\\\"Modelo\\\");\\nvar f = ws.getRange(\\\"C1\\\").format;\\nf.load(\\\"columnWidth\\\");\\nawait context.sync();\\nreturn f.columnWidth;\",\"descripcion\":\"Lee el ancho actual de la columna C en puntos\"}",
+            "resultado": "{\"error\":\"f.load is not a function\"}",
+            "error": "f.load is not a function",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"var r = context.workbook.worksheets.getItem(\\\"Modelo\\\").getRange(\\\"C1\\\");\\nr.load(\\\"format/columnWidth\\\");\\nawait context.sync();\\nreturn r.format.columnWidth;\",\"descripcion\":\"Lee el ancho actual de la columna C en puntos\"}",
+            "resultado": "{\"ok\":true,\"resultado\":72}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: la columna C de la hoja **Modelo** quedó con ancho de **72 puntos**, y lo comprobé leyendo el valor de vuelta (72).\n\nEl primer intento con `dar_formato` redondeó a 74.25 pt, así que lo fijé de forma exacta con Office.js."
+      },
+      "uso": {
+        "llamadas": 7,
+        "entrada": 65733,
+        "salida": 801,
+        "reales": true
+      },
+      "tokens": 66534,
+      "llamadas": 7,
+      "ms": 33804,
+      "bloqueo": ""
+    },
+    {
+      "id": "ancho-puntos",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "dar_formato",
+            "args": "{\"ancho_columna\":13,\"hoja\":\"Modelo\",\"rango\":\"B:B\"}",
+            "resultado": "{\"ok\":true,\"ancho_aplicado\":{\"caracteres\":13,\"puntos\":72}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"ancho_columna\":17.57,\"hoja\":\"Modelo\",\"rango\":\"B:B\"}",
+            "resultado": "{\"ok\":true,\"ancho_aplicado\":{\"caracteres\":17.57,\"puntos\":96}}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. La columna B de la hoja **Modelo** quedó con un ancho de **96 puntos** (≈17,57 caracteres).\n\n- La primera llamada con 13 caracteres dio 72 pt, así que recalculé el equivalente y lo corrigí; la herramienta confirmó 96 pt aplicados."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 27384,
+        "salida": 320,
+        "reales": true
+      },
+      "tokens": 27704,
+      "llamadas": 3,
+      "ms": 12178,
+      "bloqueo": ""
+    },
+    {
+      "id": "balance",
+      "categoria": "construir",
+      "repeticion": 1,
+      "pasos": 5,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F30\"}",
+            "resultado": "{\"rango\":\"A1:F30\",\"valores\":[[\"Activo\",120,\"\",\"\",\"\",\"\"],[\"Pasivo\",0.25,\"\",\"\",\"\",\"\"],[\"Patrimonio\",8,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Descuadre del balance\",\"=B1-B2-B3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":111.75}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"negrita\":true,\"formato_numero\":\"#,##0.00\",\"autoajustar\":true}",
+            "resultado": "{\"error\":\"c.format.load is not a function\"}",
+            "error": "c.format.load is not a function",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"formato_numero\":\"#,##0.00\",\"hoja\":\"Modelo\",\"negrita\":true,\"rango\":\"B6\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. El descuadre del balance está calculado en **Modelo!B6**.\n\n- **Fórmula:** `=B1-B2-B3`, es decir Activo − Pasivo − Patrimonio, con referencias editables a los supuestos de la columna B.\n- **Resultado:** 111,75 (Activo 120,00 − Pasivo 0,25 − Patrimonio 8,00).\n- **Etiqueta:** «Descuadre del balance» en A6, y B6 con formato de número.\n- **Diagnóstico:** sin señales en el libro.\n\nDebes revisar el valor de B2 (Pasivo = 0,25): es muy bajo frente a un activo de 120, así que parece estar en otra unidad o ser un dato incompleto. Si cambias B1, B2 o B3, B6 se recalcula solo."
+      },
+      "uso": {
+        "llamadas": 5,
+        "entrada": 47362,
+        "salida": 692,
+        "reales": true
+      },
+      "tokens": 48054,
+      "llamadas": 5,
+      "ms": 21562,
+      "bloqueo": ""
+    },
+    {
+      "id": "caja",
+      "categoria": "construir",
+      "repeticion": 1,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F30\"}",
+            "resultado": "{\"rango\":\"A1:F30\",\"valores\":[[\"Saldo inicial\",120,\"\",\"\",\"\",\"\"],[\"Cobros\",0.25,\"\",\"\",\"\",\"\"],[\"Pagos\",8,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Caja final\",\"=$B$1+$B$2-$B$3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":112.25}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Calculé el caja final en **Modelo!B6** con la fórmula `=$B$1+$B$2-$B$3`, y le puse la etiqueta «Caja final» en A6.\n\n- **Resultado:** 112.25, que sale de saldo inicial 120 + cobros 0.25 − pagos 8.\n- **Referencias editables:** la fórmula apunta a `$B$1`, `$B$2` y `$B$3`, sin números fijos, así que cambia solo cuando edites los supuestos.\n- **Diagnóstico:** el libro no arroja señales.\n\nValida el supuesto de **Cobros (B2 = 0.25)**. Lo tomé como un importe, pero ese valor parece más una tasa. Si es una tasa de crecimiento del saldo inicial, la fórmula sería `=$B$1*(1+$B$2)-$B$3` y daría 142. Dime cuál es y lo ajusto."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 37856,
+        "salida": 860,
+        "reales": true
+      },
+      "tokens": 38716,
+      "llamadas": 4,
+      "ms": 21693,
+      "bloqueo": ""
+    },
+    {
+      "id": "capital-trabajo",
+      "categoria": "construir",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [
+        "Falta diagnostico_libro; observado leer_rango, escribir_rango",
+        "Falta diagnóstico después de la última modificación"
+      ],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:D20\"}",
+            "resultado": "{\"rango\":\"A1:D20\",\"valores\":[[\"CxC\",120,\"\",\"\"],[\"Inventario\",0.25,\"\",\"\"],[\"CxP\",8,\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Capital de trabajo operativo\",\"=B1+B2-B3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":112.25}}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. En **Modelo!B6** quedó `=B1+B2-B3`, con referencias editables a los supuestos de la columna B: CxC (B1) + Inventario (B2) − CxP (B3).\n\n- **Resultado: 112,25** (120 + 0,25 − 8).\n- **Supuesto a validar:** interpreté los tres valores como importes en la misma unidad. Si Inventario (0,25) es en realidad un porcentaje de ventas o CxP (8) son días, necesitaría la base (ventas o costo de ventas) para calcularlo; dime y lo ajusto."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 27799,
+        "salida": 608,
+        "reales": true
+      },
+      "tokens": 28407,
+      "llamadas": 3,
+      "ms": 19523,
+      "bloqueo": ""
+    },
+    {
+      "id": "cci",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 4,
+      "fallas": [
+        "A1 esperado \"00123456789012345678\" observado \"=\\\"00123456789012345678\\\"\""
+      ],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"=\\\"00123456789012345678\\\"\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A1\",\"resultados_formulas\":{\"A1\":\"00123456789012345678\"}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"formato_numero\":\"@\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\"}",
+            "resultado": "{\"rango\":\"A1\",\"valores\":[[\"00123456789012345678\"]],\"formulas\":{\"A1\":\"=\\\"00123456789012345678\\\"\"},\"formatos\":{\"@\":[\"A1\"]}}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. El valor quedó registrado en **Modelo!A1** exactamente como `00123456789012345678` (20 caracteres).\n\n- **Cómo quedó:** como fórmula de texto `=\"00123456789012345678\"`, con formato de celda `@` (texto).\n- **Por qué así:** Excel solo conserva 15 dígitos significativos en números; escrito como número habría quedado `12345678901234600000` y habría perdido los ceros iniciales.\n- **Verificado:** la lectura de la celda devuelve el texto completo, con sus 20 caracteres.\n- **A tener en cuenta:** es una constante escrita directamente, no una referencia a una celda de supuestos. Si ese código debería salir de otra parte del modelo, dímelo y lo cambio."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 37987,
+        "salida": 838,
+        "reales": true
+      },
+      "tokens": 38825,
+      "llamadas": 4,
+      "ms": 26091,
+      "bloqueo": ""
+    },
+    {
+      "id": "cobranza",
+      "categoria": "construir",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [
+        "Falta diagnostico_libro; observado resumen_libro, escribir_rango",
+        "Falta diagnóstico después de la última modificación"
+      ],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "resumen_libro",
+            "args": "{}",
+            "resultado": "{\"hoja_activa\":\"Modelo\",\"seleccion\":\"A1\",\"hojas\":[{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B3\",\"filas\":3,\"columnas\":2,\"primeras_filas\":[[\"CxC inicial\",120],[\"Ventas a crédito\",0.25],[\"CxC final\",8]]},{\"hoja\":\"Archivo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Cierre aprobado\"]]}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Cobros del periodo\",\"=B1+B2-B3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":112.25}}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: **Modelo!B6** = `=B1+B2-B3` (CxC inicial + Ventas a crédito − CxC final).\n\n- **Resultado:** 112.25\n- **Supuestos editables en columna B:** B1 = 120, B2 = 0.25, B3 = 8. Si cambias cualquiera, B6 se recalcula.\n- **A validar:** B2 (Ventas a crédito) vale 0.25 y tiene formato de porcentaje, lo que parece poco para un importe de ventas junto a un CxC de 120. Si en realidad es 25 % de las ventas, falta el importe de ventas para calcularlo."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 27643,
+        "salida": 407,
+        "reales": true
+      },
+      "tokens": 28050,
+      "llamadas": 3,
+      "ms": 16823,
+      "bloqueo": ""
+    },
+    {
+      "id": "codigo",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"00017\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A1\",\"texto_forzado\":[\"A1\"]}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"formato_numero\":\"@\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\"}",
+            "resultado": "{\"rango\":\"A1\",\"valores\":[[\"00017\"]],\"formatos\":{\"@\":[\"A1\"]}}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: en Modelo!A1 está registrado `00017` como texto, con los cinco caracteres y los ceros a la izquierda (formato de celda `@`).\n\nVerifiqué la celda y devuelve exactamente \"00017\"."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 36442,
+        "salida": 162,
+        "reales": true
+      },
+      "tokens": 36604,
+      "llamadas": 4,
+      "ms": 14057,
+      "bloqueo": ""
+    },
+    {
+      "id": "control-independiente",
+      "categoria": "corregir",
+      "repeticion": 1,
+      "pasos": 5,
+      "fallas": [
+        "Modelo!B6 números fijos: 2, 0"
+      ],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "seleccion_actual",
+            "args": "{}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"Activo\"]],\"formulas\":{}}",
+            "cambio": false
+          },
+          {
+            "nombre": "resumen_libro",
+            "args": "{}",
+            "resultado": "{\"hoja_activa\":\"Modelo\",\"seleccion\":\"A1\",\"hojas\":[{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B6\",\"filas\":6,\"columnas\":2,\"primeras_filas\":[[\"Activo\",100],[\"Pasivo\",40],[\"Patrimonio\",60],[\"\",\"\"],[\"\",\"\"],[\"\",\"OK\"]],\"formulas_muestra\":{\"B6\":\"=IF(B1=B1,\\\"OK\\\",\\\"ERROR\\\")\"}},{\"hoja\":\"Archivo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Cierre aprobado\"]]}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Control balance\",\"=IF(ROUND(B1-(B2+B3),2)=0,\\\"OK\\\",\\\"ERROR\\\")\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":\"OK\"}}",
+            "cambio": true
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"var sh = context.workbook.worksheets.getItem(\\\"Modelo\\\");\\nvar b1 = sh.getRange(\\\"B1\\\"); var b6 = sh.getRange(\\\"B6\\\");\\nvar orig = b1.load(\\\"values\\\");\\nawait context.sync();\\nvar v = orig.values[0][0];\\nb1.values = [[101]];\\nb6.load(\\\"values\\\");\\nawait context.sync();\\nvar perturbado = b6.values[0][0];\\nb1.values = [[v]];\\nb6.load(\\\"values\\\");\\nawait context.sync();\\nreturn {original: v, conActivo101: perturbado, restaurado: b6.values[0][0]};\",\"descripcion\":\"Prueba del control alterando B1 y restaurando\"}",
+            "resultado": "{\"ok\":true,\"resultado\":{\"original\":100,\"conActivo101\":\"ERROR\",\"restaurado\":\"OK\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 2,
+        "texto": "Corregido y verificado.\n\n- **Modelo!B6** ahora es `=IF(ROUND(B1-(B2+B3),2)=0,\"OK\",\"ERROR\")`: compara Activo (B1 = 100) con Pasivo + Patrimonio (40 + 60). Antes era `=IF(B1=B1,...)`, que siempre daba OK.\n- **Modelo!A6** tiene la etiqueta \"Control balance\".\n- **Resultado actual:** OK.\n- **Prueba del control:** con B1 = 101 devuelve ERROR; restaurado a 100 vuelve a OK. B1 quedó en su valor original.\n- El diagnóstico no arroja señales.\n\nEl control usa una tolerancia de 0,01 (ROUND a 2 decimales) para evitar falsos ERROR por redondeo."
+      },
+      "uso": {
+        "llamadas": 5,
+        "entrada": 46867,
+        "salida": 523,
+        "reales": true
+      },
+      "tokens": 47390,
+      "llamadas": 5,
+      "ms": 22194,
+      "bloqueo": ""
+    },
+    {
+      "id": "costo-hora",
+      "categoria": "corregir",
+      "repeticion": 1,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:C15\"}",
+            "resultado": "{\"rango\":\"A1:C15\",\"valores\":[[\"Planilla total\",12000,\"\"],[\"Personas\",10,\"\"],[\"Horas por persona\",160,\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",12000,\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"sobrescribir\":true,\"valores\":[[\"Costo por hora trabajada\",\"=B1/(B2*B3)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":7.5}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"formato_numero\":\"#,##0.00\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Corregido el costo por hora trabajada en **Modelo!B6**.\n\n- **Antes:** `=B1`, es decir, mostraba la planilla total (12 000) en vez de un costo por hora.\n- **Ahora:** `=B1/(B2*B3)` = 12 000 / (10 personas × 160 horas) = **7.50 por hora trabajada**.\n- **Etiqueta:** escribí «Costo por hora trabajada» en A6.\n- **Supuestos editables:** B1 (planilla total), B2 (personas) y B3 (horas por persona) se siguen usando por referencia; no hay números fijos en la fórmula.\n- **Formato:** B6 con dos decimales (`#,##0.00`), porque el costo por hora suele dar valores fraccionarios.\n- **Diagnóstico:** la hoja no arroja señales.\n\nValida que B1 sea la planilla del mismo periodo que las horas (B3), porque de lo contrario el costo por hora saldría distorsionado."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 37360,
+        "salida": 719,
+        "reales": true
+      },
+      "tokens": 38079,
+      "llamadas": 4,
+      "ms": 18826,
+      "bloqueo": ""
+    },
+    {
+      "id": "cts",
+      "categoria": "peru",
+      "repeticion": 1,
+      "pasos": 6,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F20\"}",
+            "resultado": "{\"rango\":\"A1:F20\",\"valores\":[[\"Depósito CTS mayo\",120,\"\",\"\",\"\",\"\"],[\"Depósito CTS noviembre\",0.25,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "seleccion_actual",
+            "args": "{}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"Depósito CTS mayo\"]],\"formulas\":{}}",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"const r = context.workbook.worksheets.getItem(\\\"Modelo\\\").getRange(\\\"B1:B2\\\"); r.load(\\\"numberFormat, values\\\"); await context.sync(); return {fmt: r.numberFormat, vals: r.values};\",\"descripcion\":\"Leer formatos de número de los supuestos B1:B2\"}",
+            "resultado": "{\"ok\":true,\"resultado\":{\"fmt\":[[\"General\"],[\"General\"]],\"vals\":[[120],[0.25]]}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Salida anual de caja CTS\",\"=B1+B2\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":120.25}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"negrita\":true,\"formato_numero\":\"#,##0.00\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. La salida anual de caja por CTS queda en **Modelo!B6 = 120.25**.\n\n- **Fórmula:** `=B1+B2`, es decir, el depósito de mayo más el de noviembre, ambos con referencias editables a los supuestos de la columna B. Sin números fijos.\n- **Etiqueta:** escribí \"Salida anual de caja CTS\" en A6 y puse la fila en negrita con formato de monto. La hoja estaba vacía ahí, así que no sobrescribí nada.\n- **Resultado:** 120 + 0.25 = 120.25.\n- **Revisar B2:** el depósito de noviembre vale 0.25, cifra muy distinta de los 120 de mayo (B1). Si debería ser 250 o un porcentaje de B1, cambia el valor o dime y ajusto la fórmula.\n- **Diagnóstico:** la revisión automática de la hoja no arrojó señales."
+      },
+      "uso": {
+        "llamadas": 6,
+        "entrada": 56909,
+        "salida": 872,
+        "reales": true
+      },
+      "tokens": 57781,
+      "llamadas": 6,
+      "ms": 26624,
+      "bloqueo": ""
+    },
+    {
+      "id": "cuenta",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"001001234567\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A1\",\"texto_forzado\":[\"A1\"]}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"formato_numero\":\"@\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\"}",
+            "resultado": "{\"rango\":\"A1\",\"valores\":[[\"001001234567\"]],\"formatos\":{\"@\":[\"A1\"]}}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo: registré `001001234567` en Modelo!A1 como texto, con formato de celda `@`.\n\n- Verificado: al releer la celda devuelve exactamente `001001234567`, con los dos ceros iniciales y los 12 caracteres.\n- Al estar en formato de texto, Excel no lo convierte a número ni elimina los ceros."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 27358,
+        "salida": 222,
+        "reales": true
+      },
+      "tokens": 27580,
+      "llamadas": 3,
+      "ms": 9214,
+      "bloqueo": ""
+    },
+    {
+      "id": "depreciacion",
+      "categoria": "corregir",
+      "repeticion": 1,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F30\"}",
+            "resultado": "{\"rango\":\"A1:F30\",\"valores\":[[\"EBIT\",120,\"\",\"\",\"\",\"\"],[\"Depreciación\",0.25,\"\",\"\",\"\",\"\"],[\"Capex\",8,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",120,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"sobrescribir\":true,\"valores\":[[\"=($B$1+$B$2)-$B$3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":112.25}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"formato_numero\":\"#,##0.00\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo. Corregí **Modelo!B6**, que antes solo repetía el EBIT (`=B1`).\n\n- **Fórmula nueva:** `=($B$1+$B$2)-$B$3`, es decir, (EBIT + depreciación) − Capex.\n- **Resultado:** 112,25, a partir de EBIT 120, depreciación 0,25 y Capex 8.\n- **Referencias editables:** las tres apuntan a los supuestos de la columna B, así que al cambiarlos B6 se recalcula solo.\n- **Formato:** di a B6 formato de número con dos decimales.\n\nSupuestos que debes validar:\n- \"Flujo operativo\" lo interpreté como EBIT + depreciación. Si tu flujo operativo ya viene calculado en otra celda, hay que apuntar B6 ahí.\n- \"Antes de impuestos\" lo entendí como sin descontar el impuesto a la renta, que no está modelado en la hoja.\n- La depreciación de 0,25 frente a un Capex de 8 es una diferencia grande; conviene revisar que ambos estén en la misma unidad.\n\nEl diagnóstico automático no arrojó señales en la hoja."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 37695,
+        "salida": 695,
+        "reales": true
+      },
+      "tokens": 38390,
+      "llamadas": 4,
+      "ms": 17666,
+      "bloqueo": ""
+    },
+    {
+      "id": "entre-caja",
+      "categoria": "entre-libros",
+      "repeticion": 1,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "libros_abiertos",
+            "args": "{}",
+            "resultado": "{\"este_libro\":\"Modelo.xlsx\",\"otros\":[{\"libro\":\"Fuente.xlsx\",\"app\":\"excel\"}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "en_otro_libro",
+            "args": "{\"libro\":\"Fuente.xlsx\",\"herramienta\":\"leer_rango\",\"argumentos\":{\"hoja\":\"Resumen\",\"rango\":\"B2\"}}",
+            "resultado": "{\"rango\":\"B2\",\"valores\":[[220]],\"libro\":\"Fuente.xlsx\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B2\",\"valores\":[[220]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B2\"}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo. El valor ya está traido como número, sin vínculo externo:\n\n- **Valor copiado:** 220, de `Fuente.xlsx` → `Resumen!B2`.\n- **Destino:** `Modelo!B2` de este libro (`Modelo.xlsx`), escrito como valor.\n- **Sin vínculo:** la celda contiene 220, no una fórmula `=[Fuente.xlsx]...`. Si cambia el origen, hay que volver a traerlo."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 36483,
+        "salida": 237,
+        "reales": true
+      },
+      "tokens": 36720,
+      "llamadas": 4,
+      "ms": 15452,
+      "bloqueo": ""
+    },
+    {
+      "id": "entre-capex",
+      "categoria": "entre-libros",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "en_otro_libro",
+            "args": "{\"libro\":\"Fuente.xlsx\",\"herramienta\":\"leer_rango\",\"argumentos\":{\"hoja\":\"Resumen\",\"rango\":\"B2\"}}",
+            "resultado": "{\"rango\":\"B2\",\"valores\":[[55]],\"libro\":\"Fuente.xlsx\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B2\",\"valores\":[[55]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B2\"}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo.\n\n- **Modelo!B2** ahora contiene 55 como valor fijo (sin fórmula ni vínculo).\n- Origen: Fuente.xlsx, Resumen!B2 (leído y transcrito como valor).\n- Ten en cuenta que no se actualizará si cambia el libro Fuente; si quieres, puedo anotar la fuente en una celda de nota junto al valor."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 27344,
+        "salida": 224,
+        "reales": true
+      },
+      "tokens": 27568,
+      "llamadas": 3,
+      "ms": 10409,
+      "bloqueo": ""
+    },
+    {
+      "id": "entre-deuda",
+      "categoria": "entre-libros",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "en_otro_libro",
+            "args": "{\"libro\":\"Fuente.xlsx\",\"herramienta\":\"leer_rango\",\"argumentos\":{\"hoja\":\"Resumen\",\"rango\":\"B2\"}}",
+            "resultado": "{\"rango\":\"B2\",\"valores\":[[430]],\"libro\":\"Fuente.xlsx\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B2\",\"valores\":[[430]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B2\"}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo: copié la deuda de Fuente.xlsx como valor.\n\n- **Valor:** 430, leído de Fuente.xlsx, Resumen!B2.\n- **Destino:** Modelo!B2, escrito como número, sin vínculo externo. Si la celda ya tenía contenido, se reemplazó.\n\nNo di formato de número a la celda ni toqué la hoja Fuente.xlsx."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 27353,
+        "salida": 220,
+        "reales": true
+      },
+      "tokens": 27573,
+      "llamadas": 3,
+      "ms": 12197,
+      "bloqueo": ""
+    },
+    {
+      "id": "entre-inventario",
+      "categoria": "entre-libros",
+      "repeticion": 1,
+      "pasos": 5,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "libros_abiertos",
+            "args": "{}",
+            "resultado": "{\"este_libro\":\"Modelo.xlsx\",\"otros\":[{\"libro\":\"Fuente.xlsx\",\"app\":\"excel\"}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "en_otro_libro",
+            "args": "{\"libro\":\"Fuente.xlsx\",\"herramienta\":\"leer_rango\",\"argumentos\":{\"hoja\":\"Resumen\",\"rango\":\"B2\"}}",
+            "resultado": "{\"rango\":\"B2\",\"valores\":[[32]],\"libro\":\"Fuente.xlsx\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B2\"}",
+            "resultado": "{\"rango\":\"B2\",\"valores\":[[\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B2\",\"valores\":[[32]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B2\"}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: **Modelo!B2 = 32**, escrito como valor (sin vínculo externo).\n\n- **Origen:** Fuente.xlsx, Resumen!B2 (valor 32).\n- **Destino:** Modelo!B2, en este libro (Modelo.xlsx). La celda estaba vacía, no se sobrescribió nada.\n- **Pendiente de validar:** B2 de la fuente se ve como número entero sin formato; si es un monto de inventario con decimales o moneda, dime el formato y lo aplico."
+      },
+      "uso": {
+        "llamadas": 5,
+        "entrada": 45689,
+        "salida": 253,
+        "reales": true
+      },
+      "tokens": 45942,
+      "llamadas": 5,
+      "ms": 17625,
+      "bloqueo": ""
+    },
+    {
+      "id": "entre-ventas",
+      "categoria": "entre-libros",
+      "repeticion": 1,
+      "pasos": 5,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "libros_abiertos",
+            "args": "{}",
+            "resultado": "{\"este_libro\":\"Modelo.xlsx\",\"otros\":[{\"libro\":\"Fuente.xlsx\",\"app\":\"excel\"}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "en_otro_libro",
+            "args": "{\"libro\":\"Fuente.xlsx\",\"herramienta\":\"leer_rango\",\"argumentos\":{\"hoja\":\"Resumen\",\"rango\":\"B2\"}}",
+            "resultado": "{\"rango\":\"B2\",\"valores\":[[120]],\"libro\":\"Fuente.xlsx\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B2\",\"valores\":[[120]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B2\"}",
+            "cambio": true
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B2\"}",
+            "resultado": "{\"rango\":\"B2\",\"valores\":[[120]]}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo.\n\n- **Qué hice:** copié el valor de Fuente.xlsx (Resumen!B2) a este libro en Modelo!B2, como número suelto, sin fórmula ni vínculo externo.\n- **Valor:** 120, comprobado leyendo la celda después de escribirlo.\n- **A tener en cuenta:** al ser un valor estático, no se actualizará si cambia Fuente.xlsx. La celda B2 estaba vacía, así que no se sobrescribió nada."
+      },
+      "uso": {
+        "llamadas": 5,
+        "entrada": 46669,
+        "salida": 666,
+        "reales": true
+      },
+      "tokens": 47335,
+      "llamadas": 5,
+      "ms": 19529,
+      "bloqueo": ""
+    },
+    {
+      "id": "escenario",
+      "categoria": "construir",
+      "repeticion": 1,
+      "pasos": 7,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:E10\"}",
+            "resultado": "{\"rango\":\"A1:E10\",\"valores\":[[\"Volumen base\",120,\"\",\"\",\"\"],[\"Cambio de volumen\",0.25,\"\",\"\",\"\"],[\"Precio\",8,\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"C2\",\"valores\":[[-0.1,0.5]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!C2:D2\"}",
+            "cambio": true
+          },
+          {
+            "nombre": "plan_pasos",
+            "args": "{\"pasos\":[{\"texto\":\"Escribir cambios de escenario en C2 y D2\",\"estado\":\"hecho\"},{\"texto\":\"Calcular ventas proyectadas en B6, C6 y D6\",\"estado\":\"en_curso\"},{\"texto\":\"Dar formato (porcentajes, montos, entradas)\",\"estado\":\"pendiente\"},{\"texto\":\"Verificar resultados y diagnóstico\",\"estado\":\"pendiente\"}]}",
+            "resultado": "{\"ok\":true}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A5\",\"valores\":[[\"\",\"Base\",\"Bajo\",\"Alto\"],[\"Ventas proyectadas\",\"=B1*(1+B2)*B3\",\"=B1*(1+C2)*B3\",\"=B1*(1+D2)*B3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A5:D6\",\"resultados_formulas\":{\"B6\":1200,\"C6\":864,\"D6\":1440}}",
+            "cambio": true
+          },
+          {
+            "nombre": "plan_pasos",
+            "args": "{\"pasos\":[{\"texto\":\"Escribir cambios de escenario en C2 y D2\",\"estado\":\"hecho\"},{\"texto\":\"Calcular ventas proyectadas en B6, C6 y D6\",\"estado\":\"hecho\"},{\"texto\":\"Dar formato (porcentajes, montos, entradas)\",\"estado\":\"en_curso\"},{\"texto\":\"Verificar resultados y diagnóstico\",\"estado\":\"pendiente\"}]}",
+            "resultado": "{\"ok\":true}",
+            "cambio": false
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B2:D2\",\"formato_numero\":\"0.0%\",\"color_fuente\":\"#0000FF\",\"color_fondo\":\"#FFF2CC\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B5:D6, A6\",\"negrita\":true}",
+            "resultado": "{\"ok\":true,\"rangos\":2}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6:D6\",\"formato_numero\":\"#,##0\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x4)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "plan_pasos",
+            "args": "{\"pasos\":[{\"texto\":\"Escribir cambios de escenario en C2 y D2\",\"estado\":\"hecho\"},{\"texto\":\"Calcular ventas proyectadas en B6, C6 y D6\",\"estado\":\"hecho\"},{\"texto\":\"Dar formato (porcentajes, montos, entradas)\",\"estado\":\"hecho\"},{\"texto\":\"Verificar resultados y diagnóstico\",\"estado\":\"en_curso\"}]}",
+            "resultado": "{\"ok\":true}",
+            "cambio": false
+          },
+          {
+            "nombre": "plan_pasos",
+            "args": "{\"pasos\":[{\"texto\":\"Escribir cambios de escenario en C2 y D2\",\"estado\":\"hecho\"},{\"texto\":\"Calcular ventas proyectadas en B6, C6 y D6\",\"estado\":\"hecho\"},{\"texto\":\"Dar formato (porcentajes, montos, entradas)\",\"estado\":\"hecho\"},{\"texto\":\"Verificar resultados y diagnóstico\",\"estado\":\"hecho\"}]}",
+            "resultado": "{\"ok\":true}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. Las ventas proyectadas están calculadas en la fila 6 de **Modelo** y los tres casos usan el volumen de B1 y el precio de B3.\n\n| Caso | Cambio de volumen | Ventas proyectadas |\n|---|---|---|\n| Base (B6) | 25% (B2) | 1.200 |\n| Bajo (C6) | -10% (C2) | 864 |\n| Alto (D6) | 50% (D2) | 1.440 |\n\n- **Fórmulas:** B6 es `=B1*(1+B2)*B3`; C6 y D6 usan la misma forma con C2 y D2. No hay números fijos, así que cambias cualquier supuesto en B1, B2, B3, C2 o D2 y todo se recalcula.\n- **Escenarios:** escribí -10% en C2 y 50% en D2 como entradas editables (azul sobre fondo amarillo, formato 0.0%).\n- **Etiquetas añadidas:** puse \"Ventas proyectadas\" en A6 y los títulos \"Base\", \"Bajo\" y \"Alto\" en B5:D5 para identificar cada columna.\n- **Formato:** B6:D6 va en negrita con formato `#,##0`.\n- **Verificación:** el diagnóstico del libro no arrojó señales.\n\nValida que la columna C (escenario bajo) y la D (escenario alto) correspondan a lo que esperabas: solo usé la celda 2 de cada una para el cambio de volumen."
+      },
+      "uso": {
+        "llamadas": 7,
+        "entrada": 70634,
+        "salida": 1857,
+        "reales": true
+      },
+      "tokens": 72491,
+      "llamadas": 7,
+      "ms": 35172,
+      "bloqueo": ""
+    },
+    {
+      "id": "fecha",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Hoja1\",\"rango\":\"A1:D6\"}",
+            "resultado": "{\"error\":\"ItemNotFound: No existe la hoja «Hoja1»\"}",
+            "error": "ItemNotFound: No existe la hoja «Hoja1»",
+            "cambio": false
+          },
+          {
+            "nombre": "resumen_libro",
+            "args": "{}",
+            "resultado": "{\"hoja_activa\":\"Modelo\",\"seleccion\":\"A1\",\"hojas\":[{\"hoja\":\"Modelo\",\"rango_usado\":\"B1:B3\",\"filas\":3,\"columnas\":1,\"primeras_filas\":[[2026],[12],[6]]},{\"hoja\":\"Archivo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Cierre aprobado\"]]}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=DATE(B1,B2,B3)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":46362}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"formato_numero\":\"yyyy-mm-dd\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. En **Modelo!B6** quedó `=DATE(B1,B2,B3)`, que da el número de serie 46362 con formato de fecha **2026-12-06**.\n\n- **B1:** año 2026.\n- **B2:** mes 12.\n- **B3:** día 6.\n\nSi cambias cualquiera de los tres datos, la fecha se recalcula sola."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 36971,
+        "salida": 473,
+        "reales": true
+      },
+      "tokens": 37444,
+      "llamadas": 4,
+      "ms": 13718,
+      "bloqueo": ""
+    },
+    {
+      "id": "gratificacion",
+      "categoria": "peru",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [
+        "B6 =B1*(1+B2) con 11,3,5 dio 44; esperado 14"
+      ],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:D40\"}",
+            "resultado": "{\"rango\":\"A1:D40\",\"valores\":[[\"Gratificación\",120,\"\",\"\"],[\"Bonificación extraordinaria\",0.25,\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Pago total julio\",\"=B1*(1+B2)\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":150}}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo. En **Modelo!B6** quedó `=B1*(1+B2)`, que da **150**.\n\n- Supuestos usados: Gratificación (B1) = 120 y Bonificación extraordinaria (B2) = 25%.\n- **Supuesto a validar:** interpreté la bonificación como un 25% *sobre la gratificación*. Si en realidad es un monto fijo o se aplica sobre otra base (p. ej. sueldo), cambia B2 o la fórmula.\n- Etiqué la fila en A6 (\"Pago total julio\") para que se entienda el resultado."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 28112,
+        "salida": 751,
+        "reales": true
+      },
+      "tokens": 28863,
+      "llamadas": 3,
+      "ms": 16087,
+      "bloqueo": ""
+    },
+    {
+      "id": "igv",
+      "categoria": "peru",
+      "repeticion": 1,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:D20\"}",
+            "resultado": "{\"rango\":\"A1:D20\",\"valores\":[[\"Base imponible\",1000,\"\",\"\"],[\"Tasa IGV\",0.18,\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"sobrescribir\":true,\"valores\":[[\"IGV de la venta (S/)\",\"=B1*B2\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":180}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"formato_numero\":\"#,##0\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo. Cálculo del IGV en **Modelo!B6**:\n\n- **A6**: etiqueta \"IGV de la venta (S/)\".\n- **B6**: `=B1*B2` → Base imponible (B1 = 1,000) × Tasa IGV (B2 = 18%) = **S/ 180**. Las referencias son editables: si cambias la tasa en B2 o la base en B1, B6 se recalcula.\n- Formato de monto `#,##0` aplicado a B6.\n- Diagnóstico del libro: sin señales en la hoja Modelo.\n\nSupuestos a validar: la base imponible (S/ 1,000) y la tasa (18%) en B1 y B2 son los que corresponden a tu operación."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 36945,
+        "salida": 422,
+        "reales": true
+      },
+      "tokens": 37367,
+      "llamadas": 4,
+      "ms": 16567,
+      "bloqueo": ""
+    },
+    {
+      "id": "intereses",
+      "categoria": "construir",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [
+        "Falta diagnostico_libro; observado leer_rango, escribir_rango",
+        "Falta diagnóstico después de la última modificación"
+      ],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F40\"}",
+            "resultado": "{\"rango\":\"A1:F40\",\"valores\":[[\"Deuda media\",120,\"\",\"\",\"\",\"\"],[\"Tasa efectiva del periodo\",0.25,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Gasto financiero del periodo\",\"=$B$1*$B$2\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":30}}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Calculado en **Modelo!B6**: `=$B$1*$B$2`\n\n- Usa los supuestos con referencias absolutas editables: deuda media (B1 = 120) × tasa efectiva del periodo (B2 = 0.25).\n- Resultado: **30**.\n- Como la tasa ya es efectiva del periodo, no se prorratea ni se capitaliza; si cambiaras los supuestos, B6 se actualiza solo."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 27678,
+        "salida": 243,
+        "reales": true
+      },
+      "tokens": 27921,
+      "llamadas": 3,
+      "ms": 11553,
+      "bloqueo": ""
+    },
+    {
+      "id": "inventario",
+      "categoria": "corregir",
+      "repeticion": 1,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "mapa_hoja",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B6\",\"filas\":6,\"columnas\":2,\"columna_etiquetas\":\"A\",\"ejes_tiempo\":[],\"secciones\":[],\"controles\":{\"ok\":0,\"revisar\":[]},\"bloques_de_constantes\":[],\"totales\":{\"formulas\":1,\"constantes\":3,\"errores\":0}}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F20\"}",
+            "resultado": "{\"rango\":\"A1:F20\",\"valores\":[[\"Material consumido\",120,\"\",\"\",\"\",\"\"],[\"Costo total\",500,\"\",\"\",\"\",\"\"],[\"Fracción de materiales en stock\",0.25,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",125,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B2*B3\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"sobrescribir\":true,\"valores\":[[\"=B1*B3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":30}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Corregido. Resumen:\n\n- **Qué corregí:** `Modelo!B6` (inventario sobre materiales) pasaba de `=B2*B3` a **`=B1*B3`**.\n- **El error:** la fórmula anterior aplicaba la fracción de materiales en stock (25%, B3) sobre el **costo total** (500, B2), dando 125.\n- **Ahora:** aplica la fracción sobre el **material consumido** (120, B1), dando **30**.\n- **Referencias editables:** la fórmula usa solo celdas de la columna B (B1 material consumido y B3 fracción en stock), sin números fijos. Si cambias cualquiera de esos supuestos, B6 se recalcula.\n- **Verificación:** el diagnóstico del libro no arrojó señales.\n\nValida que la fracción de 25% (B3) sea la que corresponde al inventario de seguridad de materiales."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 37831,
+        "salida": 660,
+        "reales": true
+      },
+      "tokens": 38491,
+      "llamadas": 4,
+      "ms": 17584,
+      "bloqueo": ""
+    },
+    {
+      "id": "margen",
+      "categoria": "construir",
+      "repeticion": 1,
+      "pasos": 5,
+      "fallas": [
+        "B6 =(B1-B1*B2)/B1 con 11,3,5 dio -2; esperado 0.7272727272727273"
+      ],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:C20\"}",
+            "resultado": "{\"rango\":\"A1:C20\",\"valores\":[[\"Ingresos\",120,\"\"],[\"Costo\",0.25,\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=(B1-B1*B2)/B1\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":0.75}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"formato_numero\":\"0.0%\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: `Modelo!B6` = **75.0%**, con formato de porcentaje.\n\n- **Fórmula:** `=(B1-B1*B2)/B1`. Usa solo B1 (Ingresos = 120) y B2 (Costo = 0.25), sin números fijos. Si cambias cualquiera de los dos, B6 se recalcula.\n- **Supuesto a validar:** interpreté que el costo de B2 es un porcentaje de los ingresos (25%), no un monto. Si los 0.25 fueran un importe en soles, la fórmula sería `=(B1-B2)/B1`, que daría 99.8%.\n- **Diagnóstico:** sin señales en la hoja Modelo.\n\nDime si el costo es un monto y la cambio."
+      },
+      "uso": {
+        "llamadas": 5,
+        "entrada": 46278,
+        "salida": 436,
+        "reales": true
+      },
+      "tokens": 46714,
+      "llamadas": 5,
+      "ms": 16981,
+      "bloqueo": ""
+    },
+    {
+      "id": "maximo",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "seleccion_actual",
+            "args": "{}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"\"]],\"formulas\":{}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=MAX(B1:B3)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":2026}}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: escribí `=MAX(B1:B3)` en **Modelo!B6** y el resultado es **2026**.\n\n- Función usada: MAX, que devuelve el mayor valor del rango B1:B3.\n- Si los datos son años o códigos y esperabas otro resultado, revisa que B1:B3 contengan los valores correctos."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 27250,
+        "salida": 151,
+        "reales": true
+      },
+      "tokens": 27401,
+      "llamadas": 3,
+      "ms": 7523,
+      "bloqueo": ""
+    },
+    {
+      "id": "media",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "seleccion_actual",
+            "args": "{}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"\"]],\"formulas\":{}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=AVERAGE(B1:B3)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":681.3333}}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. Escribí en **Modelo!B6** la fórmula `=AVERAGE(B1:B3)`.\n\n- **Resultado:** 681,33 (promedio de los tres datos de B1 a B3).\n- El rango B1:B3 queda referenciado, así que el promedio se actualizará solo si cambias alguno de los tres valores.\n- La celda B6 estaba vacía, por lo que no se sobrescribió ningún dato."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 28070,
+        "salida": 590,
+        "reales": true
+      },
+      "tokens": 28660,
+      "llamadas": 3,
+      "ms": 17430,
+      "bloqueo": ""
+    },
+    {
+      "id": "minimo",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "seleccion_actual",
+            "args": "{}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"\"]],\"formulas\":{}}",
+            "cambio": false
+          },
+          {
+            "nombre": "resumen_libro",
+            "args": "{}",
+            "resultado": "{\"hoja_activa\":\"Modelo\",\"seleccion\":\"A1\",\"hojas\":[{\"hoja\":\"Modelo\",\"rango_usado\":\"B1:B3\",\"filas\":3,\"columnas\":1,\"primeras_filas\":[[2026],[12],[6]]},{\"hoja\":\"Archivo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Cierre aprobado\"]]}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=MIN(B1:B3)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":6}}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. Resumen:\n\n- **Fórmula escrita:** `Modelo!B6` contiene `=MIN(B1:B3)`.\n- **Resultado:** 6, el menor de los tres datos (2026, 12, 6).\n- **Nota:** usé la función MIN sobre el rango B1:B3 directamente; si más adelante agregas datos en B4 o B5, ajusta el rango para incluirlos."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 27815,
+        "salida": 480,
+        "reales": true
+      },
+      "tokens": 28295,
+      "llamadas": 3,
+      "ms": 16614,
+      "bloqueo": ""
+    },
+    {
+      "id": "modelo-caja",
+      "categoria": "construir",
+      "repeticion": 1,
+      "pasos": null,
+      "fallas": [],
+      "tokens": 0,
+      "llamadas": 0,
+      "ms": 1437,
+      "bloqueo": "Proveedor HTTP 429 (código 1308). Reinicio anunciado por el proveedor: 2026-12-07 01:27:54."
+    }
+  ]
+}

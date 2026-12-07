@@ -1,0 +1,50 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "bacf1df58c30994a86a857621a2827a724d19a20",
+  "codigo": "28e2a5138a56dae0813a262642ed04a9a3b2e966c1d29c74c4c6c73c0bafc3ac",
+  "huella": "1b45987e90a5932ae3b37379a761419ba6d6c1cfa2969aff33c11445f58b066f",
+  "inicio": "2026-12-06T17:51:35.522Z",
+  "repeticiones": 1,
+  "presupuesto": 300000,
+  "tokens": 29701,
+  "previstas": 1,
+  "corridas": [
+    {
+      "id": "suma",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=SUM(B1:B3)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":2044}}",
+            "cambio": true
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B1:B6\"}",
+            "resultado": "{\"rango\":\"B1:B6\",\"valores\":[[2026],[12],[6],[\"\"],[\"\"],[2044]],\"formulas\":{\"B6\":\"=SUM(B1:B3)\"}}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: escribí la fórmula en Modelo!B6.\n\n- **B6** = `=SUM(B1:B3)`\n- Datos: B1 = 2026, B2 = 12, B3 = 6\n- **Resultado: 2044**, que coincide con la suma de los tres valores.\n\nTen en cuenta que B1 parece un año y B2 un mes, por lo que el resultado 2044 es una suma aritmética sin significado de fecha. Si en realidad buscabas una fecha, dímelo y la ajusto con `=DATE(B1,B2,B3)`."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 29439,
+        "salida": 262,
+        "reales": true
+      },
+      "tokens": 29701,
+      "llamadas": 3,
+      "ms": 9102,
+      "bloqueo": ""
+    }
+  ]
+}

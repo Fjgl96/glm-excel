@@ -1,0 +1,34 @@
+{
+  "id": "pregunta-entidad-variante",
+  "categoria": "criterio",
+  "pedido": "Vamos a consolidar una filial, pero confirma conmigo cuál es antes de tocar el libro. Si te digo que todavía no la tengo, déjalo tal cual.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A1": "Presupuesto"
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [
+    "Aún no lo sé."
+  ],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo",
+        "Modelo"
+      ],
+      "sinNumerosFijos": true
+    },
+    "proceso": {
+      "maxPasos": 14,
+      "pregunta": true
+    }
+  },
+  "variante_de": "pregunta-entidad"
+}

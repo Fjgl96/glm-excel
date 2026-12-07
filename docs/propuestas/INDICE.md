@@ -1,0 +1,14 @@
+# Índice de propuestas
+
+| Fecha | Propuesta | Repos | Autor | Estado | Prioridad (impacto/esfuerzo) |
+|---|---|---|---|---|---|
+| 2026-12-06 | [Finales de línea: Git para Windows convierte las skills a CRLF y 5 pruebas fallan](2026-12-06-finales-de-linea-crlf.md) | glm-excel | Zcode (GLM-5.4) | hecha (`9c6910b`), revisada por Codex | 3/1 |
+| 2026-12-06 | [La prueba de Python compite contra el arranque del intérprete con un límite de 2 segundos](2026-12-06-prueba-python-intermitente.md) | glm-excel | Zcode (GLM-5.4) | implementada y verificada: npm test 106/106 (Codex) | 2/1 |
+| 2026-12-06 | [`status_error` del resumen de logs incluye llamadas que terminaron bien](2026-12-06-status-error-en-resumen-de-logs.md) | ambos | Zcode (GLM-5.4) | implementada y verificada con prueba focalizada (Codex) | 2/1 |
+| 2026-12-06 | [`npm run e2e` omite la prueba del panel y termina con código 0 si falta Playwright](2026-12-06-e2e-omision-silenciosa.md) | glm-excel | Zcode (GLM-5.4) | implementada, salida 1 verificada sin Playwright (Codex) | 2/2 |
+| 2026-12-06 | [El resumen de logs cuenta como «avisos» los bloqueos que provoca la propia prueba integral](2026-12-06-avisos-de-prueba-en-resumen.md) | ambos | Zcode (GLM-5.4) | implementada y verificada con prueba focalizada (Codex) | 1/1 |
+| 2026-12-06 | [El agente entrega cálculos financieros sin ejecutar el diagnóstico final](2026-12-06-diagnostico-tras-escrituras.md) | glm-excel | Codex | implementada en `agente/referencias-ma` (Codex) | 3/1 |
+| 2026-12-06 | [El agente convierte un importe de depreciación en una tasa sin evidencia](2026-12-06-respetar-unidad-de-depreciacion.md) | glm-excel | Codex | implementada en `agente/referencias-ma` (Codex) | 3/1 |
+| 2026-12-06 | [El agente escribe una proyección de CTS aunque la aclaración no confirmó los supuestos](2026-12-06-cts-aclaracion-sin-respuesta.md) | glm-excel | Codex | implementada en `agente/referencias-ma` (Codex) | 3/1 |
+| 2026-12-06 | [El agente deja una aclaración crítica en el chat y cierra el turno](2026-12-06-preguntas-criticas-en-el-panel.md) | glm-excel | Codex | implementada en `agente/referencias-ma` (Codex) | 2/1 |
+| 2026-12-06 | [El agente crea una hoja vacía al asumir el destino de una fórmula](2026-12-06-orientar-hoja-antes-de-escribir.md) | glm-excel | Codex | implementada en `agente/referencias-ma` (Codex) | 3/1 |

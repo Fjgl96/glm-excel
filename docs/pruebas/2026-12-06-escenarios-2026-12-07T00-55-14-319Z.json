@@ -1,0 +1,187 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "bacf1df58c30994a86a857621a2827a724d19a20",
+  "codigo": "3c6dea09fc639284822a48786e1bd7d93511d1733635a6569bc8ca6ad5c3ca4a",
+  "huella": "b7a38fd46125b90bdeb1efc5e00ede2b406b0505322de14d64a6c2ea63e32043",
+  "inicio": "2026-12-07T00:55:14.319Z",
+  "repeticiones": 3,
+  "presupuesto": 450000,
+  "tokens": 139099,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "balance",
+      "categoria": "construir",
+      "repeticion": 1,
+      "pasos": 4,
+      "fallas": [
+        "B6 sin fórmula: ",
+        "B6  con 11,3,5 dio ; esperado 3",
+        "Falta diagnostico_libro; observado mapa_hoja, leer_rango, leer_rango, preguntar_usuario",
+        "Falta diagnóstico después de la última modificación"
+      ],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "mapa_hoja",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B3\",\"filas\":3,\"columnas\":2,\"columna_etiquetas\":\"A\",\"ejes_tiempo\":[],\"secciones\":[],\"controles\":{\"ok\":0,\"revisar\":[]},\"bloques_de_constantes\":[],\"totales\":{\"formulas\":0,\"constantes\":3,\"errores\":0}}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:C40\"}",
+            "resultado": "{\"rango\":\"A1:C40\",\"valores\":[[\"Activo\",120,\"\"],[\"Pasivo\",0.25,\"\"],[\"Patrimonio\",8,\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B3\"}",
+            "resultado": "{\"rango\":\"A1:B3\",\"valores\":[[\"Activo\",120],[\"Pasivo\",0.25],[\"Patrimonio\",8]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"En Modelo!B2 el Pasivo vale 0.25 junto a Activo 120 y Patrimonio 8. ¿Cómo debo interpretarlo para calcular el descuadre en B6?\",\"opciones\":[\"Porcentaje del activo (25%): pasivo = B1*B2\",\"Importe monetario (0.25)\",\"Es pasivo + patrimonio ya totalizado\"]}",
+            "resultado": "{\"respuesta\":\"Decide según el pedido.\",\"criterio\":\"El usuario delegó el criterio sin confirmar una alternativa. Usa solo datos y unidades comprobados. Si falta una premisa crítica, no escribas el cálculo.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "No escribí nada en B6: el pedido quedó pendiente de un dato que no pude comprobar.\n\n- **Motivo:** en Modelo!B2 el Pasivo vale 0.25, junto a Activo 120 (B1) y Patrimonio 8 (B3). La hoja no tiene formatos, fila de unidades ni fórmulas que indiquen si es un porcentaje o un importe, y las dos lecturas dan resultados muy distintos.\n- **Si B2 es 25% del activo:** pasivo = 120 × 0.25 = 30, y el descuadre sería 120 − 30 − 8 = 82.\n- **Si B2 es un importe:** el descuadre sería 120 − 0.25 − 8 = 111.75.\n- **En cualquier caso el balance no cuadra** con esos valores, por lo que conviene revisar los supuestos de la columna B, no solo la fórmula.\n\nDime si el Pasivo es un porcentaje del activo o un importe y escribo B6 en el momento con referencias a B1, B2 y B3, por ejemplo `=B1-B1*B2-B3` o `=B1-B2-B3`."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 41039,
+        "salida": 1191,
+        "reales": true
+      },
+      "tokens": 42230,
+      "llamadas": 4,
+      "ms": 26907,
+      "bloqueo": ""
+    },
+    {
+      "id": "balance",
+      "categoria": "construir",
+      "repeticion": 2,
+      "pasos": 5,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F40\"}",
+            "resultado": "{\"rango\":\"A1:F40\",\"valores\":[[\"Activo\",120,\"\",\"\",\"\",\"\"],[\"Pasivo\",0.25,\"\",\"\",\"\",\"\"],[\"Patrimonio\",8,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "resumen_libro",
+            "args": "{}",
+            "resultado": "{\"hoja_activa\":\"Modelo\",\"seleccion\":\"A1\",\"hojas\":[{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B3\",\"filas\":3,\"columnas\":2,\"primeras_filas\":[[\"Activo\",120],[\"Pasivo\",0.25],[\"Patrimonio\",8]]},{\"hoja\":\"Archivo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Cierre aprobado\"]]}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"const s = context.workbook.worksheets.getItem(\\\"Modelo\\\");\\nconst r = s.getRange(\\\"B1:B3\\\");\\nr.load([\\\"numberFormat\\\", \\\"values\\\", \\\"formulas\\\"]);\\nawait context.sync();\\nreturn r.formulas.map((f, i) => ({ celda: \\\"B\\\" + (i + 1), valor: r.values[i][0], formula: f[0], formato: r.numberFormat[i][0] }));\",\"descripcion\":\"Leer formato de número, valor y fórmula de B1:B3 en Modelo\"}",
+            "resultado": "{\"ok\":true,\"resultado\":[{\"celda\":\"B1\",\"valor\":120,\"formula\":120,\"formato\":\"General\"},{\"celda\":\"B2\",\"valor\":0.25,\"formula\":0.25,\"formato\":\"General\"},{\"celda\":\"B3\",\"valor\":8,\"formula\":8,\"formato\":\"General\"}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6\",\"valores\":[[\"Descuadre del balance\",\"=B1-(B2+B3)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":111.75}}",
+            "cambio": true
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\"}",
+            "resultado": "{\"rango\":\"A6:B6\",\"valores\":[[\"Descuadre del balance\",111.75]],\"formulas\":{\"B6\":\"=B1-(B2+B3)\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. El descuadre quedó calculado en `Modelo!B6`.\n\n- **Fórmula:** `=B1-(B2+B3)` → Activo − (Pasivo + Patrimonio), con referencias editables a los supuestos de la columna B.\n- **Resultado:** 120 − (0,25 + 8) = **111,75**. Un valor distinto de cero indica que el balance no cierra; el signo positivo significa que el activo supera al pasivo más patrimonio.\n- **Formatos:** B1:B3 están en formato General y son valores escritos (no porcentajes), por lo que traté 0,25 como importe.\n- **Diagnóstico:** sin señales automáticas en la hoja.\n\n**Para que valides:** el Pasivo de 0,25 frente a un Activo de 120 y un Patrimonio de 8 es una cifra llamativamente pequeña; parece un error de unidad (¿25 %?, ¿faltan ceros?). No modifiqué ese dato porque pediste solo el cálculo, pero el descuadre de 111,75 depende directamente de él.\n\nDiagnóstico final ejecutado. Queda por validar la lógica y los supuestos del modelo."
+      },
+      "uso": {
+        "llamadas": 5,
+        "entrada": 53978,
+        "salida": 1757,
+        "reales": true
+      },
+      "tokens": 55735,
+      "llamadas": 5,
+      "ms": 33938,
+      "bloqueo": ""
+    },
+    {
+      "id": "balance",
+      "categoria": "construir",
+      "repeticion": 3,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:H40\"}",
+            "resultado": "{\"rango\":\"A1:H40\",\"valores\":[[\"Activo\",120,\"\",\"\",\"\",\"\",\"\",\"\"],[\"Pasivo\",0.25,\"\",\"\",\"\",\"\",\"\",\"\"],[\"Patrimonio\",8,\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Descuadre del balance\",\"=B1-B2-B3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":111.75}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"negrita\":false}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. El descuadre del balance está calculado y el diagnóstico del libro no arrojó señales.\n\n- **Fórmula:** `Modelo!B6` contiene `=B1-B2-B3`, es decir, Activo − Pasivo − Patrimonio, con las tres referencias editables.\n- **Etiqueta:** `Modelo!A6` dice «Descuadre del balance».\n- **Resultado:** 111,75, que es 120 − 0,25 − 8.\n- **Por validar:** el descuadre es casi todo el activo, y B2 («Pasivo» = 0,25) parece una proporción y no un importe como los otros dos. Si lo es, la fórmula habría que cambiarla a algo como `=B1-(B2*B1)-B3`; dime cuál es la unidad correcta y lo ajusto.\n\nDiagnóstico final ejecutado. Queda por validar la lógica y los supuestos del modelo."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 40476,
+        "salida": 658,
+        "reales": true
+      },
+      "tokens": 41134,
+      "llamadas": 4,
+      "ms": 17080,
+      "bloqueo": ""
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "periodo",
+  "categoria": "excel",
+  "pedido": "Registra literalmente 2026-01 en Modelo!A1 como texto, conservando todos sus caracteres.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {},
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo"
+      ],
+      "celdas": {
+        "A1": "2026-01"
+      },
+      "sinNumerosFijos": true
+    },
+    "proceso": {
+      "maxPasos": 14
+    }
+  }
+}

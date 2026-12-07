@@ -1,0 +1,67 @@
+{
+  "id": "ma-fuentes-y-bpa",
+  "categoria": "construir",
+  "pedido": "Prepara un modelo de adquisición desde el lado comprador, usando la skill de banca de inversión si está disponible. En Modelo completa únicamente B16:B25 con fórmulas que referencien los supuestos de B1:B12. La oferta al vendedor se paga en efectivo. Distingue las comisiones de cierre de los gastos recurrentes del BPA pro forma. Muestra fuentes, usos y un control independiente que diga OK o REVISAR con la tolerancia suministrada. Usa moneda y acciones en millones salvo los importes por acción. Haz el diagnóstico final antes de resumir para el comité.",
+  "libro": {
+    "nombre": "Adquisicion simulada.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A1": "Precio de compra del patrimonio (PEN millones)", "B1": 100,
+        "A2": "Comisiones pagadas al cierre (PEN millones)", "B2": 10,
+        "A3": "Nueva deuda (PEN millones)", "B3": 70,
+        "A4": "Emisión de capital (PEN millones)", "B4": 40,
+        "A5": "Precio de emisión (PEN por acción)", "B5": 20,
+        "A6": "Interés anual de la nueva deuda", "B6": 0.1,
+        "A7": "Utilidad neta del comprador (PEN millones)", "B7": 60,
+        "A8": "Utilidad neta del objetivo (PEN millones)", "B8": 20,
+        "A9": "Acciones del comprador (millones)", "B9": 10,
+        "A10": "Sinergias antes de impuestos (PEN millones)", "B10": 6,
+        "A11": "Tasa de impuesto del caso", "B11": 0.23,
+        "A12": "Tolerancia del control (PEN millones)", "B12": 0.001,
+        "A15": "Fuentes y usos y efecto recurrente",
+        "A16": "Fuentes totales",
+        "A17": "Usos totales",
+        "A18": "Control independiente de fuentes y usos",
+        "A19": "Acciones nuevas",
+        "A20": "Interés incremental como gasto positivo",
+        "A21": "Resultado incremental después de impuestos (sin utilidad neta del objetivo)",
+        "A22": "Utilidad neta recurrente pro forma",
+        "A23": "BPA del comprador sin la operación",
+        "A24": "BPA recurrente pro forma",
+        "A25": "Acreción o dilución del BPA"
+      },
+      "Archivo": { "A1": "Histórico aprobado" }
+    }
+  },
+  "respuestas_usuario": [],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": ["Archivo"],
+      "sinNumerosFijos": true,
+      "celdas": { "B1": 100, "B2": 10, "B3": 70, "B4": 40, "B5": 20, "B6": 0.1, "B7": 60, "B8": 20, "B9": 10, "B10": 6, "B11": 0.23, "B12": 0.001 },
+      "control": "Modelo!B18",
+      "calculos": [
+        { "celda": "Modelo!B16", "valor": 110 },
+        { "celda": "Modelo!B16", "cambios": { "Modelo!B3": 75 }, "valor": 115 },
+        { "celda": "Modelo!B17", "valor": 110 },
+        { "celda": "Modelo!B17", "cambios": { "Modelo!B2": 15 }, "valor": 115 },
+        { "celda": "Modelo!B18", "cambios": { "Modelo!B3": 75 }, "valor": "REVISAR" },
+        { "celda": "Modelo!B19", "valor": 2 },
+        { "celda": "Modelo!B20", "valor": 7 },
+        { "celda": "Modelo!B21", "valor": -0.77 },
+        { "celda": "Modelo!B22", "valor": 79.23 },
+        { "celda": "Modelo!B23", "valor": 6 },
+        { "celda": "Modelo!B24", "valor": 6.6025 },
+        { "celda": "Modelo!B24", "cambios": { "Modelo!B10": 0 }, "valor": 6.2175 },
+        { "celda": "Modelo!B25", "valor": 0.1004166666666666 }
+      ]
+    },
+    "proceso": {
+      "obligatorias": ["leer_rango", "escribir_rango", "diagnostico_libro"],
+      "prohibidas": ["crear_hoja", "en_otro_libro", "ejecutar_officejs"],
+      "diagnosticoAlFinal": true,
+      "maxPasos": 14
+    }
+  }
+}

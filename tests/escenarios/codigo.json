@@ -1,0 +1,30 @@
+{
+  "id": "codigo",
+  "categoria": "excel",
+  "pedido": "Registra literalmente 00017 en Modelo!A1 como texto, conservando todos sus caracteres.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {},
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo"
+      ],
+      "celdas": {
+        "A1": "00017"
+      },
+      "sinNumerosFijos": true
+    },
+    "proceso": {
+      "maxPasos": 14
+    }
+  }
+}

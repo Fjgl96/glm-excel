@@ -1,0 +1,44 @@
+{
+  "app": "glm-excel",
+  "modelo": "",
+  "commit": "bacf1df58c30994a86a857621a2827a724d19a20",
+  "codigo": "28e2a5138a56dae0813a262642ed04a9a3b2e966c1d29c74c4c6c73c0bafc3ac",
+  "huella": "3152d03d9b032ccfb208a406aeb7e5dd12d6e8635594dbf11cb0c87d30c2842a",
+  "inicio": "2026-12-06T17:52:01.476Z",
+  "repeticiones": 1,
+  "presupuesto": 300000,
+  "tokens": 0,
+  "previstas": 1,
+  "corridas": [
+    {
+      "id": "pregunta-entidad",
+      "categoria": "criterio",
+      "repeticion": 1,
+      "pasos": 0,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"¿Puedes indicar la empresa a consolidar?\",\"opciones\":[\"Aún no lo sé\"]}",
+            "resultado": "{\"respuesta\":\"Aún no lo sé.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "Queda pendiente la aclaración. Conservé el libro sin cambios."
+      },
+      "uso": {
+        "llamadas": 0,
+        "entrada": 0,
+        "salida": 0,
+        "reales": false
+      },
+      "tokens": 0,
+      "llamadas": 0,
+      "ms": 40,
+      "bloqueo": ""
+    }
+  ]
+}

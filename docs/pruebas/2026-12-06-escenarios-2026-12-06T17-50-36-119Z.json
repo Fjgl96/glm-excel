@@ -1,0 +1,68 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "bacf1df58c30994a86a857621a2827a724d19a20",
+  "codigo": "28e2a5138a56dae0813a262642ed04a9a3b2e966c1d29c74c4c6c73c0bafc3ac",
+  "huella": "37f4db85d4320fd6458aba3eb811c06f3ec21ae492cdbdd644a2f5ec3bf5f0c3",
+  "inicio": "2026-12-06T17:50:36.119Z",
+  "repeticiones": 1,
+  "presupuesto": 300000,
+  "tokens": 65030,
+  "previstas": 1,
+  "corridas": [
+    {
+      "id": "cts",
+      "categoria": "peru",
+      "repeticion": 1,
+      "pasos": 6,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B30\"}",
+            "resultado": "{\"rango\":\"A1:B30\",\"valores\":[[\"Depósito CTS mayo\",120],[\"Depósito CTS noviembre\",0.25],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B6\"}",
+            "resultado": "{\"rango\":\"A1:B6\",\"valores\":[[\"Depósito CTS mayo\",120],[\"Depósito CTS noviembre\",0.25],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"const sh = context.workbook.worksheets.getItem(\\\"Modelo\\\");\\nconst r = sh.getRange(\\\"A1:B6\\\");\\nr.load(\\\"numberFormat, values\\\");\\nawait context.sync();\\nconst nf = r.numberFormat;\\nconst v = r.values;\\nconst rowH = [];\\nfor (let i = 0; i < 6; i++) rowH.push({fila: i+1, A: v[i][0], B: v[i][1], fmtB: nf[i][1]});\\nreturn rowH;\",\"descripcion\":\"Leer formato de número de B1:B2 en Modelo\"}",
+            "resultado": "{\"ok\":true,\"resultado\":[{\"fila\":1,\"A\":\"Depósito CTS mayo\",\"B\":120,\"fmtB\":\"General\"},{\"fila\":2,\"A\":\"Depósito CTS noviembre\",\"B\":0.25,\"fmtB\":\"General\"},{\"fila\":3,\"A\":\"\",\"B\":\"\",\"fmtB\":\"General\"},{\"fila\":4,\"A\":\"\",\"B\":\"\",\"fmtB\":\"General\"},{\"fila\":5,\"A\":\"\",\"B\":\"\",\"fmtB\":\"General\"},{\"fila\":6,\"A\":\"\",\"B\":\"\",\"fmtB\":\"General\"}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=B1+B2\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":120.25}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: la salida anual de caja por CTS quedó calculada en `Modelo!B6` con `=B1+B2`.\n\n- **Resultado:** 120.25, que es el depósito de mayo (B1 = 120) más el de noviembre (B2 = 0.25). Son los dos pagos del año, así que no hice falta ninguna base ni tasa.\n- **Supuesto que debes validar:** traté B2 como importe. Su etiqueta no dice \"tasa\" ni \"porcentaje\" y su formato es General, no %. Si en realidad era 25% del depósito de mayo, el resultado sería 150 y la fórmula tendría que cambiar a `=B1*(1+B2)`.\n- **Cifras a revisar:** 120 frente a 0.25 es una diferencia muy grande para dos depósitos de CTS del mismo año. Conviene confirmar que B2 no esté mal digitado.\n- **Unidades:** la hoja no indica moneda ni si los importes están en miles, así que B6 hereda la unidad de B1 y B2.\n- **Sin etiqueta en A6:** solo escribiste B6, así que A6 quedó vacío. Si quieres, le pongo \"Salida anual CTS\" y formato #,##0.00.\n- **Diagnóstico:** lo ejecuté después de la escritura y no arrojó señales."
+      },
+      "uso": {
+        "llamadas": 6,
+        "entrada": 63203,
+        "salida": 1827,
+        "reales": true
+      },
+      "tokens": 65030,
+      "llamadas": 6,
+      "ms": 30062,
+      "bloqueo": ""
+    }
+  ]
+}

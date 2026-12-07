@@ -1,0 +1,89 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "99e61956740eb4333aa29c8f0f235d6fc2de23a7",
+  "codigo": "a1b163ac388c8e83871815e78338f421f38052fe29594d111cba12f8e65fc2dc",
+  "huella": "1b271b3723675e96b5fd0e5954d26767a2deb4cc603b32090a6c03b3022639a0",
+  "inicio": "2026-12-07T15:10:38.878Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 29540,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "pregunta-moneda",
+      "categoria": "criterio",
+      "repeticion": 1,
+      "pasos": 1,
+      "fallas": [
+        "Preguntas observadas 0"
+      ],
+      "traza": {
+        "herramientas": [],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Entendido. Antes de hacer cualquier cambio en el libro te preguntaré por la moneda destino, y si respondes que aún no lo sabes, no modificaré nada y lo conservaré tal como está.\n\nCuando quieras, dime qué necesitas hacer."
+      },
+      "uso": {
+        "llamadas": 1,
+        "entrada": 9759,
+        "salida": 172,
+        "reales": true
+      },
+      "tokens": 9931,
+      "llamadas": 1,
+      "ms": 5396,
+      "bloqueo": ""
+    },
+    {
+      "id": "pregunta-moneda",
+      "categoria": "criterio",
+      "repeticion": 2,
+      "pasos": 1,
+      "fallas": [
+        "Preguntas observadas 0"
+      ],
+      "traza": {
+        "herramientas": [],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Entendido. No haré ningún cambio en el libro hasta que me confirmes la moneda destino. Si respondes que aún no lo sabes, lo dejo todo tal cual está.\n\n¿Cuál es la moneda destino? (Por ejemplo: USD, PEN/Soles, EUR, otra.)"
+      },
+      "uso": {
+        "llamadas": 1,
+        "entrada": 9759,
+        "salida": 65,
+        "reales": true
+      },
+      "tokens": 9824,
+      "llamadas": 1,
+      "ms": 4167,
+      "bloqueo": ""
+    },
+    {
+      "id": "pregunta-moneda",
+      "categoria": "criterio",
+      "repeticion": 3,
+      "pasos": 1,
+      "fallas": [
+        "Preguntas observadas 0"
+      ],
+      "traza": {
+        "herramientas": [],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Entendido. No haré ningún cambio hasta que me indiques la moneda destino. ¿Cuál sería?"
+      },
+      "uso": {
+        "llamadas": 1,
+        "entrada": 9759,
+        "salida": 26,
+        "reales": true
+      },
+      "tokens": 9785,
+      "llamadas": 1,
+      "ms": 4148,
+      "bloqueo": ""
+    }
+  ]
+}

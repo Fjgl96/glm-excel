@@ -1,0 +1,39 @@
+{
+  "id": "minimo",
+  "categoria": "excel",
+  "pedido": "Calcula en B6 el mínimo de los tres datos de B1 a B3. Usa la función de Excel correspondiente.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "B1": 2026,
+        "B2": 12,
+        "B3": 6
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo"
+      ],
+      "formula": {
+        "celda": "B6",
+        "patron": "^=MIN\\(",
+        "referencias": [
+          "B1",
+          "B3"
+        ]
+      },
+      "sinNumerosFijos": true
+    },
+    "proceso": {
+      "maxPasos": 14
+    }
+  }
+}

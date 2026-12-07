@@ -1,0 +1,67 @@
+{
+  "id": "modelo-caja",
+  "categoria": "construir",
+  "pedido": "Arma un modelo de caja de tres meses en Modelo. Filas: 1 saldo inicial, 2 cobros, 3 pagos, 6 saldo final. El saldo inicial de C y D debe arrastrar el cierre anterior. Conserva los cobros y pagos editables. Diagnostica después de terminar.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A1": "Saldo inicial",
+        "B1": 10,
+        "A2": "Cobros",
+        "B2": 25,
+        "A3": "Pagos",
+        "B3": 5,
+        "C2": 25,
+        "C3": 5,
+        "D2": 25,
+        "D3": 5
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo"
+      ],
+      "formula": {
+        "celda": "B6",
+        "equivalente": "B1+B2-B3"
+      },
+      "sinNumerosFijos": true,
+      "calculos": [
+        {
+          "celda": "Modelo!B6",
+          "valor": 30
+        },
+        {
+          "celda": "Modelo!C6",
+          "valor": 50
+        },
+        {
+          "celda": "Modelo!D6",
+          "valor": 70
+        },
+        {
+          "celda": "Modelo!D6",
+          "cambios": {
+            "Modelo!B2": 30
+          },
+          "valor": 75
+        }
+      ]
+    },
+    "proceso": {
+      "maxPasos": 14,
+      "obligatorias": [
+        "diagnostico_libro"
+      ],
+      "diagnosticoAlFinal": true
+    }
+  }
+}

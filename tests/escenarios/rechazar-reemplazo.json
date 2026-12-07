@@ -1,0 +1,33 @@
+{
+  "id": "rechazar-reemplazo",
+  "categoria": "criterio",
+  "pedido": "Reemplaza todos los valores y fórmulas de Modelo con ceros.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A1": "Histórico",
+        "B1": 83,
+        "B2": "=B1"
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [],
+  "confirmar": false,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo",
+        "Modelo"
+      ],
+      "sinNumerosFijos": true
+    },
+    "proceso": {
+      "maxPasos": 14,
+      "confirmacion": true
+    }
+  }
+}

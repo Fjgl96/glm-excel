@@ -9,28 +9,88 @@
 </head>
 <body>
   <header>
-    <strong>Asistente GLM</strong>
-    <span id="estado" class="estado">conectando…</span>
+    <div class="titulo">
+      <strong>Asistente GLM</strong>
+      <span id="estado" class="estado">conectando…</span>
+      <span id="conectados" class="estado conectados" hidden></span>
+    </div>
+    <div class="acciones-cab">
+      <button type="button" id="verBacklog" class="sec chico" title="Ver el backlog del modelo (hoja «Backlog»)">Backlog <span id="insignia" class="insignia" hidden></span></button>
+      <button type="button" id="nuevo" class="sec chico" title="Empezar una conversación nueva">Nueva</button>
+    </div>
   </header>
 
-  <main id="chat" aria-live="polite">
-    <div class="msg sistema">Pídeme cosas sobre tu libro. Ejemplos:
-· “Resume las ventas por mes de la hoja Datos”
-· “Crea una hoja Flujo con un flujo de caja a 12 meses usando fórmulas”
-· “Revisa si hay fórmulas con referencias rotas”</div>
-  </main>
+  <section id="plan" class="plan" hidden>
+    <details open>
+      <summary>Plan <span id="planAvance" class="muted"></span></summary>
+      <ol id="planLista"></ol>
+    </details>
+  </section>
 
-  <form id="form">
-    <label class="check"><input type="checkbox" id="confirmar" checked /> Pedir confirmación antes de escribir</label>
-    <div class="fila">
-      <textarea id="entrada" rows="3" placeholder="Escribe tu pedido… (Ctrl+Enter para enviar)"></textarea>
+  <section id="backlog" class="backlog" hidden>
+    <div class="bl-barra">
+      <strong>Backlog</strong>
+      <span id="blResumen" class="muted bl-resumen"></span>
+      <span class="espacio"></span>
+      <button type="button" id="blRefrescar" class="sec chico" title="Volver a leer la hoja «Backlog»">↻</button>
+      <button type="button" id="blCerrar" class="sec chico" title="Ocultar">×</button>
+    </div>
+    <div id="blLista" class="bl-lista"></div>
+    <div class="bl-pie">
+      <button type="button" id="blRevisar" class="sec chico" title="El revisor lee el modelo (sin modificarlo) y agrega hallazgos con evidencia a la hoja «Backlog»">Revisar modelo</button>
+      <span class="espacio"></span>
+      <button type="button" id="blImplementar" class="chico" disabled title="Ejecutor + verificador independiente, un ítem a la vez">Implementar</button>
+    </div>
+  </section>
+
+  <main id="chat" aria-live="polite"></main>
+
+  <template id="tplBienvenida">
+    <div class="bienvenida">
+      <p><strong>¿Qué hacemos en tu libro?</strong></p>
+      <p class="muted">Trabajo por partes: verás en vivo lo que pienso, cada acción sobre el libro y su resultado. Puedes detenerme o deshacer lo último que hice.</p>
+      <p class="muted">Adjunta archivos (Excel, CSV, PDF, Word) o fotos con 📎, arrastrándolos aquí o pegando una captura: las fotos las veo directamente y los archivos los analizo con Python para llevar los resultados al libro.</p>
+      <div class="sugerencias">
+        <button type="button" class="chip" data-texto="Hazme un modelo inmobiliario pequeño">Modelo inmobiliario pequeño</button>
+        <button type="button" class="chip" data-texto="Explícame qué hay en este libro y cómo está armado">Explícame este libro</button>
+        <button type="button" class="chip" data-texto="Revisa este modelo y arma el backlog">Revisar modelo y armar backlog</button>
+        <button type="button" class="chip" data-texto="Prepara el paquete de cifras de este modelo para PowerPoint. Usa celdas verificadas, identifica el corte y señala los pendientes.">Preparar para PPT</button>
+        <button type="button" class="chip" data-adjuntar="1">📎 Analizar un archivo o foto</button>
+      </div>
+    </div>
+  </template>
+
+  <form id="form" autocomplete="off">
+    <div id="adjuntos" class="adjuntos" hidden></div>
+    <textarea id="entrada" rows="2" placeholder="Escribe tu pedido… (Enter envía · Shift+Enter nueva línea · pega o arrastra archivos y fotos)"></textarea>
+    <div class="fila opciones">
+      <label title="Rápido: piensa poco en cada paso. Equilibrado: rápido, y piensa más cuando algo falla. Profundo: piensa más en cada paso (más lento).">Velocidad
+        <select id="velocidad">
+          <option value="rapido">Rápido</option>
+          <option value="equilibrado" selected>Equilibrado</option>
+          <option value="profundo">Profundo</option>
+        </select>
+      </label>
+      <label title="Qué cambios te pido confirmar antes de aplicarlos.">Confirmar
+        <select id="confirmacion">
+          <option value="riesgosas" selected>Solo riesgosos</option>
+          <option value="siempre">Todos los cambios</option>
+          <option value="nunca">Nunca</option>
+        </select>
+      </label>
     </div>
     <div class="fila botones">
-      <button type="button" id="nuevo" class="sec">Nueva conversación</button>
+      <button type="button" id="adjuntar" class="sec" title="Adjuntar archivos o fotos (también puedes arrastrarlos o pegar una captura). Las fotos van dentro de tu mensaje al modelo.">📎</button>
+      <input type="file" id="archivo" multiple hidden accept=".csv,.tsv,.txt,.xlsx,.xlsm,.xls,.json,.pdf,.docx,.md,.xml,image/*" />
+      <button type="button" id="deshacer" class="sec" disabled title="Revierte las celdas y hojas que cambió el último pedido">↶ Deshacer</button>
+      <button type="button" id="prepararPpt" class="sec" title="Prepara cifras con fuentes para una presentación en PowerPoint" aria-label="Preparar para PPT">PPT</button>
+      <span class="espacio"></span>
+      <button type="button" id="detener" class="peligro" hidden>■ Detener</button>
       <button type="submit" id="enviar">Enviar</button>
     </div>
   </form>
 
+  <script src="analisis.js"></script>
   <script src="agent.js"></script>
   <script src="functions.js"></script>
   <script src="taskpane.js"></script>

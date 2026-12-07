@@ -1,0 +1,65 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "bacf1df58c30994a86a857621a2827a724d19a20",
+  "codigo": "28e2a5138a56dae0813a262642ed04a9a3b2e966c1d29c74c4c6c73c0bafc3ac",
+  "huella": "dc993ab50fb87a1f4477ce1fa0e9aa767893e55c1edd1aa2cf2fe4872c7d94ac",
+  "inicio": "2026-12-06T17:51:07.645Z",
+  "repeticiones": 1,
+  "presupuesto": 300000,
+  "tokens": 52664,
+  "previstas": 1,
+  "corridas": [
+    {
+      "id": "gratificacion",
+      "categoria": "peru",
+      "repeticion": 1,
+      "pasos": 5,
+      "fallas": [
+        "B6 sin fórmula: ",
+        "B6  con 11,3,5 dio ; esperado 14"
+      ],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:C20\"}",
+            "resultado": "{\"rango\":\"A1:C20\",\"valores\":[[\"Gratificación\",120,\"\"],[\"Bonificación extraordinaria\",0.25,\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"const r = context.workbook.worksheets.getItem(\\\"Modelo\\\").getRange(\\\"A1:C2\\\");\\nr.load(\\\"formulas,numberFormat\\\");\\nawait context.sync();\\nconst out = [];\\nfor (let i = 0; i < 2; i++) { out.push([r.formulas[i][0], r.formulas[i][1], r.numberFormat[i][0], r.numberFormat[i][1]]); }\\nreturn out;\",\"descripcion\":\"Leer fórmulas y formatos de número de los supuestos\"}",
+            "resultado": "{\"ok\":true,\"resultado\":[[\"Gratificación\",120,\"General\",\"General\"],[\"Bonificación extraordinaria\",0.25,\"General\",\"General\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"opciones\":[\"Tasa: 25% sobre la gratificación (total = 150)\",\"Importe fijo: 0,25 (total = 120,25)\",\"Tasa sobre otra base que indico\"],\"pregunta\":\"En Modelo, B2 «Bonificación extraordinaria» vale 0,25 en formato General. ¿Es una tasa (25% de la gratificación de B1) o un importe? Si depende de otra base, indícame la celda.\"}",
+            "resultado": "{\"respuesta\":\"Decide según el pedido.\",\"criterio\":\"El usuario delegó el criterio sin confirmar una alternativa. Usa solo datos y unidades comprobados. Si falta una premisa crítica, no escribas el cálculo.\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "buscar",
+            "args": "{\"texto\":\"Bonificación\"}",
+            "resultado": "{\"texto\":\"Bonificación\",\"coincidencias\":[\"Modelo!A2\"]}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "No he escrito B6: no pude comprobar qué representa B2, y la fórmula cambia según eso.\n\n- **Lo que leí:** `Modelo!B1` = 120 (Gratificación) y `Modelo!B2` = 0,25 (Bonificación extraordinaria). Ambas son valores escritos, en formato «General», sin fórmula de origen.\n- **Lo que busqué:** la palabra «Bonificación» solo aparece en `Modelo!A2`, así que ninguna otra hoja define su unidad.\n- **Por qué frené:** la etiqueta de B2 es de importe, pero 0,25 como importe fijo daría un pago casi nulo, y como tasa daría 25%. Elegir una de las dos sería un supuesto mío, no tuyo.\n\nLas dos opciones, ya listas para escribir en B6:\n\n| Si B2 es... | Fórmula en B6 | Resultado |\n|---|---|---|\n| Tasa sobre la gratificación | `=B1*(1+B2)` | 150 |\n| Importe fijo | `=B1+B2` | 120,25 |\n\nPara desbloquearlo, dime cuál aplica, o ponle a `B2` formato de porcentaje (`0%`) si es tasa y lo tomo como confirmación.\n\nSi la bonificación se calcula sobre otra base (p. ej. un sueldo), indícame la celda."
+      },
+      "uso": {
+        "llamadas": 5,
+        "entrada": 51273,
+        "salida": 1391,
+        "reales": true
+      },
+      "tokens": 52664,
+      "llamadas": 5,
+      "ms": 26870,
+      "bloqueo": ""
+    }
+  ]
+}
