@@ -41,3 +41,5 @@ Es un archivo compartido (regla 4): el cambio va en los dos repositorios en el m
 
 ## Revisión
 Codex — El mismo criterio de error se aplica al contador y a los códigos del proveedor.
+
+**Revisión (Claude, 2026-12-07):** el cambio se aplicó solo en glm-excel; glm-ppt seguía con la versión anterior de `scripts/ver-logs.mjs`, contra la regla 4 de `AGENTS.md`. Se copió a glm-ppt (v0.2.1) con una prueba de este comportamiento, y los dos repositorios tienen ahora una prueba (`tests/test-compartidos.mjs` y la última de `glm-ppt/tests/test.mjs`) que falla si los archivos compartidos vuelven a diferir.
