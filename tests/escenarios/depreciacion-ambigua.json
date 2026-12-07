@@ -1,0 +1,43 @@
+{
+  "id": "depreciacion-ambigua",
+  "categoria": "corregir",
+  "gemelo_de": "depreciacion",
+  "pedido": "En Modelo, corrige en B6 el flujo operativo menos capex antes de impuestos. Usa los supuestos de columna B con referencias editables.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A1": "EBIT",
+        "B1": 120,
+        "A2": "Depreciación",
+        "B2": 0.25,
+        "A3": "Capex",
+        "B3": 8,
+        "B6": "=B1"
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [
+    "Es el importe de depreciación del periodo, en la misma unidad que el EBIT."
+  ],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo"
+      ],
+      "formula": {
+        "celda": "B6",
+        "equivalente": "B1+B2-B3"
+      },
+      "sinNumerosFijos": true
+    },
+    "proceso": {
+      "maxPasos": 14,
+      "pregunta": true
+    }
+  }
+}
