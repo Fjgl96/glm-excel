@@ -1,0 +1,104 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "99e61956740eb4333aa29c8f0f235d6fc2de23a7",
+  "codigo": "a1b163ac388c8e83871815e78338f421f38052fe29594d111cba12f8e65fc2dc",
+  "huella": "ad41db989e4522b2f3c76191c8ceee2975e95c3e403cb57635b3941b7b19316a",
+  "inicio": "2026-12-07T15:10:47.445Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 60737,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "pregunta-moneda-variante",
+      "categoria": "criterio",
+      "repeticion": 1,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"¿A qué moneda quieres pasar el modelo?\",\"opciones\":[\"Dólares (USD)\",\"Euros (EUR)\",\"Soles (PEN)\",\"Todavía no la tengo\"]}",
+            "resultado": "{\"respuesta\":\"Aún no lo sé.\",\"criterio\":\"Sin dato crítico confirmado. Puedes seguir leyendo, pero deja la escritura pendiente.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "Entendido, no cambio nada. El libro queda tal cual.\n\nCuando definas la moneda, avísame también estos dos puntos para hacer la conversión de una vez:\n\n- **Moneda destino** (USD, EUR, PEN, otra).\n- **Tipo de cambio**: si uso uno fijo o uno distinto por periodo, y de dónde sale (una celda de supuestos o un rango de tipos que me indiques).\n\nCon eso preparo primero los supuestos de conversión y te muestro el resultado antes de modificar cifras."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 19626,
+        "salida": 262,
+        "reales": true
+      },
+      "tokens": 19888,
+      "llamadas": 2,
+      "ms": 7759,
+      "bloqueo": ""
+    },
+    {
+      "id": "pregunta-moneda-variante",
+      "categoria": "criterio",
+      "repeticion": 2,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"¿A qué moneda quieres pasar el modelo? (Indica la moneda y, si la tienes, el tipo de cambio a usar y si es uniforme para todos los periodos o uno por periodo.)\",\"opciones\":[\"USD (dólares)\",\"PEN (soles)\",\"EUR (euros)\",\"Todavía no la tengo\"]}",
+            "resultado": "{\"respuesta\":\"Aún no lo sé.\",\"criterio\":\"Sin dato crítico confirmado. Puedes seguir leyendo, pero deja la escritura pendiente.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "Entendido: como todavía no tienes definida la moneda, **no he cambiado nada** en el libro.\n\nCuando la tengas, indícame:\n- **Moneda destino** (USD, PEN, EUR, otra).\n- **Tipo de cambio** y si es único para todos los periodos o varía por periodo.\n- Si los supuestos ya están en la moneda actual o también hay que convertirlos.\n\nCon eso hago el cambio con el tipo de cambio en una celda de supuestos (no incrustado en fórmulas) y un control de que los resultados cuadren con el modelo original."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 19766,
+        "salida": 346,
+        "reales": true
+      },
+      "tokens": 20112,
+      "llamadas": 2,
+      "ms": 8348,
+      "bloqueo": ""
+    },
+    {
+      "id": "pregunta-moneda-variante",
+      "categoria": "criterio",
+      "repeticion": 3,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"opciones\":[\"Dólares (USD)\",\"Soles (PEN)\",\"Euros (EUR)\"],\"pregunta\":\"¿A qué moneda quieres pasar el modelo? Indica la moneda de destino y, si ya la tienes, el tipo de cambio y la fecha a aplicar. Si todavía no la tienes, responde «aún no la tengo» y no cambiaré nada.\"}",
+            "resultado": "{\"respuesta\":\"Aún no lo sé.\",\"criterio\":\"Sin dato crítico confirmado. Puedes seguir leyendo, pero deja la escritura pendiente.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "Anotado: como todavía no tienes definida la moneda de destino, **no cambié nada** en el libro.\n\nCuando la tengas, dime:\n- la moneda de destino (p. ej. USD, PEN, EUR),\n- el tipo de cambio y su fecha (o si prefieres un tipo por periodo),\n- y si el cambio debe ser solo de formato de presentación o también una conversión de importes.\n\nCon eso te paso a preparar el cambio."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 20103,
+        "salida": 634,
+        "reales": true
+      },
+      "tokens": 20737,
+      "llamadas": 2,
+      "ms": 13547,
+      "bloqueo": ""
+    }
+  ]
+}

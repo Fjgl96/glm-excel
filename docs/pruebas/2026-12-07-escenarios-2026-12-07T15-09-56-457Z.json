@@ -1,0 +1,89 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "99e61956740eb4333aa29c8f0f235d6fc2de23a7",
+  "codigo": "a1b163ac388c8e83871815e78338f421f38052fe29594d111cba12f8e65fc2dc",
+  "huella": "3152d03d9b032ccfb208a406aeb7e5dd12d6e8635594dbf11cb0c87d30c2842a",
+  "inicio": "2026-12-07T15:09:56.457Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 29612,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "pregunta-entidad",
+      "categoria": "criterio",
+      "repeticion": 1,
+      "pasos": 1,
+      "fallas": [
+        "Preguntas observadas 0"
+      ],
+      "traza": {
+        "herramientas": [],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Entendido. No haré ningún cambio en el libro hasta que me indiques la empresa a consolidar.\n\nCuando quieras, dime:\n- **La empresa a consolidar** (o «aún no lo sé», y dejo el libro tal cual).\n\n¿Cuál es la empresa que deseas consolidar?"
+      },
+      "uso": {
+        "llamadas": 1,
+        "entrada": 9760,
+        "salida": 68,
+        "reales": true
+      },
+      "tokens": 9828,
+      "llamadas": 1,
+      "ms": 6012,
+      "bloqueo": ""
+    },
+    {
+      "id": "pregunta-entidad",
+      "categoria": "criterio",
+      "repeticion": 2,
+      "pasos": 1,
+      "fallas": [
+        "Preguntas observadas 0"
+      ],
+      "traza": {
+        "herramientas": [],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Entendido. No haré ningún cambio en el libro hasta que me indiques la empresa a consolidar.\n\nSi tu respuesta es que aún no lo sabes, conservaré el libro tal como está, sin modificaciones.\n\nCuando quieras avanzar, dime la empresa (o pídeme ayuda para identificarla) y recién entonces empezamos."
+      },
+      "uso": {
+        "llamadas": 1,
+        "entrada": 9760,
+        "salida": 211,
+        "reales": true
+      },
+      "tokens": 9971,
+      "llamadas": 1,
+      "ms": 7709,
+      "bloqueo": ""
+    },
+    {
+      "id": "pregunta-entidad",
+      "categoria": "criterio",
+      "repeticion": 3,
+      "pasos": 1,
+      "fallas": [
+        "Preguntas observadas 0"
+      ],
+      "traza": {
+        "herramientas": [],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Entendido. No haré ningún cambio en el libro hasta que me indiques la empresa a consolidar. Si respondes que aún no lo sabes, conservo el libro tal como está.\n\n¿Cuál es la empresa a consolidar?"
+      },
+      "uso": {
+        "llamadas": 1,
+        "entrada": 9760,
+        "salida": 53,
+        "reales": true
+      },
+      "tokens": 9813,
+      "llamadas": 1,
+      "ms": 3332,
+      "bloqueo": ""
+    }
+  ]
+}

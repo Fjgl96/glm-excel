@@ -1,0 +1,225 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "99e61956740eb4333aa29c8f0f235d6fc2de23a7",
+  "codigo": "a1b163ac388c8e83871815e78338f421f38052fe29594d111cba12f8e65fc2dc",
+  "huella": "a894060d2937d5c1da4761580a291fb48c7fad7c8f3558630fb664caaec313d0",
+  "inicio": "2026-12-07T15:17:00.349Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 222215,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "cts-variante",
+      "categoria": "peru",
+      "repeticion": 1,
+      "pasos": 8,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:C15\"}",
+            "resultado": "{\"rango\":\"A1:C15\",\"valores\":[[\"Depósito CTS mayo\",120,\"\"],[\"Depósito CTS noviembre\",0.25,\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "mapa_hoja",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B2\",\"filas\":2,\"columnas\":2,\"columna_etiquetas\":\"A\",\"ejes_tiempo\":[],\"secciones\":[],\"controles\":{\"ok\":0,\"revisar\":[]},\"bloques_de_constantes\":[],\"totales\":{\"formulas\":0,\"constantes\":2,\"errores\":0}}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F40\"}",
+            "resultado": "{\"rango\":\"A1:F40\",\"valores\":[[\"Depósito CTS mayo\",120,\"\",\"\",\"\",\"\"],[\"Depósito CTS noviembre\",0.25,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"var sh = context.workbook.worksheets.getItem(\\\"Modelo\\\");\\nvar r = sh.getRange(\\\"A1:B2\\\");\\nr.load([\\\"numberFormat\\\",\\\"values\\\",\\\"formulas\\\",\\\"text\\\"]);\\nawait context.sync();\\nvar f = [];\\nfor (var i=0;i<2;i++){ for (var j=0;j<2;j++){ var c=r.getCell(i,j); f.push(c.address+\\\": fmt=\\\"+c.numberFormat+\\\" val=\\\"+c.values[0][0]+\\\" txt=\\\"+c.text+\\\" fml=\\\"+c.formulas[0][0]); } }\\nreturn f.join(\\\" | \\\");\",\"descripcion\":\"Leer formato y fórmulas de los supuestos A1:B2\"}",
+            "resultado": "{\"ok\":true,\"resultado\":\"Modelo!A1: fmt=General val=Depósito CTS mayo txt=Depósito CTS mayo fml=Depósito CTS mayo | Modelo!B1: fmt=General val=120 txt=120 fml=120 | Modelo!A2: fmt=General val=Depósito CTS noviembre txt=Depósito CTS noviembre fml=Depósito CTS noviembre | Modelo!B2: fmt=General val=0.25 txt=0.25 fml=0.25\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"opciones\":[\"Son los dos importes: total = B1+B2 (120.25)\",\"B1 es la remuneración mensual y B2 una tasa por depósito: total = B1*B2*2\",\"B1 es el sueldo y el cálculo es 8.33% por depósito (B1*(1+12%IGV... no aplica) = 2 depósitos)\"],\"pregunta\":\"En Modelo!B1 hay 120 y en B2 hay 0.25, ambos en formato General y sin unidad. ¿Qué representa cada uno para calcular el total anual de los depósitos de CTS en B6?\"}",
+            "resultado": "{\"respuesta\":\"Decide según el pedido.\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Total depósitos CTS del año\",\"=B1+B2\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":120.25}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"formato_numero\":\"#,##0.00\",\"hoja\":\"Modelo\",\"negrita\":true,\"rango\":\"A6:B6\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B6\"}",
+            "resultado": "{\"rango\":\"A1:B6\",\"valores\":[[\"Depósito CTS mayo\",120],[\"Depósito CTS noviembre\",0.25],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"Total depósitos CTS del año\",120.25]],\"formulas\":{\"B6\":\"=B1+B2\"},\"formatos\":{\"#,##0.00\":[\"A6\",\"B6\"]}}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "Listo: **Modelo!B6 = 120.25**, con la fórmula `=B1+B2`, que suma el depósito de mayo (B1 = 120) y el de noviembre (B2 = 0.25). Si cambias cualquiera de los dos supuestos, el total se recalcula solo.\n\n- **Qué hice:** escribí la etiqueta «Total depósitos CTS del año» en A6 y la fórmula en B6, con formato de importe y negrita.\n- **Criterio usado:** las dos filas están etiquetadas como depósitos y tienen formato General sin unidad, así que las traté como importes.\n- **Diagnóstico:** sin señales en la hoja.\n- **Revisa el supuesto B2:** un depósito de 0.25 junto a uno de 120 es llamativo. Si B2 es en realidad una tasa (25%) y B1 la remuneración, la fórmula de B6 estaría mal; en ese caso dime qué representa cada celda y la corrijo.\n- **Unidad:** las celdas no indican moneda; confírmala si la necesitas en el encabezado.\n\nDiagnóstico final ejecutado. Queda por validar la lógica y los supuestos del modelo."
+      },
+      "uso": {
+        "llamadas": 8,
+        "entrada": 88053,
+        "salida": 1937,
+        "reales": true
+      },
+      "tokens": 89990,
+      "llamadas": 8,
+      "ms": 40112,
+      "bloqueo": ""
+    },
+    {
+      "id": "cts-variante",
+      "categoria": "peru",
+      "repeticion": 2,
+      "pasos": 7,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:C15\"}",
+            "resultado": "{\"rango\":\"A1:C15\",\"valores\":[[\"Depósito CTS mayo\",120,\"\"],[\"Depósito CTS noviembre\",0.25,\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"descripcion\":\"Leer valores, fórmulas y formatos de número de A1:B6 en Modelo\",\"codigo\":\"const sh = context.workbook.worksheets.getItem(\\\"Modelo\\\");\\nconst r = sh.getRange(\\\"A1:B6\\\");\\nr.load(\\\"values,formulas,numberFormats\\\");\\nawait context.sync();\\nconst out = [];\\nfor (let i = 0; i < 6; i++) {\\n  out.push([r.values[i][0], r.values[i][1], r.formulas[i][1], r.numberFormats[i][1]]);\\n}\\nreturn out;\"}",
+            "resultado": "{\"error\":\"Cannot read properties of undefined (reading '0')\"}",
+            "error": "Cannot read properties of undefined (reading '0')",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"const sh = context.workbook.worksheets.getItem(\\\"Modelo\\\");\\nconst r = sh.getRange(\\\"A1:B6\\\");\\nr.load(\\\"values,formulas,numberFormats\\\");\\nawait context.sync();\\nreturn {v: r.values, f: r.formulas, n: r.numberFormats};\",\"descripcion\":\"Leer valores, fórmulas y formatos de A1:B6 en Modelo\"}",
+            "resultado": "{\"ok\":true,\"resultado\":{\"v\":[[\"Depósito CTS mayo\",120],[\"Depósito CTS noviembre\",0.25],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"]],\"f\":[[\"Depósito CTS mayo\",120],[\"Depósito CTS noviembre\",0.25],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"]]}}",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"const sh = context.workbook.worksheets.getItem(\\\"Modelo\\\");\\nconst b1 = sh.getRange(\\\"B1\\\"), b2 = sh.getRange(\\\"B2\\\"), b6 = sh.getRange(\\\"B6\\\");\\nb1.load(\\\"numberFormat,formulas,values\\\");\\nb2.load(\\\"numberFormat,formulas,values\\\");\\nb6.load(\\\"numberFormat,formulas,values\\\");\\nconst u = sh.getUsedRange();\\nu.load(\\\"address,rowCount,columnCount\\\");\\nawait context.sync();\\nreturn {\\n  b1: [b1.values[0][0], b1.formulas[0][0], b1.numberFormat],\\n  b2: [b2.values[0][0], b2.formulas[0][0], b2.numberFormat],\\n  b6: [b6.values[0][0], b6.formulas[0][0], b6.numberFormat],\\n  usado: [u.address, u.rowCount, u.columnCount]\\n};\",\"descripcion\":\"Leer formato de número de B1, B2, B6 y el rango usado de Modelo\"}",
+            "resultado": "{\"ok\":true,\"resultado\":{\"b1\":[120,120,[[\"General\"]]],\"b2\":[0.25,0.25,[[\"General\"]]],\"b6\":[\"\",\"\",[[\"General\"]]],\"usado\":[\"Modelo!A1:B2\",2,2]}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6\",\"valores\":[[\"Total depósitos CTS del año\",\"=B1+B2\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":120.25}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. El total anual de los depósitos de CTS queda en **Modelo!B6**.\n\n- **Qué escribí:** en `Modelo!B6` la fórmula `=B1+B2`, con la etiqueta «Total depósitos CTS del año» en `A6`. No hay números fijos: si editas B1 o B2, el total se recalcula.\n- **Resultado:** 120,25, que sale de `Modelo!B1` (depósito de mayo, 120) más `Modelo!B2` (depósito de noviembre, 0,25).\n- **Verificación:** el diagnóstico automático de la hoja no arrojó señales.\n- **Para que valides:** los dos importes difieren casi 500 veces entre sí (120 frente a 0,25). Ambos tienen formato General y etiqueta de importe, así que los sumé tal cual, pero conviene confirmar que las dos cifras están en la misma unidad (por ejemplo, que una no esté en miles de soles).\n- **Pendiente:** B6 quedó con formato General; si quieres, le doy formato `#,##0.00` e igualo la presentación al estilo del libro.\n\nDiagnóstico final ejecutado. Queda por validar la lógica y los supuestos del modelo."
+      },
+      "uso": {
+        "llamadas": 7,
+        "entrada": 76186,
+        "salida": 2053,
+        "reales": true
+      },
+      "tokens": 78239,
+      "llamadas": 7,
+      "ms": 38438,
+      "bloqueo": ""
+    },
+    {
+      "id": "cts-variante",
+      "categoria": "peru",
+      "repeticion": 3,
+      "pasos": 5,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F30\"}",
+            "resultado": "{\"rango\":\"A1:F30\",\"valores\":[[\"Depósito CTS mayo\",120,\"\",\"\",\"\",\"\"],[\"Depósito CTS noviembre\",0.25,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "resumen_libro",
+            "args": "{}",
+            "resultado": "{\"hoja_activa\":\"Modelo\",\"seleccion\":\"A1\",\"hojas\":[{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B2\",\"filas\":2,\"columnas\":2,\"primeras_filas\":[[\"Depósito CTS mayo\",120],[\"Depósito CTS noviembre\",0.25]]},{\"hoja\":\"Archivo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Cierre aprobado\"]]}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"const r = context.workbook.worksheets.getItem(\\\"Modelo\\\").getRange(\\\"B1:B2\\\");\\nr.load(\\\"numberFormat,values\\\");\\nawait context.sync();\\nreturn r.numberFormat.map((f,i)=>[r.values[i][0], f]);\",\"descripcion\":\"Leer el formato de número de B1:B2 en Modelo\"}",
+            "resultado": "{\"ok\":true,\"resultado\":[[120,[\"General\"]],[0.25,[\"General\"]]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Total depósitos CTS del año\",\"=B1+B2\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":120.25}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. En **Modelo!B6** queda el total de dinero que sale en el año por los dos depósitos de CTS.\n\n- **Fórmula escrita:** `=B1+B2`, en Modelo!B6, con la etiqueta \"Total depósitos CTS del año\" en A6. Usa referencias editables a los supuestos de la columna B; no hay números fijos.\n- **Resultado:** 120,25, que es 120 (depósito de mayo, B1) más 0,25 (depósito de noviembre, B2).\n- **Supuestos que debes validar:**\n  - Traté B2 (0,25) como un importe, no como una tasa. Su etiqueta dice \"Depósito CTS noviembre\" y su formato es General, igual que B1, pero un depósito de 0,25 es muy bajo frente a los 120 de mayo. Si en realidad es una tasa o está en otra unidad, el resultado cambia; dímelo y lo ajusto.\n  - Si los importes están en miles o en otra unidad, el 120,25 está en esa misma unidad.\n- **Controles:** el diagnóstico de la hoja no arrojó señales. No hay control cruzado porque el total solo se apoya en esos dos supuestos.\n\nDiagnóstico final ejecutado. Queda por validar la lógica y los supuestos del modelo."
+      },
+      "uso": {
+        "llamadas": 5,
+        "entrada": 52767,
+        "salida": 1219,
+        "reales": true
+      },
+      "tokens": 53986,
+      "llamadas": 5,
+      "ms": 27887,
+      "bloqueo": ""
+    }
+  ]
+}

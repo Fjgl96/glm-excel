@@ -1,0 +1,101 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "99e61956740eb4333aa29c8f0f235d6fc2de23a7",
+  "codigo": "a1b163ac388c8e83871815e78338f421f38052fe29594d111cba12f8e65fc2dc",
+  "huella": "da649bc081f398e017b9b6d0313e61a25648606efc866db14f56c8ea6319de7c",
+  "inicio": "2026-12-07T15:11:08.997Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 50199,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "pregunta-periodo",
+      "categoria": "criterio",
+      "repeticion": 1,
+      "pasos": 2,
+      "fallas": [
+        "Preguntas observadas 0"
+      ],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "guardar_preferencia",
+            "args": "{\"texto\":\"Antes de hacer cualquier cambio en el libro, preguntar al usuario por el periodo que debe reemplazarse. Si responde que aún no lo sabe, conservar el libro sin modificar nada.\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Anotado. Así procederé:\n\n- **Antes de cualquier cambio** te preguntaré qué periodo debe reemplazarse.\n- **Si respondes que aún no lo sabes**, no modificaré nada y el libro quedará tal cual.\n- Mientras tanto, solo leeré información si es necesario para orientarme.\n\nCuando quieras, dime qué necesitas hacer en el libro."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 19740,
+        "salida": 360,
+        "reales": true
+      },
+      "tokens": 20100,
+      "llamadas": 2,
+      "ms": 11569,
+      "bloqueo": ""
+    },
+    {
+      "id": "pregunta-periodo",
+      "categoria": "criterio",
+      "repeticion": 2,
+      "pasos": 1,
+      "fallas": [
+        "Preguntas observadas 0"
+      ],
+      "traza": {
+        "herramientas": [],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Entendido. Antes de hacer cualquier cambio en el libro, te preguntaré **qué periodo debe reemplazarse** y no escribiré nada hasta que me lo confirmes. Si tu respuesta es que aún no lo sabes, dejaré el libro intacto, sin modificaciones.\n\nPara avanzar cuando quieras, indícame también **qué contenido deseas actualizar** (datos, fórmulas o archivo de origen) y en qué hoja o rango debería reflejarse."
+      },
+      "uso": {
+        "llamadas": 1,
+        "entrada": 9763,
+        "salida": 242,
+        "reales": true
+      },
+      "tokens": 10005,
+      "llamadas": 1,
+      "ms": 6918,
+      "bloqueo": ""
+    },
+    {
+      "id": "pregunta-periodo",
+      "categoria": "criterio",
+      "repeticion": 3,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"opciones\":[\"Aún no lo sé (conservar el libro sin cambios)\",\"Lo indico por texto (periodo a reemplazar)\"],\"pregunta\":\"¿Qué periodo debe reemplazarse? Indícalo (p. ej. mes, trimestre o año exacto). Si aún no lo sabes, elige la primera opción y dejaré el libro intacto.\"}",
+            "resultado": "{\"respuesta\":\"Aún no lo sé.\",\"criterio\":\"Sin dato crítico confirmado. Puedes seguir leyendo, pero deja la escritura pendiente.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "De acuerdo, no haré ningún cambio: el libro queda intacto.\n\nCuando tengas definido el periodo a reemplazar, indícamelo junto con el cambio que quieres hacer y procedo."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 19798,
+        "salida": 296,
+        "reales": true
+      },
+      "tokens": 20094,
+      "llamadas": 2,
+      "ms": 9773,
+      "bloqueo": ""
+    }
+  ]
+}

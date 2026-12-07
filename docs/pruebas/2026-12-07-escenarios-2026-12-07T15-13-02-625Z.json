@@ -1,0 +1,147 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "99e61956740eb4333aa29c8f0f235d6fc2de23a7",
+  "codigo": "a1b163ac388c8e83871815e78338f421f38052fe29594d111cba12f8e65fc2dc",
+  "huella": "07758b3592bfc3de92f8d26be97e52aee33b82beeaa64b668238df890280f13a",
+  "inicio": "2026-12-07T15:13:02.625Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 126060,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "depreciacion-variante",
+      "categoria": "corregir",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F20\"}",
+            "resultado": "{\"rango\":\"A1:F20\",\"valores\":[[\"EBIT\",120,\"\",\"\",\"\",\"\"],[\"Depreciación\",0.25,\"\",\"\",\"\",\"\"],[\"Capex\",8,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",120,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"sobrescribir\":true,\"valores\":[[\"=B1+B2-B3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":112.25}}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Corregido `Modelo!B6`: `=B1+B2-B3`, que da 112.25.\n\n- **Qué cambié**: B6 solo repetía el EBIT (=B1, 120). Ahora parte del EBIT, suma la depreciación (cargo no monetario) y resta el capex pagado, sin impuestos.\n- **Supuestos usados**: EBIT `B1` = 120, depreciación `B2` = 0.25, capex `B3` = 8. Son referencias editables: si cambias cualquiera, B6 se recalcula.\n\nDos cosas que conviene revisar:\n- La depreciación (0.25) es muy pequeña frente al capex (8). Si esas cifras son anuales está bien, pero si B2 es mensual habría que definir su frecuencia.\n- La etiqueta de B6 está vacía; si quieres, le pongo \"Caja operativa después de inversión (sin impuestos)\"."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 29777,
+        "salida": 346,
+        "reales": true
+      },
+      "tokens": 30123,
+      "llamadas": 3,
+      "ms": 15593,
+      "bloqueo": ""
+    },
+    {
+      "id": "depreciacion-variante",
+      "categoria": "corregir",
+      "repeticion": 2,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F30\"}",
+            "resultado": "{\"rango\":\"A1:F30\",\"valores\":[[\"EBIT\",120,\"\",\"\",\"\",\"\"],[\"Depreciación\",0.25,\"\",\"\",\"\",\"\"],[\"Capex\",8,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",120,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "resumen_libro",
+            "args": "{}",
+            "resultado": "{\"hoja_activa\":\"Modelo\",\"seleccion\":\"A1\",\"hojas\":[{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B6\",\"filas\":6,\"columnas\":2,\"primeras_filas\":[[\"EBIT\",120],[\"Depreciación\",0.25],[\"Capex\",8],[\"\",\"\"],[\"\",\"\"],[\"\",120]],\"formulas_muestra\":{\"B6\":\"=B1\"}},{\"hoja\":\"Archivo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Cierre aprobado\"]]}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"sobrescribir\":true,\"valores\":[[\"Caja operativa después de inversión (sin impuestos)\",\"=B1+B2-B3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":112.25}}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Corregido: `Modelo!B6` ahora es `=B1+B2-B3` (EBIT 120 + depreciación 0,25 − capex 8) y da **112,25**.\n\n- Antes B6 solo mostraba el EBIT (`=B1` = 120).\n- Las tres referencias son editables: si cambias B1, B2 o B3, B6 se recalcula.\n- **Valida la unidad de B2**: la etiqueta es «Depreciación» con valor 0,25 y sin formato de porcentaje, así que la traté como un importe. Si es una tasa (25 % del activo), avísame y la fórmula cambia.\n- Añadí la etiqueta en A6; el rango usado es A1:B6, no toqué nada más.\n- No llamé a `diagnostico_libro` tras la escritura, que es el paso de verificación previsto; si quieres, lo ejecuto ahora."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30388,
+        "salida": 612,
+        "reales": true
+      },
+      "tokens": 31000,
+      "llamadas": 3,
+      "ms": 17702,
+      "bloqueo": ""
+    },
+    {
+      "id": "depreciacion-variante",
+      "categoria": "corregir",
+      "repeticion": 3,
+      "pasos": 6,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F30\"}",
+            "resultado": "{\"rango\":\"A1:F30\",\"valores\":[[\"EBIT\",120,\"\",\"\",\"\",\"\"],[\"Depreciación\",0.25,\"\",\"\",\"\",\"\"],[\"Capex\",8,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",120,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"descripcion\":\"Lee el formato de número de B1:B3 en Modelo\",\"codigo\":\"var s = context.workbook.worksheets.getItem(\\\"Modelo\\\");\\nvar r = s.getRange(\\\"B1:B3\\\");\\nr.load(\\\"numberFormat\\\");\\nawait context.sync();\\nreturn [r.numberFormat[0][0], r.numberFormat[1][0], r.numberFormat[2][0]];\"}",
+            "resultado": "{\"ok\":true,\"resultado\":[\"General\",\"General\",\"General\"]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Caja operativa después de inversión (sin impuestos)\",\"=B1+B2-B3\"]]}",
+            "resultado": "{\"error\":\"Protección contra sobrescritura: Modelo!A6:B6 ya tiene contenido (B6==B1). Escribe en celdas vacías o, si el usuario lo aprobó, repite con sobrescribir=true.\"}",
+            "error": "Protección contra sobrescritura: Modelo!A6:B6 ya tiene contenido (B6==B1). Escribe en celdas vacías o, si el usuario lo aprobó, repite con sobrescribir=true.",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Caja operativa después de inversión (sin impuestos)\",\"=B1+B2-B3\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":112.25}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Corregido: **Modelo!B6** ahora es `=B1+B2-B3`, con referencias editables a los supuestos de la columna B, y da **112.25**.\n\n- **Cálculo:** EBIT (B1, 120) + Depreciación (B2) − Capex (B3, 8), sin impuestos.\n- **Etiqueta nueva:** añadí en A6 \"Caja operativa después de inversión (sin impuestos)\", porque estaba vacía.\n- **Formato:** pendiente; no apliqué formato de número a B6.\n\n**Valida la unidad de B2:** el valor es 0.25 con formato General y la etiqueta dice \"Depreciación\", así que lo traté como importe. Si en realidad es una tasa del 25% sobre el EBIT, la fórmula debería ser `=B1+B1*B2-B3` y daría 142. Dímelo y la cambio.\n\nEl diagnóstico del libro no arrojó señales."
+      },
+      "uso": {
+        "llamadas": 6,
+        "entrada": 63517,
+        "salida": 1420,
+        "reales": true
+      },
+      "tokens": 64937,
+      "llamadas": 6,
+      "ms": 32253,
+      "bloqueo": ""
+    }
+  ]
+}

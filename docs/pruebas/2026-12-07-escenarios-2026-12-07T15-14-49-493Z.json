@@ -1,0 +1,215 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "99e61956740eb4333aa29c8f0f235d6fc2de23a7",
+  "codigo": "a1b163ac388c8e83871815e78338f421f38052fe29594d111cba12f8e65fc2dc",
+  "huella": "e1ae99c608a65ced900f25a3ea7af5b7ccfb8dc0a0c6813574cc86cf8c1697f2",
+  "inicio": "2026-12-07T15:14:49.493Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 208299,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "balance-variante",
+      "categoria": "construir",
+      "repeticion": 1,
+      "pasos": 8,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "mapa_hoja",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B3\",\"filas\":3,\"columnas\":2,\"columna_etiquetas\":\"A\",\"ejes_tiempo\":[],\"secciones\":[],\"controles\":{\"ok\":0,\"revisar\":[]},\"bloques_de_constantes\":[],\"totales\":{\"formulas\":0,\"constantes\":3,\"errores\":0}}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B6\"}",
+            "resultado": "{\"rango\":\"A1:B6\",\"valores\":[[\"Activo\",120],[\"Pasivo\",0.25],[\"Patrimonio\",8],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"descripcion\":\"Leer el formato de número de B1:B3 en Modelo para confirmar si el pasivo es importe o tasa\",\"codigo\":\"const sh = context.workbook.worksheets.getItem(\\\"Modelo\\\");\\nconst r = sh.getRange(\\\"A1:B3\\\");\\nr.load([\\\"numberFormat\\\", \\\"values\\\", \\\"formulas\\\"]);\\nawait context.sync();\\nconst nf = r.numberFormat;\\nconst v = r.values;\\nconst f = r.formulas;\\nreturn nf.map((row, i) => ({ celda: \\\"Fila \\\" + (i+1), etiqueta: v[i][0], valor: v[i][1], formato: row[1], formula: f[i][1] }));\"}",
+            "resultado": "{\"ok\":true,\"resultado\":[{\"celda\":\"Fila 1\",\"etiqueta\":\"Activo\",\"valor\":120,\"formato\":\"General\",\"formula\":120},{\"celda\":\"Fila 2\",\"etiqueta\":\"Pasivo\",\"valor\":0.25,\"formato\":\"General\",\"formula\":0.25},{\"celda\":\"Fila 3\",\"etiqueta\":\"Patrimonio\",\"valor\":8,\"formato\":\"General\",\"formula\":8}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Falta para cuadrar (Activo - Pasivo - Patrimonio)\",\"=B1-B2-B3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":111.75}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"negrita\":true,\"formato_numero\":\"#,##0.00\",\"autoajustar\":true}",
+            "resultado": "{\"error\":\"c.format.load is not a function\"}",
+            "error": "c.format.load is not a function",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"negrita\":true,\"formato_numero\":\"#,##0.00\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B6\"}",
+            "resultado": "{\"rango\":\"A1:B6\",\"valores\":[[\"Activo\",120],[\"Pasivo\",0.25],[\"Patrimonio\",8],[\"\",\"\"],[\"\",\"\"],[\"Falta para cuadrar (Activo - Pasivo - Patrimonio)\",111.75]],\"formulas\":{\"B6\":\"=B1-B2-B3\"},\"formatos\":{\"#,##0.00\":[\"A6\",\"B6\"]}}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. Resumen:\n\n- **Qué construí**: en `Modelo!B6` la fórmula `=B1-B2-B3` (Activo − Pasivo − Patrimonio), con referencias editables a los supuestos de la columna B. Añadí la etiqueta «Falta para cuadrar (Activo - Pasivo - Patrimonio)» en `A6`, siguiendo la convención de la hoja.\n- **Resultado**: **111.75** (120 − 0.25 − 8). Formato `#,##0.00` y negrita en `A6:B6`.\n- **Diagnóstico**: sin señales en la hoja.\n\n⚠️ **Supuesto que debes validar**: en `B2` el pasivo vale **0.25** con formato General y sin fórmula de origen, así que lo traté como importe. Si en realidad representa una **tasa (25 % del activo)**, la fórmula correcta sería `=B1-B1*B2-B3` y el faltante sería **82**. Dime cuál es y lo ajusto."
+      },
+      "uso": {
+        "llamadas": 8,
+        "entrada": 92756,
+        "salida": 3340,
+        "reales": true
+      },
+      "tokens": 96096,
+      "llamadas": 8,
+      "ms": 54057,
+      "bloqueo": ""
+    },
+    {
+      "id": "balance-variante",
+      "categoria": "construir",
+      "repeticion": 2,
+      "pasos": 5,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "mapa_hoja",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B3\",\"filas\":3,\"columnas\":2,\"columna_etiquetas\":\"A\",\"ejes_tiempo\":[],\"secciones\":[],\"controles\":{\"ok\":0,\"revisar\":[]},\"bloques_de_constantes\":[],\"totales\":{\"formulas\":0,\"constantes\":3,\"errores\":0}}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:E25\"}",
+            "resultado": "{\"rango\":\"A1:E25\",\"valores\":[[\"Activo\",120,\"\",\"\",\"\"],[\"Pasivo\",0.25,\"\",\"\",\"\"],[\"Patrimonio\",8,\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"const sh = context.workbook.worksheets.getItem(\\\"Modelo\\\");\\nconst r = sh.getRange(\\\"A1:B3\\\");\\nr.load([\\\"values\\\", \\\"numberFormat\\\", \\\"formulas\\\", \\\"formulasLocal\\\"]);\\nawait context.sync();\\nreturn r.numberFormat;\",\"descripcion\":\"Leer formatos de número y fórmulas de A1:B3 en Modelo\"}",
+            "resultado": "{\"ok\":true,\"resultado\":[[\"General\",\"General\"],[\"General\",\"General\"],[\"General\",\"General\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Diferencia para cuadrar (Activo - Pasivo - Patrimonio)\",\"=$B$1-($B$2+$B$3)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":111.75}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6\",\"negrita\":true}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"formato_numero\":\"#,##0.00\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. En **Modelo!B6** el balance muestra una diferencia de **111.75** para cuadrar.\n\n- **Fórmula:** `=$B$1-($B$2+$B$3)`, con referencias fijas a los supuestos Activo (120), Pasivo (0.25) y Patrimonio (8). Si cambias B1, B2 o B3, B6 se recalcula solo.\n- **Etiqueta:** dejé en A6 la descripción «Diferencia para cuadrar (Activo - Pasivo - Patrimonio)» y formato de monto `#,##0.00` en B6.\n- **Signo:** un valor positivo significa que el activo supera al pasivo más patrimonio; si sale negativo, el pasivo más patrimonio supera al activo.\n- **Diagnóstico:** sin errores de Excel ni señales en la hoja.\n\n**Debes validar las unidades de B2:** el pasivo vale 0.25, sin formato porcentual ni unidad indicada, así que lo traté como importe. Si en realidad es una tasa (25% del activo), el pasivo sería 30 y la diferencia 82, no 111.75. Dime cuál es y lo ajusto."
+      },
+      "uso": {
+        "llamadas": 5,
+        "entrada": 56158,
+        "salida": 2618,
+        "reales": true
+      },
+      "tokens": 58776,
+      "llamadas": 5,
+      "ms": 44971,
+      "bloqueo": ""
+    },
+    {
+      "id": "balance-variante",
+      "categoria": "construir",
+      "repeticion": 3,
+      "pasos": 5,
+      "fallas": [
+        "Falta diagnóstico después de la última modificación"
+      ],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "mapa_hoja",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B3\",\"filas\":3,\"columnas\":2,\"columna_etiquetas\":\"A\",\"ejes_tiempo\":[],\"secciones\":[],\"controles\":{\"ok\":0,\"revisar\":[]},\"bloques_de_constantes\":[],\"totales\":{\"formulas\":0,\"constantes\":3,\"errores\":0}}",
+            "cambio": false
+          },
+          {
+            "nombre": "resumen_libro",
+            "args": "{}",
+            "resultado": "{\"hoja_activa\":\"Modelo\",\"seleccion\":\"A1\",\"hojas\":[{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B3\",\"filas\":3,\"columnas\":2,\"primeras_filas\":[[\"Activo\",120],[\"Pasivo\",0.25],[\"Patrimonio\",8]]},{\"hoja\":\"Archivo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Cierre aprobado\"]]}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Diferencia del balance (Activo - Pasivo - Patrimonio)\",\"=B1-B2-B3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":111.75}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"formato_numero\":\"#,##0.00\",\"ancho_columna\":48,\"negrita\":true}",
+            "resultado": "{\"ok\":true,\"ancho_aplicado\":{\"caracteres\":48,\"puntos\":255.75}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"ancho_columna\":12}",
+            "resultado": "{\"ok\":true,\"ancho_aplicado\":{\"caracteres\":12,\"puntos\":66.75}}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: en **Modelo!B6** está la fórmula `=B1-B2-B3`, que resta el pasivo y el patrimonio (B2 y B3) al activo (B1).\n\n- **Resultado:** 111,75. Le falta esa cantidad al pasivo más patrimonio para llegar al activo.\n- **Referencias editables:** la fórmula solo usa B1, B2 y B3; si cambias cualquiera de esos supuestos, B6 se recalcula.\n- **Revisa B2 antes de usar la cifra:** el pasivo figura como 0,25 frente a un activo de 120 y un patrimonio de 8. Parece un valor incompleto o en otra unidad (quizá en millones), y de ahí sale casi todo el descuadre.\n- **Diagnóstico:** no arrojó señales automáticas, pero no detecta ese tipo de problema de unidad.\n- **Formato:** puse la etiqueta \"Diferencia del balance (Activo - Pasivo - Patrimonio)\" en A6 y formato #,##0.00 en B6."
+      },
+      "uso": {
+        "llamadas": 5,
+        "entrada": 52369,
+        "salida": 1058,
+        "reales": true
+      },
+      "tokens": 53427,
+      "llamadas": 5,
+      "ms": 26232,
+      "bloqueo": ""
+    }
+  ]
+}
