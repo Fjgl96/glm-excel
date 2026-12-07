@@ -92,11 +92,12 @@ print(len(df), 'movimientos · suma:', round(df['importe'].sum(), 2))
 Compara la suma con los totales o el saldo final impresos en el PDF. Si el PDF es escaneado (no hay texto), dile al usuario que mande una foto o captura de cada página y usa la receta 6.
 
 ## 6. Foto o captura de una tabla
-1. `ver_imagen(archivo='archivos/foto.jpg', pregunta='Extrae la tabla completa con sus encabezados', salida='tabla')`. Devuelve `tabla.archivo` en `salidas/` y las dudas de lectura.
+Si la foto vino en el mensaje (`en_el_mensaje: true`) ya la estás viendo: úsala para entender qué tabla es y para comprobar el resultado.
+1. `ver_imagen(archivo='archivos/foto.jpg', pregunta='Extrae la tabla completa con sus encabezados', salida='tabla')`. Devuelve `tabla.archivo` en `salidas/` y las dudas de lectura. No copies las cifras a mano aunque las veas.
 2. `importar_tabla(archivo=<tabla.archivo>, hoja='Desde foto')`.
-3. Verifica: si la imagen tiene una fila de totales, súmalos en Python (`leer(<tabla.archivo>)`) o con fórmulas y compara. Marca en el chat las celdas dudosas y pide al usuario que las confirme.
+3. Verifica contra la foto: compara los totales (súmalos en Python con `leer(<tabla.archivo>)` o con fórmulas) y unas filas al azar con lo que ves en la imagen. Corrige lo que no cuadre y marca en el chat las celdas dudosas para que el usuario las confirme.
 
-Para recibos o facturas sueltas, pregunta qué campos necesita (fecha, RUC, total, IGV) y usa `salida='texto'` con una pregunta concreta.
+Para recibos o facturas sueltas, pregunta qué campos necesita (fecha, RUC, total, IGV). Si la foto está en el mensaje, léelos tú; si no, usa `ver_imagen` con `salida='texto'` y una pregunta concreta.
 
 ## 7. Datos del libro a Python
 `exportar_rango(hoja='Ventas', nombre='ventas')` → `df = leer('salidas/ventas.csv')` → analiza → `tabla(...)` → `importar_tabla(...)` en una hoja nueva. Úsalo cuando el cálculo es engorroso con fórmulas (deduplicar, cruzar listados grandes, estadística). Si el usuario necesita que el resultado se actualice solo, hazlo con fórmulas de Excel.

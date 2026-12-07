@@ -8,7 +8,7 @@ import http from "node:http";
 import { createRequire } from "node:module";
 import {
   createHandler, getConfig, origenPermitido, parsearCSV, convertirCelda, tablaDesdeCSV, nombreArchivoSeguro, resolverTrabajo,
-  detectarPython, candidatosPython, entornoPython, dimensionesImagen, extraerCSV, recortarSalida,
+  detectarPython, candidatosPython, entornoPython, dimensionesImagen, extraerCSV, recortarSalida, expandirImagenes, contarImagenes,
 } from "../server.mjs";
 
 const require = createRequire(import.meta.url);
@@ -446,8 +446,185 @@ test("el prompt explica archivos, fotos y Python, y la skill de análisis está 
   assert.match(p, /ejecutar_python/);
   assert.match(p, /importar_tabla/);
   assert.match(p, /ver_imagen/);
+  assert.match(p, /en_el_mensaje/, "el modelo sabe que las fotos adjuntas las ve directamente");
   assert.match(p, /analisis-archivos/);
   const skill = fs.readFileSync(new URL("../skills/analisis-archivos/SKILL.md", import.meta.url), "utf8");
   assert.match(skill, /^---\nname: analisis-archivos\ndescription: /);
   for (const h of ["leer(", "tabla(", "importar_tabla", "ver_imagen", "exportar_rango"]) assert.ok(skill.includes(h), h);
+});
+
+// ---------- v0.6.1: fotos dentro del mensaje, como en Claude ----------
+const foto = (ruta) => ({ type: "image_url", image_url: { url: "trabajo:" + ruta } });
+const respuestaOk = (content = "Veo una tabla.") => new Response(JSON.stringify({ choices: [{ finish_reason: "stop", message: { role: "assistant", content } }], usage: { prompt_tokens: 1500, completion_tokens: 20 } }), { status: 200 });
+const sse = () => new Response('data: {"choices":[{"delta":{"content":"ok"}}]}\n\ndata: {"choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":10,"completion_tokens":1}}\n\ndata: [DONE]\n\n', { status: 200, headers: { "Content-Type": "text/event-stream" } });
+const usuarioDe = (b) => b.messages.find((m) => m.role === "user");
+
+test("fotos en el mensaje: el servidor cambia trabajo: por la imagen; las que no puede enviar quedan como nota", async () => {
+  const dir = temporal(), cfg = configPrueba(dir);
+  const pedidos = [];
+  const s = await levantar(cfg, async (_url, init) => { pedidos.push(JSON.parse(init.body)); return respuestaOk(); });
+  try {
+    const conf = await get(s, "/api/config");
+    assert.equal(conf.j.imagenesDirectas, true, "por defecto las fotos van en el mensaje");
+    await post(s, "/api/archivos", { nombre: "foto.png", datos: PNG_1X1 });
+    await post(s, "/api/archivos", { nombre: "foto.webp", datos: PNG_1X1 });
+    fs.writeFileSync(path.join(cfg.trabajoDir, "archivos", "enorme.jpg"), Buffer.alloc(4 * 1048576, 1));
+    const r = await post(s, "/api/chat", { stream: false, messages: [
+      { role: "system", content: "sistema" },
+      { role: "user", content: [foto("archivos/foto.png"), foto("archivos/nada.png"), foto("archivos/foto.webp"), foto("archivos/enorme.jpg"), { type: "text", text: "¿Qué ves?" }] },
+    ] });
+    assert.equal(r.status, 200, JSON.stringify(r.j));
+    const c = usuarioDe(pedidos[0]).content;
+    assert.equal(c.length, 5);
+    assert.deepEqual(c[0], { type: "image_url", image_url: { url: "data:image/png;base64," + PNG_1X1 } });
+    assert.match(c[1].text, /archivos\/nada\.png \(no está en la carpeta de trabajo\)\. Si necesitas verla, usa ver_imagen\(archivo='archivos\/nada\.png'\)/);
+    assert.match(c[2].text, /foto\.webp \(formato que no va en el mensaje\)/);
+    assert.match(c[3].text, /enorme\.jpg \(pesa demasiado/);
+    assert.equal(c[4].text, "¿Qué ves?");
+    assert.equal(pedidos[0].messages[0].content, "sistema", "los demás mensajes no cambian");
+    // Tope de fotos por pedido.
+    const muchas = expandirImagenes(cfg, [{ role: "user", content: [...Array(8)].map(() => foto("archivos/foto.png")).concat([{ type: "text", text: "x" }]) }]);
+    assert.equal(muchas.imagenes, 6);
+    assert.equal(contarImagenes(muchas.messages), 6);
+    assert.match(muchas.messages[0].content[7].text, /como máximo 6 fotos/);
+    // Sin fotos que enviar, el contenido vuelve a ser texto y el original no se toca.
+    const original = [{ role: "user", content: [foto("archivos/nada.png"), { type: "text", text: "Hola" }] }];
+    const sin = expandirImagenes(cfg, original);
+    assert.equal(typeof sin.messages[0].content, "string");
+    assert.match(sin.messages[0].content, /^\[Foto adjunta: archivos\/nada\.png[^\]]*\]\n\nHola$/);
+    assert.equal(original[0].content[0].type, "image_url");
+    assert.equal(expandirImagenes(cfg, original, { quitar: true }).imagenes, 0);
+  } finally { cerrar(s); }
+});
+
+test("fotos en el mensaje: si el modelo las rechaza, reintenta sin ellas y desde ahí manda notas (también con streaming)", async () => {
+  const dir = temporal(), cfg = configPrueba(dir);
+  const pedidos = [];
+  const proveedor = async (_url, init) => {
+    const b = JSON.parse(init.body);
+    pedidos.push(b);
+    if (JSON.stringify(b.messages).includes("image_url")) return new Response('{"error":{"code":"1210","message":"Invalid API parameter, please check the documentation."}}', { status: 400 });
+    return b.stream ? sse() : respuestaOk();
+  };
+  const s = await levantar(cfg, proveedor);
+  try {
+    await post(s, "/api/archivos", { nombre: "foto.png", datos: PNG_1X1 });
+    const mensajes = [{ role: "system", content: "sistema" }, { role: "user", content: [foto("archivos/foto.png"), { type: "text", text: "Pasa esta tabla al libro" }] }];
+    const r = await post(s, "/api/chat", { stream: false, messages: mensajes });
+    assert.equal(r.status, 200, JSON.stringify(r.j));
+    assert.equal(pedidos.length, 2, "un intento con la foto y uno sin ella");
+    assert.equal(contarImagenes(pedidos[0].messages), 1);
+    const nota = usuarioDe(pedidos[1]).content;
+    assert.equal(typeof nota, "string", "sin fotos, el contenido va como texto");
+    assert.match(nota, /^\[Foto adjunta: archivos\/foto\.png \(este modelo no recibe fotos en el mensaje\)\. Si necesitas verla, usa ver_imagen\(archivo='archivos\/foto\.png'\)\.\]\n\nPasa esta tabla al libro$/);
+    assert.equal((await get(s, "/api/config")).j.imagenesDirectas, false, "el panel se entera");
+    // Los pedidos siguientes ya van sin la foto, sin el intento fallido.
+    const r2 = await fetch(base(s) + "/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stream: true, messages: mensajes }) });
+    assert.equal(r2.status, 200);
+    assert.match(await r2.text(), /"content":"ok"/);
+    assert.equal(pedidos.length, 3);
+    assert.equal(contarImagenes(pedidos[2].messages), 0);
+  } finally { cerrar(s); }
+
+  // Con streaming desde el primer pedido.
+  pedidos.length = 0;
+  const s2 = await levantar(configPrueba(temporal()), proveedor);
+  try {
+    await post(s2, "/api/archivos", { nombre: "foto.png", datos: PNG_1X1 });
+    const r = await fetch(base(s2) + "/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stream: true, messages: [{ role: "user", content: [foto("archivos/foto.png"), { type: "text", text: "Hola" }] }] }) });
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get("content-type"), /event-stream/);
+    assert.match(await r.text(), /"content":"ok"/);
+    assert.deepEqual(pedidos.map((b) => contarImagenes(b.messages)), [1, 0]);
+  } finally { cerrar(s2); }
+
+  // Si el rechazo parece de un parámetro opcional («not supported»), primero se prueba sin él y luego sin la foto.
+  pedidos.length = 0;
+  const s3 = await levantar(configPrueba(temporal()), async (_url, init) => {
+    const b = JSON.parse(init.body);
+    pedidos.push(b);
+    return contarImagenes(b.messages) ? new Response('{"error":{"message":"image input is not supported by this model"}}', { status: 400 }) : respuestaOk();
+  });
+  try {
+    await post(s3, "/api/archivos", { nombre: "foto.png", datos: PNG_1X1 });
+    const r = await post(s3, "/api/chat", { stream: false, messages: [{ role: "user", content: [foto("archivos/foto.png"), { type: "text", text: "Hola" }] }] });
+    assert.equal(r.status, 200, JSON.stringify(r.j));
+    assert.deepEqual(pedidos.map((b) => contarImagenes(b.messages)), [1, 1, 0]);
+    assert.ok(pedidos[2].thinking, "el pedido sin foto conserva los parámetros originales");
+    assert.equal((await get(s3, "/api/config")).j.imagenesDirectas, false);
+  } finally { cerrar(s3); }
+});
+
+test("fotos en el mensaje: un error que no es por la foto, o por tamaño, no apaga las fotos", async () => {
+  // Error ajeno a la foto: falla con y sin ella, se devuelve el error y se sigue probando con fotos.
+  const pedidos = [];
+  const s = await levantar(configPrueba(temporal()), async (_url, init) => { pedidos.push(JSON.parse(init.body)); return new Response('{"error":{"message":"tools[0].function.name is invalid"}}', { status: 400 }); });
+  try {
+    await post(s, "/api/archivos", { nombre: "foto.png", datos: PNG_1X1 });
+    const cuerpo = { stream: false, messages: [{ role: "user", content: [foto("archivos/foto.png"), { type: "text", text: "Hola" }] }] };
+    const r = await post(s, "/api/chat", cuerpo);
+    assert.equal(r.status, 400);
+    assert.match(r.j.detail, /tools\[0\]/);
+    assert.equal((await get(s, "/api/config")).j.imagenesDirectas, true);
+    await post(s, "/api/chat", cuerpo);
+    assert.deepEqual(pedidos.map((b) => contarImagenes(b.messages)), [1, 0, 1, 0], "cada pedido vuelve a probar con la foto");
+  } finally { cerrar(s); }
+  // Rechazo por tamaño: ese pedido sale sin la foto, pero el modelo sigue recibiendo fotos.
+  const pedidos2 = [];
+  const s2 = await levantar(configPrueba(temporal()), async (_url, init) => {
+    const b = JSON.parse(init.body);
+    pedidos2.push(b);
+    return contarImagenes(b.messages) ? new Response('{"error":{"code":"1261","message":"Prompt exceeds max length"}}', { status: 400 }) : respuestaOk();
+  });
+  try {
+    await post(s2, "/api/archivos", { nombre: "foto.png", datos: PNG_1X1 });
+    const r = await post(s2, "/api/chat", { stream: false, messages: [{ role: "user", content: [foto("archivos/foto.png"), { type: "text", text: "Hola" }] }] });
+    assert.equal(r.status, 200);
+    assert.equal((await get(s2, "/api/config")).j.imagenesDirectas, true, "un rechazo por tamaño no apaga las fotos");
+  } finally { cerrar(s2); }
+});
+
+test("LLM_IMAGENES=no: las fotos van como nota para ver_imagen y el panel lo sabe", async () => {
+  const dir = temporal();
+  const cfg = { ...configPrueba(dir), imagenes: getConfig({ LLM_API_KEY: "k", LLM_IMAGENES: "no" }).imagenes };
+  assert.equal(cfg.imagenes, "no");
+  assert.equal(getConfig({ LLM_API_KEY: "k" }).imagenes, "auto");
+  const pedidos = [];
+  const s = await levantar(cfg, async (_url, init) => { pedidos.push(JSON.parse(init.body)); return respuestaOk(); });
+  try {
+    assert.equal((await get(s, "/api/config")).j.imagenesDirectas, false);
+    await post(s, "/api/archivos", { nombre: "foto.png", datos: PNG_1X1 });
+    await post(s, "/api/chat", { stream: false, messages: [{ role: "user", content: [foto("archivos/foto.png"), { type: "text", text: "Hola" }] }] });
+    assert.equal(pedidos.length, 1);
+    assert.match(usuarioDe(pedidos[0]).content, /^\[Foto adjunta: archivos\/foto\.png .*ver_imagen.*\]\n\nHola$/);
+  } finally { cerrar(s); }
+});
+
+test("historial: las fotos viajan solo en el pedido en curso; las anteriores quedan como nota", () => {
+  assert.deepEqual(A.contenidoConFotos("Hola", ["archivos/a.png"]), [{ type: "image_url", image_url: { url: "trabajo:archivos/a.png" } }, { type: "text", text: "Hola" }]);
+  assert.equal(A.contenidoConFotos("Hola", []), "Hola");
+  assert.equal(A.textoDe(A.contenidoConFotos("Hola", ["archivos/a.png"])), "Hola");
+  assert.equal(A.unirContenido("uno", "dos"), "uno\n\ndos");
+  const unido = A.unirContenido(A.contenidoConFotos("uno", ["archivos/a.png"]), A.contenidoConFotos("dos", ["archivos/b.jpg"]));
+  assert.deepEqual(unido.map((p) => p.type), ["image_url", "image_url", "text"]);
+  assert.equal(unido[2].text, "uno\n\ndos");
+  const historial = [
+    { role: "system", content: "sistema" },
+    { role: "user", content: A.contenidoConFotos("PEDIDO 1: " + "x".repeat(2000), ["archivos/recibo.jpg"]) },
+    { role: "assistant", content: "El recibo suma 120." },
+    { role: "user", content: A.contenidoConFotos("PEDIDO 2", ["archivos/tabla.png"]) },
+    { role: "assistant", content: "", tool_calls: [{ id: "c1", type: "function", function: { name: "ver_imagen", arguments: "{}" } }] },
+    { role: "tool", tool_call_id: "c1", content: "{\"ok\":true}" },
+    { role: "user", _interno: true, content: "(Sistema) Continúa." },
+  ];
+  for (const agresivo of [false, true]) {
+    const m = A.prepararMensajes(historial, { agresivo });
+    assert.equal(typeof m[1].content, "string", "el pedido anterior va sin la foto");
+    assert.match(m[1].content, /^\[Foto adjunta antes: archivos\/recibo\.jpg\. Si necesitas verla otra vez, usa ver_imagen\.\]\nPEDIDO 1/);
+    assert.ok(Array.isArray(m[3].content), "el pedido en curso conserva su foto");
+    assert.deepEqual(m[3].content[0], { type: "image_url", image_url: { url: "trabajo:archivos/tabla.png" } });
+    assert.notEqual(m[3].content, historial[3].content, "copia: no se modifica el historial");
+    if (agresivo) assert.ok(m[1].content.length < 1700, "en modo agresivo el pedido viejo se recorta");
+  }
+  assert.ok(Array.isArray(historial[1].content), "el historial del panel no cambia");
 });
