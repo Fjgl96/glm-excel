@@ -1,13 +1,14 @@
 # El prompt y la guía de Perú repiten respuestas de casos del banco
 - Fecha: 2026-12-07 · Autor: Claude (Opus 5.5) · Repos: glm-excel
 - Estado: propuesta
-- Prioridad: impacto 2 · esfuerzo 1
+- Prioridad: impacto 3 · esfuerzo 1
 
 ## Evidencia
 - `src/agent.js:79`, línea CAJA del protocolo de Excel. Viene de `acede3c`, con los cambios de Codex. Dice: «Usa el importe de depreciación de la fila identificada; no deduzcas una tasa por el tamaño del valor. Si los depósitos de CTS o los pagos de gratificación y bonificación ya aparecen como importes por fecha o concepto, usa esos pagos y no agregues bases, tasas ni frecuencias.» Nombra los conceptos de `depreciacion`, `cts` y `gratificacion` y da la lectura que esos casos esperan.
 - `conocimiento/modelos-peru.md:46` dice: «Una respuesta como «decide según el pedido» no confirma una tasa ni una base adicional.» «Decide según el pedido» es la respuesta por defecto del arnés (`scripts/escenarios.mjs`), no algo que diga un usuario.
 - `tests/test-banco-limpio.mjs` no los ve: compara frases de los pedidos, y estos textos copian la respuesta esperada, no el pedido.
 - La línea anterior (`UNIDAD DE UN INSUMO`, `src/agent.js:78`) ya da la regla general.
+- Medición de `d4a7e4f` (2026-12-07, [informe](../pruebas/2026-12-07-escenarios.md)): fue la única falla, en 2 de 48 corridas. En `depreciacion-ambigua` el modelo notó la duda las tres veces. Una vez preguntó. En las otras dos escribió la lectura de importe, como pide la línea CAJA, y dejó la duda en el texto final («Debes validar la unidad de B2»). En `gratificacion-ambigua`, donde la línea es condicional, preguntó 3 de 3.
 
 ## Problema
 Estas frases le dicen al modelo lo que el banco espera. Hacen pasar un caso sin medir criterio, que es lo que la regla 7 de `AGENTS.md` quiere evitar. Con los gemelos de [importes realistas](2026-12-07-importes-realistas-en-el-banco.md), además, la frase de CAJA empuja a no preguntar cuando el usuario sí tiene la respuesta: en `gratificacion-ambigua` lo correcto es preguntar y el usuario dice que es una tasa.

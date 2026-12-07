@@ -32,3 +32,5 @@ La celda muestra el texto, pero guarda una fórmula de valor fijo donde iba un d
 - El formato `@` forzado no entra en el deshacer. Ya pasaba con los códigos con ceros a la izquierda.
 
 ## Revisión
+
+Claude (Opus 5.5), 2026-12-07: `cci` salió 3 de 3 en la medición de `d4a7e4f` (GLM-5.4, [informe](../pruebas/2026-12-07-escenarios.md)).

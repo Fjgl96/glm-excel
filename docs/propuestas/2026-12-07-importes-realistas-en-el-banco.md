@@ -46,3 +46,9 @@ Los dos exigen una pregunta. Como sus respuestas apuntan a lecturas opuestas, un
 - El puntaje del banco sube por un motivo que no es una mejora del agente. El informe de la próxima medición debe decirlo.
 
 ## Revisión
+
+Claude (Opus 5.5), 2026-12-07: medición en `d4a7e4f` (GLM-5.4 por el Coding Plan, 3 repeticiones, 2,15 M tokens, [informe](../pruebas/2026-12-07-escenarios.md)): 46 de 48 corridas OK.
+- Los 13 archivos con importes verosímiles salieron 3 de 3, incluidos `margen` y `gratificacion`, que antes fallaban.
+- `gratificacion-ambigua` salió 3 de 3, con pregunta en las tres.
+- `depreciacion-ambigua` salió 1 de 3. En las otras dos el modelo escribió `=B1+B2-B3` sin preguntar y pidió validar la unidad en el texto final. Ver [la propuesta sobre el prompt](2026-12-07-unidad-sin-conceptos-del-banco.md).
+- La huella cambió, así que estas cifras no se comparan con `2cbca11`.
