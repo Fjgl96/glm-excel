@@ -131,10 +131,15 @@ export async function turno(c,baseUrl,opciones={}){
     return {pasos:traza.pasos,fallas,traza:{herramientas:traza.herramientas,preguntas:traza.preguntas,confirmaciones:traza.confirmaciones,texto:traza.texto},uso:r.uso};
   }finally{puente?.detener();}
 }
+// Como en server.mjs, una variable LLM_* del entorno manda sobre el archivo: así se mide con otra URL o modelo sin editar .env.
+export function configuracionLLM(archivo, entorno=process.env){
+  const propias=Object.fromEntries(Object.entries(entorno).filter(([k,v])=>/^LLM_/.test(k)&&v!==undefined&&v!==''));
+  return {...loadEnv(archivo),...propias};
+}
 async function real(c,proveedor){
   const temporal=fs.mkdtempSync(path.join(os.tmpdir(),"glm-escenario-"));
   const archivoEnv=process.env.ESCENARIOS_ENV||(fs.existsSync('.env')?'.env':'../glm-excel/.env');
-  const cfg=getConfig({...loadEnv(archivoEnv),TRABAJO_DIR:temporal,FEEDBACK_FILE:path.join(temporal,"feedback.jsonl"),MEMORIA_FILE:path.join(temporal,"memoria.md")});
+  const cfg=getConfig({...configuracionLLM(archivoEnv),TRABAJO_DIR:temporal,FEEDBACK_FILE:path.join(temporal,"feedback.jsonl"),MEMORIA_FILE:path.join(temporal,"memoria.md")});
   let fallo;
   const s=http.createServer(createHandler(cfg,async(...args)=>{try{return await proveedor(...args)}catch(e){fallo=e;throw e}}));
   try{

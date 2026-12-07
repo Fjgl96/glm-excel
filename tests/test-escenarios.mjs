@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { turno, evaluar, activarCalculo } from '../scripts/escenarios.mjs';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { turno, evaluar, activarCalculo, configuracionLLM } from '../scripts/escenarios.mjs';
 import falso from './excel-falso.js';
 import { calcular, interpretar } from '../scripts/calculo-escenarios.mjs';
 import { motivoCuota, reanudarCorridas } from '../scripts/banco.mjs';
@@ -97,4 +99,17 @@ test('conserva los resultados ya medidos y permite repetir un bloqueo de proveed
   assert.deepEqual(seleccion.pendientes,trabajos.slice(1));
   assert.match(motivoCuota({error:{code:'1308',message:'Your limit will reset at 2026-12-07 01:27:54'}}),/1308.*2026-12-07 01:27:54/);
   assert.equal(motivoCuota({error:{code:'1302'}}),null);
+});
+
+test('una variable LLM_* del entorno manda sobre el .env del banco, como en el servidor', () => {
+  const dir=mkdtempSync(path.join(os.tmpdir(),'glm-env-'));
+  try {
+    const archivo=path.join(dir,'.env');
+    writeFileSync(archivo,'LLM_BASE_URL=https://api.z.ai/api/coding/paas/v4\nLLM_API_KEY=clave-de-prueba\nLLM_MODEL=glm-5.4\n');
+    const env=configuracionLLM(archivo,{LLM_BASE_URL:'https://api.z.ai/api/paas/v4',LLM_MODEL:'',PATH:'/usr/bin'});
+    assert.equal(env.LLM_BASE_URL,'https://api.z.ai/api/paas/v4');
+    assert.equal(env.LLM_MODEL,'glm-5.4');
+    assert.equal(env.LLM_API_KEY,'clave-de-prueba');
+    assert.equal(env.PATH,undefined);
+  } finally { rmSync(dir,{recursive:true,force:true}); }
 });
