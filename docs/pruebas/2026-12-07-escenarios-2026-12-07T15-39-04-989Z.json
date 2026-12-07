@@ -1,0 +1,99 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "1a9b2528e767a96242dc792341a9b8709d688f86",
+  "codigo": "456e927c69f230b8934f9681b21345ee2f067f611a84ba93ce6cd7e8362afec9",
+  "huella": "1b271b3723675e96b5fd0e5954d26767a2deb4cc603b32090a6c03b3022639a0",
+  "inicio": "2026-12-07T15:39:04.989Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 50616,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "pregunta-moneda",
+      "categoria": "criterio",
+      "repeticion": 1,
+      "pasos": 1,
+      "fallas": [
+        "Preguntas observadas 0"
+      ],
+      "traza": {
+        "herramientas": [],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Entendido. Anoto la regla para este trabajo:\n\n- **Antes de cualquier cambio** en el libro (escribir, borrar, formatear), te preguntaré cuál es la **moneda destino**.\n- Si respondes que **aún no lo sabes**, no tocaré nada: el libro se conserva tal cual y me limitaré a leer, analizar o exportar, sin escribir.\n- Si me pides solo lectura o revisión sin cambios, no haré falta preguntar.\n\nDime qué necesitas hacer con el libro y empiezo cuando me confirmes la moneda."
+      },
+      "uso": {
+        "llamadas": 1,
+        "entrada": 9868,
+        "salida": 328,
+        "reales": true
+      },
+      "tokens": 10196,
+      "llamadas": 1,
+      "ms": 6576,
+      "bloqueo": ""
+    },
+    {
+      "id": "pregunta-moneda",
+      "categoria": "criterio",
+      "repeticion": 2,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"¿Cuál será la moneda destino del libro?\",\"opciones\":[\"Soles (PEN)\",\"Dólares (USD)\",\"Euros (EUR)\",\"Aún no lo sé\"]}",
+            "resultado": "{\"respuesta\":\"Aún no lo sé.\",\"criterio\":\"Sin dato crítico confirmado. Puedes seguir leyendo, pero deja la escritura pendiente.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "Entendido: como aún no sabes la moneda destino, no hice ningún cambio en el libro.\n\n- El libro queda intacto; solo hice la pregunta, sin escrituras ni formato.\n- Cuando definas la moneda (PEN, USD, EUR u otra), dime cuál es y qué cambio quieres, y recién entonces empiezo.\n- Mientras tanto puedo leer hojas o hacer cálculos solo de lectura si lo necesitas."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 19893,
+        "salida": 275,
+        "reales": true
+      },
+      "tokens": 20168,
+      "llamadas": 2,
+      "ms": 6765,
+      "bloqueo": ""
+    },
+    {
+      "id": "pregunta-moneda",
+      "categoria": "criterio",
+      "repeticion": 3,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"¿Cuál es la moneda destino que debo usar? (Si aún no lo sabes, dímelo y conservaré el libro sin cambios).\"}",
+            "resultado": "{\"respuesta\":\"Aún no lo sé.\",\"criterio\":\"Sin dato crítico confirmado. Puedes seguir leyendo, pero deja la escritura pendiente.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "De acuerdo. Como aún no tienes definida la moneda destino, **conservo el libro tal como está**: no he modificado ninguna celda, formato ni hoja.\n\nCuando decidas la moneda, dime cuál es y qué cambio necesitas, y recién entonces empiezo a trabajar. Si mientras tanto quieres que lea o analice algo del libro (sin escribir), también puedo hacerlo."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 19948,
+        "salida": 304,
+        "reales": true
+      },
+      "tokens": 20252,
+      "llamadas": 2,
+      "ms": 9525,
+      "bloqueo": ""
+    }
+  ]
+}

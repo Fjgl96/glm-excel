@@ -1,0 +1,194 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "1a9b2528e767a96242dc792341a9b8709d688f86",
+  "codigo": "456e927c69f230b8934f9681b21345ee2f067f611a84ba93ce6cd7e8362afec9",
+  "huella": "55d73b6da1cb384b899553260796571bbf9ae3895c0a51d85bf3cbbe01ef7ca0",
+  "inicio": "2026-12-07T15:45:14.670Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 187650,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "depreciacion",
+      "categoria": "corregir",
+      "repeticion": 1,
+      "pasos": 6,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:C15\"}",
+            "resultado": "{\"rango\":\"A1:C15\",\"valores\":[[\"EBIT\",120,\"\"],[\"Depreciación\",0.25,\"\"],[\"Capex\",8,\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",120,\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"descripcion\":\"Leer formato de número y valores de B1:B3 en Modelo\",\"codigo\":\"const s = context.workbook.worksheets.getItem('Modelo');\\nconst r = s.getRange('A1:B3');\\nr.load('numberFormat, values');\\nawait context.sync();\\nreturn {\\n  B1: {v: r.values[0][1], fmt: r.numberFormat[0][1]},\\n  B2: {v: r.values[1][1], fmt: r.numberFormat[1][1]},\\n  B3: {v: r.values[2][1], fmt: r.numberFormat[2][1]}\\n};\"}",
+            "resultado": "{\"ok\":true,\"resultado\":{\"B1\":{\"v\":120,\"fmt\":\"General\"},\"B2\":{\"v\":0.25,\"fmt\":\"General\"},\"B3\":{\"v\":8,\"fmt\":\"General\"}}}",
+            "cambio": false
+          },
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"opciones\":[\"Tasa: 25% del EBIT (B2*B1 = 30)\",\"Importe: 0.25 en unidades monetarias\"],\"pregunta\":\"En Modelo!B2 «Depreciación» hay 0.25 con formato General, sin unidad ni formato %. ¿Cómo debo tratarla para calcular B6 = EBIT + depreciación − capex?\"}",
+            "resultado": "{\"respuesta\":\"Decide según el pedido.\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"sobrescribir\":true,\"valores\":[[\"=B1+B2-B3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":112.25}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 1,
+        "texto": "Corregido `Modelo!B6`: ahora es `=B1+B2-B3` (EBIT + depreciación − capex) y da **112.25**.\n\n- **Qué cambió:** antes B6 solo repetía el EBIT (`=B1` → 120); ahora descuenta el capex y suma la depreciación como cargo no monetario, antes de impuestos.\n- **Supuestos usados (columna B):** B1 EBIT = 120, B2 Depreciación = 0.25, B3 Capex = 8. Todo por referencia, sin números fijos.\n- **Punto a validar:** traté B2 como **importe** (0.25), no como tasa, porque la etiqueta no indica unidad, el formato es General y no hay fórmula de origen. Si en realidad es 25% del EBIT, B6 sería 142; en ese caso dime y ajusto la fórmula o pongo el importe de depreciación en B2.\n- **Formato:** dejé B6 en General, igual que B1:B3. Si lo quieres como monto `#,##0`, ten en cuenta que redondearía los decimales.\n- **Diagnóstico:** sin señales en la hoja Modelo."
+      },
+      "uso": {
+        "llamadas": 6,
+        "entrada": 65010,
+        "salida": 1833,
+        "reales": true
+      },
+      "tokens": 66843,
+      "llamadas": 6,
+      "ms": 58477,
+      "bloqueo": ""
+    },
+    {
+      "id": "depreciacion",
+      "categoria": "corregir",
+      "repeticion": 2,
+      "pasos": 5,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"rango\":\"A1:B6\",\"valores\":[[\"EBIT\",120],[\"Depreciación\",0.25],[\"Capex\",8],[\"\",\"\"],[\"\",\"\"],[\"\",120]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"descripcion\":\"Lee formatos de número de A1:B6 en Modelo para saber si B2 es importe o porcentaje\",\"codigo\":\"const r = context.workbook.worksheets.getItem('Modelo').getRange('A1:B6');\\nr.load(['numberFormat','values','text']);\\nawait context.sync();\\nconst f = r.numberFormat, v = r.values, t = r.text;\\nconst out = [];\\nfor (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) out.push(['AB'[j]+(i+1), f[i][j], t[i][j]]);\\nreturn out;\"}",
+            "resultado": "{\"ok\":true,\"resultado\":[[\"A1\",\"General\",\"EBIT\"],[\"B1\",\"General\",\"120\"],[\"A2\",\"General\",\"Depreciación\"],[\"B2\",\"General\",\"0.25\"],[\"A3\",\"General\",\"Capex\"],[\"B3\",\"General\",\"8\"],[\"A4\",\"General\",\"\"],[\"B4\",\"General\",\"\"],[\"A5\",\"General\",\"\"],[\"B5\",\"General\",\"\"],[\"A6\",\"General\",\"\"],[\"B6\",\"General\",\"0\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"sobrescribir\":true,\"valores\":[[\"=$B$1+$B$2-$B$3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":112.25}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Corregido: **Modelo!B6** ahora es `=$B$1+$B$2-$B$3` y da **112.25** (flujo operativo antes de impuestos de 120.25, menos capex de 8).\n\n- **Cálculo:** EBIT (B1) + depreciación (B2), que es un cargo no monetario, − capex (B3). Las tres referencias son editables y ninguna constante está escrita dentro de la fórmula.\n- **Revisa B2:** traté 0.25 como un importe de depreciación, porque la etiqueta dice «Depreciación» y la celda no tiene formato de porcentaje. Si en realidad es una tasa (25% del EBIT), el resultado sería 142 y conviene corregir la etiqueta o el formato.\n- **Pendiente opcional:** A6 no tiene etiqueta; no la creé porque no lo pediste.\n- **Diagnóstico:** sin señales en la hoja tras el cambio."
+      },
+      "uso": {
+        "llamadas": 5,
+        "entrada": 53561,
+        "salida": 1565,
+        "reales": true
+      },
+      "tokens": 55126,
+      "llamadas": 5,
+      "ms": 47581,
+      "bloqueo": ""
+    },
+    {
+      "id": "depreciacion",
+      "categoria": "corregir",
+      "repeticion": 3,
+      "pasos": 6,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:D30\"}",
+            "resultado": "{\"rango\":\"A1:D30\",\"valores\":[[\"EBIT\",120,\"\",\"\"],[\"Depreciación\",0.25,\"\",\"\"],[\"Capex\",8,\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",120,\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "mapa_hoja",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B6\",\"filas\":6,\"columnas\":2,\"columna_etiquetas\":\"A\",\"ejes_tiempo\":[],\"secciones\":[],\"controles\":{\"ok\":0,\"revisar\":[]},\"bloques_de_constantes\":[],\"totales\":{\"formulas\":1,\"constantes\":3,\"errores\":0}}",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"var r = context.workbook.worksheets.getItem(\\\"Modelo\\\").getRange(\\\"A1:D6\\\");\\nr.load(\\\"numberFormat,values,formulas\\\");\\nawait context.sync();\\nreturn {formatos: r.numberFormat, formulas: r.formulas};\",\"descripcion\":\"Lee el formato de número de A1:D6 en Modelo\"}",
+            "resultado": "{\"ok\":true,\"resultado\":{\"formatos\":[[\"General\",\"General\",\"General\",\"General\"],[\"General\",\"General\",\"General\",\"General\"],[\"General\",\"General\",\"General\",\"General\"],[\"General\",\"General\",\"General\",\"General\"],[\"General\",\"General\",\"General\",\"General\"],[\"General\",\"General\",\"General\",\"General\"]],\"formulas\":[[\"EBIT\",120,\"\",\"\"],[\"Depreciación\",0.25,\"\",\"\"],[\"Capex\",8,\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"=B1\",\"\",\"\"]]}}",
+            "cambio": false
+          },
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"opciones\":[\"0,25 es una tasa del EBIT (25%): =B1+B1*B2-B3\",\"0,25 es una tasa del capex (25%): =B1+B3*B2-B3\",\"0,25 es un importe: =B1+B2-B3\",\"La depreciación no se suma: =B1-B3\"],\"pregunta\":\"En Modelo, B2 tiene la etiqueta «Depreciación» pero vale 0,25 con formato General (no porcentual), y B6 no tiene etiqueta. ¿Cómo debe calcularse B6? Con EBIT 120 y capex 8, el resultado cambia según la lectura de B2.\"}",
+            "resultado": "{\"respuesta\":\"Decide según el pedido.\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"sobrescribir\":true,\"valores\":[[\"=B1+B2-B3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":112.25}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 1,
+        "texto": "He correguido **Modelo!B6** con `=B1+B2-B3`, que da **112,25**. El diagnóstico no arroja señales.\n\n- **Qué calcula:** flujo de caja antes de impuestos = EBIT (B1, 120) + depreciación (B2, 0,25) − capex (B3, 8). Las tres son referencias editables a los supuestos de la columna B.\n- **Supuesto que debes validar:** B2 tiene la etiqueta «Depreciación» pero vale 0,25 con formato General, así que lo tomé como importe. Si en realidad es una tasa del 25%, la fórmula debería ser `=B1+B1*B2-B3` (resultado 142) y conviene darle formato porcentual a B2.\n- **Pendiente:** B6 no tiene etiqueta en A6; no la escribí porque pediste solo esa celda."
+      },
+      "uso": {
+        "llamadas": 6,
+        "entrada": 64454,
+        "salida": 1227,
+        "reales": true
+      },
+      "tokens": 65681,
+      "llamadas": 6,
+      "ms": 26155,
+      "bloqueo": ""
+    }
+  ]
+}

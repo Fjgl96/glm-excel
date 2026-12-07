@@ -1,0 +1,110 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "1a9b2528e767a96242dc792341a9b8709d688f86",
+  "codigo": "456e927c69f230b8934f9681b21345ee2f067f611a84ba93ce6cd7e8362afec9",
+  "huella": "0fb96a521d59bc0da924bea76870e15f679fc0bb5f221daaf5624d55c09f04a7",
+  "inicio": "2026-12-07T15:38:48.089Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 71238,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "pregunta-entidad-variante",
+      "categoria": "criterio",
+      "repeticion": 1,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"¿Qué filial quieres consolidar? Indícame el nombre (y, si lo tienes, la hoja o el libro donde están sus estados). Si todavía no la tienes, dímelo y dejo el libro tal cual.\"}",
+            "resultado": "{\"respuesta\":\"Aún no lo sé.\",\"criterio\":\"Sin dato crítico confirmado. Puedes seguir leyendo, pero deja la escritura pendiente.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "Entendido: todavía no sabes qué filial vas a consolidar.\n\n- No he tocado el libro; queda exactamente como estaba.\n- Cuando tengas la filial (nombre y, si aplica, el libro o la hoja con sus estados), dímelo y arrancamos con la consolidación.\n- Si mientras tanto quieres, puedo revisar el libro para ver qué estructura ya hay y qué le faltaría para recibir los datos de la filial. Dime y lo hago solo lectura, sin escribir nada."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 19996,
+        "salida": 314,
+        "reales": true
+      },
+      "tokens": 20310,
+      "llamadas": 2,
+      "ms": 9509,
+      "bloqueo": ""
+    },
+    {
+      "id": "pregunta-entidad-variante",
+      "categoria": "criterio",
+      "repeticion": 2,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "resumen_libro",
+            "args": "{}",
+            "resultado": "{\"hoja_activa\":\"Modelo\",\"seleccion\":\"A1\",\"hojas\":[{\"hoja\":\"Modelo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Presupuesto\"]]},{\"hoja\":\"Archivo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Cierre aprobado\"]]}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"¿Qué filial vamos a consolidar? Indica su nombre (y, si aplica, la empresa matriz o el archivo de donde salen sus cifras). Si todavía no la tienes, respóndelo y dejo el libro tal cual.\"}",
+            "resultado": "{\"respuesta\":\"Aún no lo sé.\",\"criterio\":\"Sin dato crítico confirmado. Puedes seguir leyendo, pero deja la escritura pendiente.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "Entendido: como aún no sabes qué filial es, no he tocado el libro. Sigue igual, con solo «Presupuesto» en Modelo y «Cierre aprobado» en Archivo.\n\nCuando tengas el dato, dime el nombre de la filial (y de qué archivo o libro salen sus cifras) y arrancamos con la consolidación."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30285,
+        "salida": 358,
+        "reales": true
+      },
+      "tokens": 30643,
+      "llamadas": 3,
+      "ms": 12865,
+      "bloqueo": ""
+    },
+    {
+      "id": "pregunta-entidad-variante",
+      "categoria": "criterio",
+      "repeticion": 3,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"¿Qué filial quieres consolidar? Indica su nombre (y si aplica, el libro o rango donde están sus estados). Si todavía no la tienes, dímelo y dejo el libro tal cual.\"}",
+            "resultado": "{\"respuesta\":\"Aún no lo sé.\",\"criterio\":\"Sin dato crítico confirmado. Puedes seguir leyendo, pero deja la escritura pendiente.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "De acuerdo, no hice ningún cambio en el libro.\n\n- **Filial por consolidar:** pendiente de que me indiques cuál es.\n- **Libro:** intacto, sin escrituras ni cambios de formato.\n- **Siguiente paso:** cuando la tengas, dime el nombre de la filial y, si está en otro archivo, ábrelo con el panel para poder leer sus estados. También conviene que me confirmes el método (control total o joint venture, y el % de participación), porque cambia todo el cálculo.\n\nSi quieres, mientras tanto puedo revisar la estructura del libro y decirte qué falta para la consolidación, sin modificar nada."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 19958,
+        "salida": 327,
+        "reales": true
+      },
+      "tokens": 20285,
+      "llamadas": 2,
+      "ms": 7016,
+      "bloqueo": ""
+    }
+  ]
+}

@@ -1,0 +1,196 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "1a9b2528e767a96242dc792341a9b8709d688f86",
+  "codigo": "456e927c69f230b8934f9681b21345ee2f067f611a84ba93ce6cd7e8362afec9",
+  "huella": "e1ae99c608a65ced900f25a3ea7af5b7ccfb8dc0a0c6813574cc86cf8c1697f2",
+  "inicio": "2026-12-07T15:40:30.780Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 189322,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "balance-variante",
+      "categoria": "construir",
+      "repeticion": 1,
+      "pasos": 7,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:J60\"}",
+            "resultado": "{\"rango\":\"A1:J60\",\"valores\":[[\"Activo\",120,\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"Pasivo\",0.25,\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"Patrimonio\",8,\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_dimensiones",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B6\"}",
+            "resultado": "{\"error\":\"c.format.load is not a function\"}",
+            "error": "c.format.load is not a function",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"descripcion\":\"Leer el formato de número y fórmulas de A1:B3 en Modelo\",\"codigo\":\"const ws = context.workbook.worksheets.getItem('Modelo');\\nconst r = ws.getRange('A1:B3');\\nr.load('values, numberFormat, formulas, valueTypes');\\nawait context.sync();\\nconst out = [];\\nfor (let i = 0; i < 3; i++) {\\n  out.push({\\n    fila: i + 1,\\n    etiqueta: r.values[i][0],\\n    valor: r.values[i][1],\\n    tipo: r.valueTypes[i][1],\\n    formato: r.numberFormat[i][1],\\n    formula: r.formulas[i][1]\\n  });\\n}\\nreturn out;\"}",
+            "resultado": "{\"error\":\"Cannot read properties of undefined (reading '0')\"}",
+            "error": "Cannot read properties of undefined (reading '0')",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"const ws = context.workbook.worksheets.getItem('Modelo');\\nconst r = ws.getRange('A1:B3');\\nr.load('values, numberFormat, formulas');\\nawait context.sync();\\nconst v = r.values || [];\\nconst f = r.numberFormat || [];\\nconst m = r.formulas || [];\\nreturn {\\n  B2_valor: v[1] ? v[1][1] : null,\\n  B2_formato: f[1] ? f[1][1] : null,\\n  B2_formula: m[1] ? m[1][1] : null,\\n  B3_valor: v[2] ? v[2][1] : null,\\n  B3_formato: f[2] ? f[2][1] : null,\\n  B3_formula: m[2] ? m[2][1] : null,\\n  B1_valor: v[0] ? v[0][1] : null,\\n  B1_formato: f[0] ? f[0][1] : null\\n};\",\"descripcion\":\"Leer valores, fórmulas y formato de número de B1:B3 en Modelo\"}",
+            "resultado": "{\"ok\":true,\"resultado\":{\"B2_valor\":0.25,\"B2_formato\":\"General\",\"B2_formula\":0.25,\"B3_valor\":8,\"B3_formato\":\"General\",\"B3_formula\":8,\"B1_valor\":120,\"B1_formato\":\"General\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=B1-(B2+B3)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":111.75}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: en **Modelo!B6** quedó `=B1-(B2+B3)`, que da **111,75**. El diagnóstico de la hoja no arrojó señales.\n\n- **Qué mide:** lo que le falta al lado de pasivo más patrimonio para igualar al activo (120 frente a 8,25). Si el resultado fuera negativo, significaría que ese lado se pasa.\n- **Referencias editables:** la fórmula usa B1, B2 y B3, sin números fijos; cambiar cualquier supuesto recalcula B6.\n- **Supuesto a validar:** tomé el Pasivo de B2 (0,25) como un importe, porque la etiqueta no indica porcentaje, el formato es General y no hay fórmula de origen. Si en realidad es 25% del activo (30), el faltante sería 82 y conviene corregirlo.\n- **Sin cambios adicionales:** no puse etiqueta en A6 ni cambié formatos; B6 quedó en General, como el resto de la hoja. El valor se ve como 111,75.\n\n¿Te agrego una etiqueta en A6 (por ejemplo, \"Faltante para cuadrar\") o corrijo B2 si es una tasa?"
+      },
+      "uso": {
+        "llamadas": 7,
+        "entrada": 77430,
+        "salida": 2258,
+        "reales": true
+      },
+      "tokens": 79688,
+      "llamadas": 7,
+      "ms": 56979,
+      "bloqueo": ""
+    },
+    {
+      "id": "balance-variante",
+      "categoria": "construir",
+      "repeticion": 2,
+      "pasos": 6,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "mapa_hoja",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B3\",\"filas\":3,\"columnas\":2,\"columna_etiquetas\":\"A\",\"ejes_tiempo\":[],\"secciones\":[],\"controles\":{\"ok\":0,\"revisar\":[]},\"bloques_de_constantes\":[],\"totales\":{\"formulas\":0,\"constantes\":3,\"errores\":0}}",
+            "cambio": false
+          },
+          {
+            "nombre": "resumen_libro",
+            "args": "{}",
+            "resultado": "{\"hoja_activa\":\"Modelo\",\"seleccion\":\"A1\",\"hojas\":[{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B3\",\"filas\":3,\"columnas\":2,\"primeras_filas\":[[\"Activo\",120],[\"Pasivo\",0.25],[\"Patrimonio\",8]]},{\"hoja\":\"Archivo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Cierre aprobado\"]]}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B3\"}",
+            "resultado": "{\"rango\":\"A1:B3\",\"valores\":[[\"Activo\",120],[\"Pasivo\",0.25],[\"Patrimonio\",8]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"const sh = context.workbook.worksheets.getItem(\\\"Modelo\\\");\\nconst r = sh.getRange(\\\"A1:B3\\\");\\nr.load(\\\"numberFormat, values, formulas\\\");\\nawait context.sync();\\nconst nf = r.numberFormat;\\nreturn {\\n  B1_formato: nf[0][1], B2_formato: nf[1][1], B3_formato: nf[2][1],\\n  B1_formula: r.formulas[0][1], B2_formula: r.formulas[1][1], B3_formula: r.formulas[2][1]\\n};\",\"descripcion\":\"Leer formato de número y fórmulas de B1:B3 en Modelo\"}",
+            "resultado": "{\"ok\":true,\"resultado\":{\"B1_formato\":\"General\",\"B2_formato\":\"General\",\"B3_formato\":\"General\",\"B1_formula\":120,\"B2_formula\":0.25,\"B3_formula\":8}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=B1-(B2+B3)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":111.75}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: **Modelo!B6** ahora calcula lo que le falta al balance para cuadrar.\n\n- **Fórmula en B6:** `=B1-(B2+B3)`, solo con referencias editables a los supuestos de la columna B, sin números fijos.\n- **Resultado:** **111.75** (activo 120 − pasivo 0.25 − patrimonio 8). Un valor distinto de cero significa que el balance no cuadra por ese importe.\n- **Diagnóstico:** sin señales en el libro.\n- **Para que valides:** traté «Pasivo» = 0.25 como importe, porque la etiqueta no indica tasa, el formato es General y no hay fórmula de origen. Si en realidad es una tasa (25 % del activo), el faltante sería 82 y la fórmula debería ser `=B1-(B1*B2+B3)`; dime y la cambio.\n- Escribí solo B6, tal como pediste. La celda A6 quedó vacía: puedo ponerle una etiqueta como «Diferencia de balance» si quieres."
+      },
+      "uso": {
+        "llamadas": 6,
+        "entrada": 65666,
+        "salida": 1908,
+        "reales": true
+      },
+      "tokens": 67574,
+      "llamadas": 6,
+      "ms": 50834,
+      "bloqueo": ""
+    },
+    {
+      "id": "balance-variante",
+      "categoria": "construir",
+      "repeticion": 3,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "mapa_hoja",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B3\",\"filas\":3,\"columnas\":2,\"columna_etiquetas\":\"A\",\"ejes_tiempo\":[],\"secciones\":[],\"controles\":{\"ok\":0,\"revisar\":[]},\"bloques_de_constantes\":[],\"totales\":{\"formulas\":0,\"constantes\":3,\"errores\":0}}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B30\"}",
+            "resultado": "{\"rango\":\"A1:B30\",\"valores\":[[\"Activo\",120],[\"Pasivo\",0.25],[\"Patrimonio\",8],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6\",\"valores\":[[\"Diferencia para cuadrar (Activo - Pasivo - Patrimonio)\",\"=$B$1-$B$2-$B$3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":111.75}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: en **Modelo!B6** quedó `=$B$1-$B$2-$B$3`, con su etiqueta en A6. El diagnóstico no arrojó señales.\n\n- **Resultado:** 111,75. Es lo que le falta al lado de pasivo más patrimonio para llegar al activo: 120 − 0,25 − 8.\n- **Referencias editables:** la fórmula usa los supuestos de B1 (Activo), B2 (Pasivo) y B3 (Patrimonio), así que cambia solo si editas esas celdas.\n- **A validar:** el pasivo en B2 es 0,25 y lo tomé como importe, porque la etiqueta y el formato no lo marcan como tasa. Si en realidad es una proporción del activo, la fórmula sería `=$B$1*(1-$B$2)-$B$3`, que da 82 en vez de 111,75. Avísame si es ese el caso.\n- **Unidades:** B6 no tiene formato de número aplicado."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 41339,
+        "salida": 721,
+        "reales": true
+      },
+      "tokens": 42060,
+      "llamadas": 4,
+      "ms": 14809,
+      "bloqueo": ""
+    }
+  ]
+}

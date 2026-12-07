@@ -96,6 +96,67 @@ test("el diagnóstico del cierre sigue a la última edición y expone controles 
   assert.match(r.texto, /controles tautológicos/);
 });
 
+test("preguntar_usuario no exige opciones: una pregunta abierta llega a la tarjeta y su respuesta al modelo", async () => {
+  const esquema = A.HERRAMIENTAS.find(t => t.function.name === "preguntar_usuario").function.parameters;
+  assert.deepEqual(esquema.required, ["pregunta"]);
+  const x = crearExcelFalso({ hojas: { Modelo: { A1: "Presupuesto" } } });
+  const g = guionTurno(llamadaTurno("preguntar_usuario", { pregunta: "¿Qué empresa se integra?" }), { content: "Anotado." });
+  const vistas = [];
+  await A.ejecutarAgente(historialTurno("Vamos a integrar una empresa al modelo; pregúntame cuál."), A.crearEjecutor(x.Excel), { fetch: g.fetch }, {
+    preguntar(args) { vistas.push(args); return "Filial Norte"; },
+  });
+  assert.equal(vistas[0].pregunta, "¿Qué empresa se integra?");
+  assert.equal(vistas[0].opciones, undefined);
+  assert.match(g.cuerpos[1].messages.filter(m => m.role === "tool").at(-1).content, /Filial Norte/);
+});
+
+test("el diagnóstico final lo activan las fórmulas del turno, no la redacción del pedido", async () => {
+  const x = crearExcelFalso({ hojas: { Modelo: { A1: "Ingresos", B1: 120, A2: "Egresos", B2: 80 } } });
+  const g = guionTurno(llamadaTurno("escribir_rango", { hoja: "Modelo", rango: "B6", valores: [["=B1-B2"]] }), { content: "Listo." });
+  const pasos = [];
+  const r = await A.ejecutarAgente(historialTurno("Deja en Modelo!B6 la diferencia entre B1 y B2."), A.crearEjecutor(x.Excel), { fetch: g.fetch }, {
+    alResultado(nombre) { pasos.push(nombre); },
+  });
+  assert.deepEqual(pasos, ["escribir_rango", "diagnostico_libro"]);
+  assert.equal(r.texto, "Listo.", "un diagnóstico limpio que nadie pidió no agrega texto");
+});
+
+test("si el usuario pide el diagnóstico, la respuesta dice que se ejecutó aunque salga limpio", async () => {
+  const x = crearExcelFalso({ hojas: { Modelo: { A1: "Ingresos", B1: 120, A2: "Egresos", B2: 80 } } });
+  const g = guionTurno(llamadaTurno("escribir_rango", { hoja: "Modelo", rango: "B6", valores: [["=B1-B2"]] }), { content: "Listo." });
+  const r = await A.ejecutarAgente(historialTurno("Deja en Modelo!B6 la diferencia entre B1 y B2 y diagnostica el libro al final."), A.crearEjecutor(x.Excel), { fetch: g.fetch });
+  assert.match(r.texto, /Diagnóstico final ejecutado/);
+});
+
+test("un cambio después del diagnóstico del modelo lo vuelve a correr al cerrar", async () => {
+  const x = crearExcelFalso({ hojas: { Modelo: { A1: "Activo", B1: 120, A2: "Pasivo", B2: 80 } } });
+  const g = guionTurno(llamadaTurno("escribir_rango", { hoja: "Modelo", rango: "B6", valores: [["=B1-B2"]] }),
+    llamadaTurno("diagnostico_libro"), llamadaTurno("dar_formato", { hoja: "Modelo", rango: "B6", ancho_columna: 12 }), { content: "Listo." });
+  const pasos = [];
+  await A.ejecutarAgente(historialTurno("Deja en Modelo!B6 la diferencia entre B1 y B2."), A.crearEjecutor(x.Excel), { fetch: g.fetch }, {
+    alResultado(nombre) { pasos.push(nombre); },
+  });
+  assert.deepEqual(pasos, ["escribir_rango", "diagnostico_libro", "dar_formato", "diagnostico_libro"]);
+});
+
+test("escribir solo valores no agrega el diagnóstico final", async () => {
+  const x = crearExcelFalso({ hojas: { Modelo: { A1: "Ingresos" } } });
+  const g = guionTurno(llamadaTurno("escribir_rango", { hoja: "Modelo", rango: "A2", valores: [["Egresos"]] }), { content: "Listo." });
+  const pasos = [];
+  const r = await A.ejecutarAgente(historialTurno("Escribe Egresos en Modelo!A2."), A.crearEjecutor(x.Excel), { fetch: g.fetch }, {
+    alResultado(nombre) { pasos.push(nombre); },
+  });
+  assert.deepEqual(pasos, ["escribir_rango"]);
+  assert.equal(r.texto, "Listo.");
+});
+
+test("el Excel simulado tiene Worksheet.getCell y getRangeByIndexes, como Office.js", async () => {
+  const x = crearExcelFalso({ hojas: { Modelo: { A1: "Gratificación", B1: 120, A2: "Bonificación", B2: 0.25 } } });
+  const r = await A.crearEjecutor(x.Excel)("ejecutar_officejs", { descripcion: "Leer B2 y A1:B2 por índices", codigo:
+    "const ws = context.workbook.worksheets.getItem('Modelo');\nconst c = ws.getCell(1, 1);\nconst b = ws.getRangeByIndexes(0, 0, 2, 2);\nc.load('values,address');\nb.load('values');\nawait context.sync();\nreturn [c.values[0][0], b.values];" });
+  assert.deepEqual(r.resultado, [0.25, [["Gratificación", 120], ["Bonificación", 0.25]]]);
+});
+
 test("el agente no fija fórmulas por frase: se escribe el componente adicional que pide el usuario", async () => {
   const x = crearExcelFalso({ hojas: { Modelo: { A5: "EBIT", B5: 1000, A6: "Depreciación", B6: 200, A7: "Capex", B7: 300, A8: "Variación de capital de trabajo", B8: 50 } } });
   const g = guionTurno(llamadaTurno("leer_rango", { hoja: "Modelo", rango: "A5:B8" }),

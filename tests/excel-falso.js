@@ -218,6 +218,9 @@
         standardWidth: 8.43, standardHeight: ALTO_ESTANDAR_PT,
         load: function () { px.name = h.nombre; px.visibility = h.visibility; return px; },
         getRange: function (dir) { return dir ? rangoDir(h, dir) : rangoDir(h, "A1"); },
+        // Índices desde 0, como Worksheet.getCell y Worksheet.getRangeByIndexes de Office.js.
+        getCell: function (fila, col) { return rango(h, col + 1, fila + 1, col + 1, fila + 1); },
+        getRangeByIndexes: function (fila, col, filas, cols) { return rango(h, col + 1, fila + 1, col + cols, fila + filas); },
         getUsedRange: function () { var u = h.usado(); return u ? rango(h, u.c0, u.r0, u.c1, u.r1) : rango(h, 1, 1, 1, 1); },
         getUsedRangeOrNullObject: function () { var u = h.usado(); return u ? rango(h, u.c0, u.r0, u.c1, u.r1) : { isNullObject: true, load: function () { return this; } }; },
         activate: function () { libro.activa = h; },

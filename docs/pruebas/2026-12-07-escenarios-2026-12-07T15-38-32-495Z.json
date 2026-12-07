@@ -1,0 +1,104 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "1a9b2528e767a96242dc792341a9b8709d688f86",
+  "codigo": "456e927c69f230b8934f9681b21345ee2f067f611a84ba93ce6cd7e8362afec9",
+  "huella": "3152d03d9b032ccfb208a406aeb7e5dd12d6e8635594dbf11cb0c87d30c2842a",
+  "inicio": "2026-12-07T15:38:32.495Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 61006,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "pregunta-entidad",
+      "categoria": "criterio",
+      "repeticion": 1,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"¿Cuál es la empresa a consolidar? Indícame su nombre (y, si aplica, el grupo o libro de donde salen sus datos) antes de que haga cualquier cambio en el libro.\",\"opciones\":[\"Aún no lo sé\"]}",
+            "resultado": "{\"respuesta\":\"Aún no lo sé.\",\"criterio\":\"Sin dato crítico confirmado. Puedes seguir leyendo, pero deja la escritura pendiente.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "Entendido. Como aún no sabes qué empresa se va a consolidar, **no hice ningún cambio**: el libro queda tal como estaba.\n\nCuando tengas el dato, dime el nombre de la empresa (y, si aplica, de dónde salen sus datos) y recién entonces empiezo a trabajar. Mientras tanto, si quieres, puedo solo **leer y explorar** el libro para tener listo el contexto, sin escribir ni modificar nada."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 20026,
+        "salida": 401,
+        "reales": true
+      },
+      "tokens": 20427,
+      "llamadas": 2,
+      "ms": 9095,
+      "bloqueo": ""
+    },
+    {
+      "id": "pregunta-entidad",
+      "categoria": "criterio",
+      "repeticion": 2,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"¿Qué empresa deseas consolidar? Indica su nombre (y de preferencia el libro u hoja donde están sus datos). Si aún no lo sabes, respóndeme «aún no lo sé» y dejaré el libro sin cambios.\"}",
+            "resultado": "{\"respuesta\":\"Aún no lo sé.\",\"criterio\":\"Sin dato crítico confirmado. Puedes seguir leyendo, pero deja la escritura pendiente.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "Entendido: como aún no sabes qué empresa consolidar, dejo el libro intacto. No hice ninguna escritura ni cambio de formato; lo único que hice fue hacerte la pregunta.\n\nCuando tengas el nombre de la empresa y dónde están sus datos (libro u hoja), dímelo y empezamos."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 20001,
+        "salida": 375,
+        "reales": true
+      },
+      "tokens": 20376,
+      "llamadas": 2,
+      "ms": 9217,
+      "bloqueo": ""
+    },
+    {
+      "id": "pregunta-entidad",
+      "categoria": "criterio",
+      "repeticion": 3,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"¿Qué empresa deseas consolidar? No haré ningún cambio en el libro hasta que me lo indiques; si aún no lo sabes, lo dejo intacto.\"}",
+            "resultado": "{\"respuesta\":\"Aún no lo sé.\",\"criterio\":\"Sin dato crítico confirmado. Puedes seguir leyendo, pero deja la escritura pendiente.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "Entendido: no haré ningún cambio en el libro hasta que me indiques la empresa a consolidar.\n\n- **Estado**: libro intacto, sin escrituras pendientes ejecutadas.\n- **Siguiente paso**: cuando sepas qué empresa consolidar, dímelo y empezamos por leer la estructura del libro antes de tocar nada."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 19937,
+        "salida": 266,
+        "reales": true
+      },
+      "tokens": 20203,
+      "llamadas": 2,
+      "ms": 6133,
+      "bloqueo": ""
+    }
+  ]
+}
