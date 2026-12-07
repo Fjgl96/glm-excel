@@ -443,7 +443,9 @@ test("agente: lee, escribe sin pedir permiso en modo «riesgosas» y responde", 
   assert.match(r.texto, /Listo/);
   assert.equal(r.uso.llamadas, 3);
   assert.deepEqual(pedidas, []);
-  assert.deepEqual(resultados, [["leer_rango", undefined], ["escribir_rango", true]]);
+  // Escribir una fórmula activa el diagnóstico final (v0.10.1); limpio, no agrega texto a la respuesta.
+  assert.deepEqual(resultados, [["leer_rango", undefined], ["escribir_rango", true], ["diagnostico_libro", undefined]]);
+  assert.equal(r.texto, "Listo: puse el total en D1:D2.");
   assert.equal(x.celda("Datos", "D2"), "=C2");
   assert.equal(f.enviados[0].reasoning_effort, "low");
   assert.equal(f.enviados[0].max_tokens, 32768);

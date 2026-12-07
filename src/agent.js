@@ -1733,11 +1733,18 @@
     return "dato";
   }
 
+  // El diagnóstico final lo decide lo que hace el turno, no cómo se redactó el pedido:
+  // se activa si el usuario lo pide o en cuanto el turno escribe o copia fórmulas.
   function pideDiagnosticoFinal(pedido) {
-    var s = normalizarPedido(pedido);
-    if (/\bdiagnosti(?:ca|que|co)\b/.test(s)) return true;
-    return /\b(calcula|arma|construye|crea|corrige|proyecta|estima|recalcula|actualiza|modela)\b/.test(s) &&
-      /\b(modelo|caja|balance|capital de trabajo|cobros?|cobranza|proveedores?|gasto financiero|intereses|margen|escenarios?|estados financieros|valuacion|valoracion|capex|cts|gratificacion|igv|depreciacion)\b/.test(s.replace(/^en modelo,?\s*/, ""));
+    return /\bdiagnosti(?:ca|que|co)\b/.test(normalizarPedido(pedido));
+  }
+
+  function escribeFormulas(nombre, args) {
+    if (nombre === "copiar_rango") return !args || (args.tipo !== "valores" && args.tipo !== "formatos");
+    if (nombre !== "escribir_rango" || !args || !Array.isArray(args.valores)) return false;
+    return args.valores.some(function (fila) {
+      return (Array.isArray(fila) ? fila : [fila]).some(function (v) { return typeof v === "string" && /^\s*=/.test(v); });
+    });
   }
 
   function pideRangoSinHoja(pedido) {
@@ -1772,7 +1779,7 @@
     function abortado() { return opciones.signal && opciones.signal.aborted; }
 
     var pedido = pedidoDelTurno(historial, opciones.pedido);
-    var verificarCambios = !rol && pideDiagnosticoFinal(pedido);
+    var diagnosticoPedido = !rol && pideDiagnosticoFinal(pedido), verificarCambios = diagnosticoPedido;
     var anclarHoja = !rol && pideRangoSinHoja(pedido);
     var pendienteDiagnostico = false, ultimoDiagnostico = null, seleccionInicial = null, faltaAclaracion = false;
     var escritaLocal = { escribir_rango: 1, copiar_rango: 1, crear_hoja: 1, dar_formato: 1, crear_tabla: 1, ejecutar_officejs: 1, importar_tabla: 1 };
@@ -1793,7 +1800,9 @@
         unidades_sospechosas: "unidades por validar", supuesto_sin_uso: "supuestos sin uso", nombre_roto: "nombres rotos" };
       var alertas = Object.keys(materiales).filter(function (k) { return conteo[k] > 0; }).map(function (k) { return conteo[k] + " " + materiales[k]; });
       var recortado = control && control.recortes && control.recortes.length;
-      if (pendienteDiagnostico || alertas.length || recortado) {
+      // Si nadie lo pidió y salió limpio, el diagnóstico automático no agrega texto a la respuesta.
+      var silencioso = !diagnosticoPedido && control && !control.error && !alertas.length && !recortado;
+      if ((pendienteDiagnostico || alertas.length || recortado) && !silencioso) {
         var estadoFinal = !control || control.error ? "No pude completar el diagnóstico final."
           : alertas.length ? "Diagnóstico final: quedan señales para revisar (" + alertas.join(", ") + ")."
           : "Diagnóstico final ejecutado. Queda por validar la lógica y los supuestos del modelo.";
@@ -1950,6 +1959,7 @@
           }
         }
         if (resultado && resultado.error) estado.huboError = true;
+        if (!rol && !verificarCambios && resultado && !resultado.error && resultado.ok !== false && escribeFormulas(nombre, args)) verificarCambios = true;
         if (verificarCambios && resultado && !resultado.error && resultado.ok !== false) {
           if (escritaLocal[nombre]) { pendienteDiagnostico = true; ultimoDiagnostico = null; }
           if (pendienteDiagnostico && nombre === "diagnostico_libro" && !(args && args.hoja) && Array.isArray(resultado.hojas_revisadas)) {
