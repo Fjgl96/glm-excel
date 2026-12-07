@@ -102,7 +102,8 @@
       "- Para llevar datos a Excel usa importar_tabla con el archivo o con el resultado de tabla(): escribe miles de filas sin que copies los valores. No uses escribir_rango para datos de archivos.",
       "- Para analizar con Python datos que ya están en el libro, primero exportar_rango y luego leer() con el archivo que te devuelve (queda en salidas/).",
       "- Para limpiar formatos, conciliar, leer estados de cuenta en PDF o pasar fotos de tablas a Excel, carga la skill analisis-archivos.",
-      "- Fotos y capturas (tablas fotografiadas, recibos, estados de cuenta, gráficos): usa ver_imagen con una pregunta concreta; con salida='tabla' devuelve un CSV que llevas a Excel con importar_tabla. Revisa que los totales cuadren y avisa de lo que no se leyó bien. Para ver cómo luce un rango del libro, ver_imagen con hoja y rango.",
+      "- Fotos y capturas (tablas fotografiadas, recibos, estados de cuenta, gráficos): las que llegan dentro del mensaje (en_el_mensaje: true) las ves tú directamente; míralas con atención antes de responder. Si una foto no viene en el mensaje (es de un pedido anterior o quedó como nota), usa ver_imagen con una pregunta concreta.",
+      "- Para pasar a Excel una tabla de una foto: ver_imagen con salida='tabla' devuelve un CSV que llevas con importar_tabla (no copies cifras a mano). Después compara con la foto los totales y algunas filas, corrige lo que no cuadre y avisa de lo que no se lee bien. Para ver cómo luce un rango del libro, ver_imagen con hoja y rango.",
       "- Python corre en la PC del usuario con límite de tiempo: trabaja solo en la carpeta de trabajo, sin internet, sin instalar paquetes y sin borrar archivos.",
     ],
     seguridad: [
@@ -1595,8 +1596,38 @@
     }
   }
 
+  // ---------- Contenido con fotos ----------
+  // El mensaje del usuario puede traer fotos: [{type:"image_url", image_url:{url:"trabajo:archivos/foto.jpg"}}, …, {type:"text", text}].
+  // El servidor cambia cada "trabajo:" por la imagen al enviarla, así el historial del panel no carga megas.
+  function textoDe(c) {
+    if (c == null) return "";
+    if (typeof c === "string") return c;
+    if (Array.isArray(c)) return c.filter(function (p) { return p && p.type === "text" && p.text; }).map(function (p) { return p.text; }).join("\n\n");
+    return String(c);
+  }
+  function fotosDe(c) { return Array.isArray(c) ? c.filter(function (p) { return p && p.type === "image_url"; }) : []; }
+  function contenidoConFotos(texto, rutas) {
+    var fotos = (rutas || []).filter(Boolean).map(function (r) { return { type: "image_url", image_url: { url: "trabajo:" + r } }; });
+    return fotos.length ? fotos.concat([{ type: "text", text: String(texto || "") }]) : String(texto || "");
+  }
+  // Une dos contenidos (texto o con fotos): las fotos primero y los textos en orden.
+  function unirContenido(a, b) {
+    var fotos = fotosDe(a).concat(fotosDe(b));
+    var texto = [textoDe(a), textoDe(b)].filter(function (t) { return t; }).join("\n\n");
+    return fotos.length ? fotos.concat([{ type: "text", text: texto }]) : texto;
+  }
+  // Las fotos de pedidos anteriores no se reenvían (cuestan tokens en cada paso): queda una nota con la ruta.
+  function sinFotos(c) {
+    var notas = fotosDe(c).map(function (p) {
+      var u = String((p.image_url && p.image_url.url) || "");
+      return u.indexOf("trabajo:") === 0 ? "[Foto adjunta antes: " + u.slice(8) + ". Si necesitas verla otra vez, usa ver_imagen.]" : "[Foto adjunta antes.]";
+    });
+    return notas.concat([textoDe(c)]).filter(function (t) { return t; }).join("\n");
+  }
+
   // ---------- Historial: lo que se envía en cada llamada ----------
   // - Quita campos internos.
+  // - Las fotos van solo en el pedido en curso.
   // - Reenvía el razonamiento solo del turno en curso (el proveedor descarta el de turnos anteriores).
   // - Recorta resultados de herramientas antiguos para que la entrada no crezca sin límite.
   function prepararMensajes(historial, opciones) {
@@ -1612,6 +1643,7 @@
     tools.slice(-completos).forEach(function (i) { recientes[i] = true; });
     return historial.map(function (m, i) {
       var o = { role: m.role, content: m.content == null ? "" : m.content };
+      if (Array.isArray(o.content)) o.content = m.role === "user" && i === inicioTurno ? o.content.slice() : sinFotos(o.content);
       if (m.tool_calls && m.tool_calls.length) o.tool_calls = m.tool_calls;
       if (m.tool_call_id) o.tool_call_id = m.tool_call_id;
       if (m.role === "assistant" && m.reasoning_content && i > inicioTurno) o.reasoning_content = m.reasoning_content;
@@ -1682,7 +1714,7 @@
     if (typeof directo === "string") return directo;
     for (var i = historial.length - 1; i >= 0; i--) {
       var m = historial[i];
-      if (m.role === "user" && !m._interno) return typeof m.content === "string" ? m.content : "";
+      if (m.role === "user" && !m._interno) return textoDe(m.content);
     }
     return "";
   }
@@ -2224,6 +2256,8 @@
     // Trabajo entre libros (v0.8)
     REMOTAS: REMOTAS, crearPuente: crearPuente, elegirPanel: elegirPanel, nombreLibro: nombreLibro,
     pythonRiesgoso: pythonRiesgoso, valorSeguro: valorSeguro, matrizImportable: matrizImportable, filaCSV: filaCSV, esFormatoFecha: esFormatoFecha,
+    // Fotos dentro del mensaje (v0.6.1)
+    textoDe: textoDe, unirContenido: unirContenido, contenidoConFotos: contenidoConFotos,
   };
   root.GLMAgent = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

@@ -78,8 +78,10 @@ const GUIONES = {
     { razon: "Listo.", texto: "Listo: el total por producto está en «Ventas por producto» (A: 1,239.50 · B: 10.25; total 1,249.75) y la tabla de la captura en «Desde foto» (2 filas, suma 1,620.50).", tools: [] },
   ],
 };
+// Texto de un mensaje: string o lista de partes (texto + fotos).
+const texto = (c) => (Array.isArray(c) ? c.map((p) => (p && p.type === "text" ? p.text : "")).join("\n") : String(c ?? ""));
 function captura(mensajes) {
-  const u = mensajes.filter((x) => x.role === "user").map((x) => String(x.content)).join("\n");
+  const u = mensajes.filter((x) => x.role === "user").map((x) => texto(x.content)).join("\n");
   return (/"archivo":"(archivos\/captura-[^"]+\.png)"/.exec(u) || [])[1] || "archivos/captura.png";
 }
 
@@ -89,7 +91,7 @@ function elegirGuion(mensajes) {
   if (rol) return GUIONES[rol][mensajes.filter((m) => m.role === "assistant").length] || { razon: "", texto: "(fin del guion)", tools: [] };
   let iUser = -1;
   mensajes.forEach((m, i) => { if (m.role === "user") iUser = i; });
-  const pedido = String(mensajes[iUser]?.content || "").toLowerCase();
+  const pedido = texto(mensajes[iUser]?.content).toLowerCase();
   const nombre = /archivos adjuntos/.test(pedido) ? "archivos" : /inmobiliario/.test(pedido) ? "inmobiliario" : /moneda/.test(pedido) ? "pregunta" : /borra/.test(pedido) ? "riesgo" : "lento";
   const paso = mensajes.slice(iUser + 1).filter((m) => m.role === "assistant").length;
   const g = GUIONES[nombre][paso];
@@ -323,8 +325,16 @@ async function main() {
       await pagina.waitForSelector(".turno:last-child .pie", { timeout: 40000 });
       afirmar(await pagina.isHidden("#adjuntos"), "los adjuntos salen con el mensaje");
       afirmar(await pagina.isVisible(".msg.usuario .adj-lista img") && /📄 ventas\.csv/.test(await pagina.textContent(".msg.usuario .adj-lista")), "la burbuja muestra la miniatura y el archivo");
-      const primero = pedidos[antes3].messages.find((m) => m.role === "user" && /ARCHIVOS ADJUNTOS/.test(m.content));
-      afirmar(primero && /"archivo":"archivos\/ventas\.csv"/.test(primero.content) && /"decimal":","/.test(primero.content), "el modelo recibe los adjuntos con su vista previa");
+      const primero = pedidos[antes3].messages.find((m) => m.role === "user" && /ARCHIVOS ADJUNTOS/.test(texto(m.content)));
+      afirmar(primero && /"archivo":"archivos\/ventas\.csv"/.test(texto(primero.content)) && /"decimal":","/.test(texto(primero.content)), "el modelo recibe los adjuntos con su vista previa");
+      // Como en Claude: la captura va dentro del mensaje al modelo principal (el CSV no) y sigue ahí en cada paso del pedido.
+      const fotos = (m) => (Array.isArray(m && m.content) ? m.content.filter((p) => p.type === "image_url") : []);
+      const lista = JSON.parse((/ARCHIVOS ADJUNTOS[^\n]*\n(\[.*\])/.exec(texto(primero.content)) || [])[1] || "[]");
+      const cap = lista.find((a) => /^archivos\/captura-.*\.png$/.test(a.archivo)), csv = lista.find((a) => a.archivo === "archivos/ventas.csv");
+      afirmar(fotos(primero).length === 1 && fotos(primero)[0].image_url.url === "data:image/png;base64," + PNG_1X1 && cap && cap.en_el_mensaje === true && csv && !csv.en_el_mensaje,
+        "la captura viaja dentro del mensaje al modelo principal, como en Claude");
+      const pasos = pedidos.slice(antes3).filter((b) => b.stream !== false);
+      afirmar(pasos.length >= 4 && pasos.every((b) => fotos(b.messages.find((m) => m.role === "user" && /ARCHIVOS ADJUNTOS/.test(texto(m.content)))).length === 1), "y sigue en cada paso del pedido (" + pasos.length + " pasos)");
       const lineas = await pagina.$$eval(".turno:last-child .herr", (n) => n.map((x) => x.querySelector(".txt").textContent + (x.classList.contains("error") ? " [error]" : "")));
       afirmar(lineas.some((l) => /^Python: Total por producto \(/.test(l)), "Python corrió de verdad (" + lineas.find((l) => /^Python/.test(l)) + ")");
       afirmar(lineas.some((l) => l === "Importado en Ventas por producto!A1:B3: 2 filas × 2 col. (hoja nueva)"), "el resumen se importó al libro");
@@ -362,6 +372,20 @@ async function main() {
       afirmar(fb2.tipo === "backlog" && fb2.item === "C-01" && fb2.valor === -1, "y queda registrado como feedback del backlog");
       await pagina.screenshot({ path: path.join(CAPTURAS, "13-no-conforme.png") });
     }
+    // Un WebP pegado se convierte a PNG en el panel para que pueda ir dentro del mensaje al modelo.
+    await pagina.evaluate(async () => {
+      const c = document.createElement("canvas"); c.width = 3; c.height = 2;
+      const g = c.getContext("2d"); g.fillStyle = "#c00"; g.fillRect(0, 0, 3, 2);
+      const b = await new Promise((ok) => c.toBlob(ok, "image/webp"));
+      const dt = new DataTransfer();
+      dt.items.add(new File([b], "recibo.webp", { type: "image/webp" }));
+      document.getElementById("entrada").dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+    });
+    await esperar(() => pagina.evaluate(() => document.querySelectorAll(".adj").length === 1 && !document.querySelector(".adj .spinner")), 15000, "subida del WebP");
+    const chipWebp = await pagina.textContent(".adj");
+    afirmar(/^📷recibo\.png3×2 · convertida a PNG/.test(chipWebp), "un WebP pegado se convierte a PNG para ir dentro del mensaje (" + chipWebp.replace(/×$/, "") + ")");
+    await pagina.click(".adj button");
+    afirmar(await pagina.isHidden("#adjuntos"), "y se puede quitar antes de enviar");
     afirmar(erroresConsola.length === 0, "sin errores de JavaScript en la página" + (erroresConsola.length ? ": " + erroresConsola.join(" | ") : ""));
     // La bitácora recibió los eventos del panel y del servidor (los que analizan los agentes con npm run logs).
     await pagina.evaluate(() => new Promise((r) => setTimeout(r, 2500)));

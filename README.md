@@ -1,4 +1,4 @@
-# Asistente GLM para Excel (v0.7)
+# Asistente GLM para Excel (v0.10)
 
 Complemento de Excel open source al estilo de Claude para Excel, con tu propia API key. Funciona con GLM (Z.ai) o con cualquier proveedor compatible con OpenAI: OpenRouter, DeepSeek, Ollama local y otros.
 
@@ -13,7 +13,7 @@ Ves todo mientras ocurre, puedes detenerlo en cualquier momento y deshacer lo qu
 
 Desde la v0.5 también **revisa modelos grandes con el estándar de un revisor senior**: deja un backlog en la hoja «Backlog» (Corregir, Mejorar y Rescatar), cada ítem con la celda que lo prueba, la acción y un criterio de aceptación. Después lo ejecuta ítem por ítem con un panel de agentes, donde un verificador independiente comprueba cada uno leyendo celdas.
 
-Desde la v0.6 **recibe archivos y fotos**: adjuntas un Excel, CSV, PDF o Word, o pegas una captura, y el asistente los analiza con Python en tu PC, lee las fotos con un modelo de visión y lleva los resultados al libro. Cada respuesta se puede valorar con 👍/👎 y un comentario que corrige, se guarda como preferencia o reabre un ítem del backlog.
+Desde la v0.6 **recibe archivos y fotos**: adjuntas un Excel, CSV, PDF o Word, o pegas una captura, y el asistente los analiza con Python en tu PC, mira las fotos y lleva los resultados al libro. Desde la v0.6.1 las fotos van **dentro de tu mensaje al modelo, como en Claude**: GLM-5.4 las ve directamente. Cada respuesta se puede valorar con 👍/👎 y un comentario que corrige, se guarda como preferencia o reabre un ítem del backlog.
 
 El análisis completo del diseño está en [docs/arquitectura.md](docs/arquitectura.md).
 
@@ -53,7 +53,7 @@ El análisis completo del diseño está en [docs/arquitectura.md](docs/arquitect
 
 - **Adjuntar**: con 📎, arrastrando archivos al panel o pegando una captura en la caja (Ctrl+V). Acepta Excel, CSV, PDF, Word, texto, JSON e imágenes de hasta 25 MB. Cada archivo muestra su vista previa antes de enviar (filas y columnas, hojas, páginas o tamaño). Las fotos grandes se reducen a 2.000 px.
 - **Python en tu PC.** El asistente escribe y ejecuta código para analizar los archivos (`ejecutar_python`). Ves el código, la salida y cuánto tardó. Corre en la carpeta `trabajo/`, sin tu API key en el entorno, con límite de tiempo, y Detener lo corta. El código que usa el sistema, la red o rutas fuera de esa carpeta se te muestra para confirmar antes de correr.
-- **Fotos y capturas** (`ver_imagen`): tablas fotografiadas, recibos o estados de cuenta. Con una tabla, la devuelve como CSV para llevarla al libro y revisa que los totales cuadren. También puede «mirar» cómo se ve un rango del libro.
+- **Fotos y capturas**: van dentro de tu mensaje al modelo, como en Claude, así que GLM-5.4 las ve directamente (tablas fotografiadas, recibos, estados de cuenta, gráficos). Para pasar una tabla de una foto al libro usa `ver_imagen`, que la devuelve como CSV, y luego la compara con la foto. Si el modelo no acepta fotos, el servidor lo detecta solo y las lee con el modelo de visión. `ver_imagen` también puede «mirar» cómo se ve un rango del libro.
 - **Al libro y de vuelta**: `importar_tabla` lleva miles de filas de un archivo o de un resultado de Python a una hoja, sin sobrescribir y con Deshacer. `exportar_rango` hace lo contrario para analizar datos del libro con Python.
 - **Feedback**: 👍/👎 al pie de cada respuesta. Con 👎 escribes qué estuvo mal y eliges «Enviar y corregir» o «Guardar como preferencia». En la vista Backlog, «↺ No conforme» devuelve un ítem a Pendiente con tu comentario. Todo queda en `feedback.jsonl`.
 
@@ -133,7 +133,7 @@ Diferencia con `skills/`: una skill es un procedimiento para una tarea (armar un
 - **Memoria de preferencias.** Si le pides «recuerda que trabajo en soles», lo guarda en `memoria.md` y lo aplica en futuras sesiones.
 - **Funciones de celda**: `=GLM.PREGUNTAR("pregunta"; [rango])`, `=GLM.CLASIFICAR(texto; categorías)` y `=GLM.EXTRAER(texto; "qué dato")`. Las respuestas se guardan en caché.
 - **Tu key no sale de tu PC.** El servidor local (`server.mjs`) la lee de `.env` y reenvía las llamadas al proveedor. Solo el panel del complemento puede usar ese servidor: otras páginas web reciben un 403.
-- **Tus archivos tampoco.** Quedan en `trabajo/`. Al modelo le llega lo que Python imprime y la vista previa; las fotos sí se envían al modelo de visión del proveedor.
+- **Tus archivos tampoco.** Quedan en `trabajo/`. Al modelo le llega lo que Python imprime y la vista previa. Las fotos sí se envían al proveedor: dentro del mensaje al modelo y, si hace falta, al modelo de visión. Solo van en el pedido en que las adjuntas; después queda una nota con su nombre.
 
 ## Importante sobre el GLM Coding Plan
 
@@ -162,7 +162,7 @@ Si prefieres hacerlo a mano: `npm start` en una terminal y `npm run sideload` en
 git pull
 ```
 
-Los cambios del panel se cargan al cerrar y volver a abrir el panel. Si cambió `server.mjs` (la v0.6 lo cambia), cierra también la ventana negra «Asistente GLM» y vuelve a abrir el acceso directo. Al arrancar, esa ventana dice qué Python encontró.
+Los cambios del panel se cargan al cerrar y volver a abrir el panel. Si cambió `server.mjs` (la v0.10 lo cambia), cierra también la ventana negra «Asistente GLM» y vuelve a abrir el acceso directo. Al arrancar, esa ventana dice qué Python encontró.
 
 ## Solución de problemas
 
@@ -185,7 +185,7 @@ Los cambios del panel se cargan al cerrar y volver a abrir el panel. Si cambió 
 ## Pruebas
 
 ```bash
-npm test         # 86 pruebas: servidor, agente, recetas, análisis de modelos, backlog, panel de agentes, archivos, Python, visión, feedback y conocimiento de Excel
+npm test         # 131 pruebas: servidor, agente, recetas, análisis de modelos, backlog, panel de agentes, archivos, fotos, Python, visión, feedback, bitácora, trabajo entre libros, banco y conocimiento de Excel
 # Preparación para la prueba del panel (una vez por equipo y clon)
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
@@ -230,7 +230,7 @@ Las recetas de las skills también se recalcularon en una hoja de cálculo real 
 | Memoria de preferencias entre sesiones | Hecho (`guardar_preferencia`) |
 | Compresión de contexto en conversaciones largas | Hecho (recorte de resultados y razonamientos antiguos) |
 | Archivos subidos analizados con Python | Hecho, con Python local en una carpeta de trabajo (no es un sandbox aislado) |
-| Lectura de fotos y capturas | Hecho (`ver_imagen`, con cambio de modelo de visión) |
+| Lectura de fotos y capturas | Hecho: dentro del mensaje al modelo (v0.6.1) y `ver_imagen` como respaldo, con cambio de modelo de visión |
 | Feedback del usuario | Hecho (👍/👎 con comentario, preferencias y reabrir ítems) |
 | Búsqueda web | Pendiente |
 | Conectores MCP | Pendiente: el servidor local actuaría como cliente MCP |

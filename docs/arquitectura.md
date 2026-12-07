@@ -1,4 +1,4 @@
-# Análisis integral y arquitectura (v0.6)
+# Análisis integral y arquitectura (v0.6.1)
 
 ## Qué podemos afirmar sobre Claude para Excel
 
@@ -31,7 +31,7 @@ Este documento explica cómo trabaja el asistente y qué reglas sigue el modelo.
 
 - **v0.4, trabajar por partes y en vivo** (secciones 1 a 9). Por qué la primera versión era lenta y se cortaba con «El modelo se quedó sin tokens de salida», y cómo se resolvió. La idea es la misma de Claude para Excel: un agente que trabaja por partes, muestra lo que hace en vivo, verifica cada paso y nunca se queda colgado sin decir nada.
 - **v0.5, revisar modelos grandes y ejecutar un backlog verificable** (secciones 10 a 14). Cómo el asistente revisa un modelo financiero de cientos de filas con el estándar de un revisor senior, deja un backlog con evidencia y criterio de aceptación, y lo ejecuta con un panel de agentes que verifica cada ítem.
-- **v0.6, archivos, fotos, Python y feedback** (sección 15). Cómo el asistente recibe archivos y fotos, los analiza con Python en la PC del usuario, lee imágenes con un modelo de visión, lleva los resultados al libro y aprende de los 👍/👎 del usuario.
+- **v0.6, archivos, fotos, Python y feedback** (sección 15). Cómo el asistente recibe archivos y fotos, los analiza con Python en la PC del usuario, mira las imágenes, lleva los resultados al libro y aprende de los 👍/👎 del usuario. En la v0.6.1 las fotos van dentro del mensaje al modelo, como en Claude.
 
 ## 1. Qué fallaba y por qué
 
@@ -177,7 +177,8 @@ Las recetas de construcción se probaron de dos formas:
 | Ítems por llamada a `backlog_agregar` | 10 | `LIMITES.itemsPorLlamada` |
 | Historial | Los últimos 6 resultados completos; los anteriores recortados a 700 caracteres | `prepararMensajes` |
 | Inactividad del proveedor | 2 minutos sin datos y se corta con aviso | `server.mjs` |
-| Archivo adjunto | 25 MB; las fotos se reducen a 2.000 px por lado en el panel | `MAX_ARCHIVO`, `prepararImagen` |
+| Archivo adjunto | 25 MB; las fotos se reducen a 2.000 px por lado y 3,5 MB en el panel | `MAX_ARCHIVO`, `prepararImagen` |
+| Fotos dentro del mensaje | jpg o png de hasta 3,75 MB (5 MB en base64), 6 por pedido, solo en el pedido en curso | `expandirImagenes`, `prepararMensajes` |
 | Python por ejecución | 60 s (`PYTHON_TIMEOUT`, 5 a 600), 20.000 caracteres de código, una a la vez | `server.mjs`, `LIMITES.codigoPython` |
 | Salida de Python que ve el modelo | 8.000 caracteres (principio y final) | `recortarSalida` |
 | Importar al libro | 100.000 celdas por llamada, escritas en bloques de 4.000 | `LIMITES.celdasImportar`, `bloqueImportar` |
@@ -344,9 +345,9 @@ La calibración corrigió dos falsos resultados:
 ### Flujo
 
 1. El usuario adjunta archivos con 📎, arrastrándolos al panel o pegando una captura en la caja (las capturas se nombran `captura-AAAAMMDD-HHMMSS.png`). Si el portapapeles trae texto, por ejemplo celdas copiadas de Excel, se pega el texto y no una imagen.
-2. El panel sube cada archivo apenas se adjunta (`POST /api/archivos`) y muestra un chip con su vista previa: filas y columnas de un CSV, hojas de un Excel, páginas de un PDF o tamaño de una foto. Las fotos de más de 2.000 px o 4 MB se reducen en el panel antes de subir.
+2. El panel sube cada archivo apenas se adjunta (`POST /api/archivos`) y muestra un chip con su vista previa: filas y columnas de un CSV, hojas de un Excel, páginas de un PDF o tamaño de una foto. Las fotos de más de 2.000 px o 3,5 MB se reducen en el panel antes de subir, y las WebP, GIF o BMP se pasan a PNG o JPG.
 3. Al enviar, el mensaje lleva un bloque `ARCHIVOS ADJUNTOS` con la ruta, el tipo, el tamaño y la vista previa de cada uno. Con eso el modelo decide sin gastar pasos en abrirlos.
-4. El modelo analiza con `ejecutar_python`, lee fotos con `ver_imagen` y lleva los resultados al libro con `importar_tabla`. Cada paso se ve en vivo, con «ver código», «ver salida» y «ver lo que leyó».
+4. Las fotos van dentro del mismo mensaje, como en Claude, y el modelo las ve directamente (`en_el_mensaje: true` en el bloque). Analiza los archivos con `ejecutar_python`, pasa las tablas de las fotos a CSV con `ver_imagen` y lleva los resultados al libro con `importar_tabla`. Cada paso se ve en vivo, con «ver código», «ver salida» y «ver lo que leyó».
 
 ### Carpeta de trabajo
 
@@ -372,7 +373,15 @@ La calibración corrigió dos falsos resultados:
 
 ### Fotos
 
-`ver_imagen` manda la imagen al modelo de visión con una pregunta concreta. En Z.ai prueba `glm-5.3-flash`, luego `glm-5v-turbo` y luego `glm-4.6v`: si la cuenta no tiene uno, pasa al siguiente (`LLM_VISION_MODEL` cambia la lista). Con `salida='tabla'` el modelo de visión devuelve un CSV que queda en `salidas/` y se importa con `importar_tabla`; las dudas de lectura vuelven aparte, para que el asistente las diga y compruebe los totales. Con `hoja` y `rango`, captura cómo se ve un rango del libro (`Range.getImage`) y lo lee igual.
+**Dentro del mensaje (v0.6.1), como en Claude.** Según la documentación de Z.ai (diciembre de 2026), GLM-5.4 recibe imágenes en el mensaje: el contenido multimodal es solo para las series GLM-5.4 y GLM-5.3-Flash, en jpg o png, de menos de 5 MB y hasta 6.000 × 6.000 px. Entonces:
+
+- El panel arma el mensaje con una parte `image_url` por foto, antes del texto, con la ruta `trabajo:archivos/foto.jpg`. El servidor la cambia por la imagen en base64 al enviarla. Así el historial del panel no carga megas en cada paso.
+- Van como máximo 6 fotos por pedido, de hasta 3,75 MB cada una. Si una no se puede enviar (falta, otro formato, muy pesada), queda una nota con su ruta para que el modelo use `ver_imagen`.
+- Solo viajan en el pedido en curso, en todos sus pasos. En los pedidos siguientes, cada foto pasa a ser una nota («Foto adjunta antes: …»), porque una imagen cuesta tokens en cada llamada.
+- **Respaldo automático.** Si el proveedor rechaza un pedido con fotos (400, 413 o 422), el servidor reintenta una vez sin ellas. Si así funciona y el rechazo no era por tamaño, anota que ese modelo no recibe fotos: hasta reiniciar el servidor, las fotos van como nota, `GET /api/config` devuelve `imagenesDirectas: false` y la ventana del servidor lo avisa. Un error que no tiene que ver con las fotos falla también sin ellas, así que no se anota.
+- `LLM_IMAGENES=no` en `.env` apaga esto y deja todo en `ver_imagen`.
+
+**`ver_imagen`** sigue para tres casos: pasar una tabla de una foto a CSV, mirar fotos de pedidos anteriores y ver cómo luce un rango del libro. Manda la imagen al modelo de visión con una pregunta concreta. En Z.ai prueba `glm-5.3-flash`, luego `glm-5v-turbo` y luego `glm-4.6v`: si la cuenta no tiene uno, pasa al siguiente (`LLM_VISION_MODEL` cambia la lista). Con `salida='tabla'` el modelo de visión devuelve un CSV que queda en `salidas/` y se importa con `importar_tabla`; las dudas de lectura vuelven aparte, para que el asistente las diga y compruebe los totales. Con `hoja` y `rango`, captura cómo se ve un rango del libro (`Range.getImage`) y lo lee igual.
 
 ### Entre archivos y el libro
 
@@ -397,7 +406,8 @@ La calibración corrigió dos falsos resultados:
 | `POST /api/python` | Ejecutar código; responde salida, error, tablas y archivos nuevos |
 | `POST /api/vision` | Leer una imagen, con cambio de modelo y CSV opcional |
 | `POST/GET /api/feedback` | Registrar y resumir 👍/👎 |
-| `GET /api/config` | Ahora también dice la versión, el Python encontrado y el modelo de visión |
+| `GET /api/config` | Ahora también dice la versión, el Python encontrado, el modelo de visión y si las fotos van dentro del mensaje (`imagenesDirectas`) |
+| `POST /api/chat` | Cambia las fotos `trabajo:` por la imagen y, si el modelo las rechaza, reintenta sin ellas (v0.6.1) |
 
 ## 16. Trabajo entre libros (v0.8)
 
@@ -424,12 +434,13 @@ Panel A (Costos.xlsx)                 server.mjs (relevo en memoria)            
 
 ## 17. Pruebas
 
-- `npm test`: 76 pruebas.
+- `npm test`: 81 pruebas.
   - Servidor: streaming, reintentos, memoria y skills.
   - Agente: recuperación por tokens, límites, compactación, cancelación, plan y preguntas.
   - Las tres recetas de construcción completas.
   - v0.5: notación R1C1, mapa de hoja, patrones, diagnóstico, rangos fijos en toda la hoja, números fijos, crear y deshacer el backlog, actualizar estados, roles y herramientas prohibidas, aviso al verificador, implementar un ítem (bien, con reintento, en Revisar y detenido) y revisar un modelo.
   - v0.6: el cierre a otras páginas, otros puertos y DNS rebinding; CSV con comillas y coma decimal; subir archivos (nombres peligrosos, tipos bloqueados, duplicados, vista previa); Python real (resumen a `salidas/`, error con la línea, límite de tiempo, una ejecución a la vez, Detener, sin la key en el entorno, Excel por hoja); visión con cambio de modelo y CSV; feedback; `importar_tabla`, `exportar_rango` y `ver_imagen` contra el servidor con un Excel simulado, con Deshacer; y la confirmación del código Python.
+  - v0.6.1: fotos dentro del mensaje (cambio de `trabajo:` por la imagen, notas para las que no se pueden enviar, tope por pedido), respaldo cuando el modelo las rechaza (con y sin streaming, y tras un rechazo por parámetro opcional), errores ajenos o por tamaño que no apagan las fotos, `LLM_IMAGENES=no` y fotos solo en el pedido en curso.
 - `npm run e2e`: abre el panel real en Chromium con un proveedor y un Excel simulados, sin gastar API. Recorre:
   - el pedido inmobiliario completo;
   - Deshacer;
@@ -437,7 +448,7 @@ Panel A (Costos.xlsx)                 server.mjs (relevo en memoria)            
   - una confirmación rechazada;
   - Detener a mitad de un paso;
   - el panel de agentes: revisar el modelo, ver el backlog, implementar un ítem con verificación y pedir por chat un ítem ya hecho;
-  - archivos y fotos: adjuntar un CSV y pegar una captura, Python real, importar al libro, leer la captura con un modelo de visión simulado, 👎 con comentario guardado como preferencia y «No conforme» en el backlog.
+  - archivos y fotos: adjuntar un CSV y pegar una captura, que viaja dentro del mensaje al modelo en cada paso del pedido, un WebP pegado que se convierte a PNG, Python real, importar al libro, pasar la tabla de la captura a CSV con un modelo de visión simulado, 👎 con comentario guardado como preferencia y «No conforme» en el backlog.
   Requiere `playwright`. El escenario de archivos se omite si no hay Python con pandas.
 
 ## 18. Pendientes
@@ -447,7 +458,7 @@ Panel A (Costos.xlsx)                 server.mjs (relevo en memoria)            
 - **Registro de cambios automático**: que cada ítem Hecho agregue una fila en una hoja «Cambios».
 - **Instalación en red.** Publicar el manifiesto en un catálogo compartido para que no haga falta el acceso directo.
 - **Más skills con receta:** flujo de caja mensual, conciliación y presupuesto vs. real.
-- **Probar archivos y fotos con GLM real**: qué modelo de visión tiene la cuenta y qué tan bien lee tablas fotografiadas.
+- **Probar archivos y fotos con GLM real**: confirmar que GLM-5.4 acepta las fotos dentro del mensaje (si no, la ventana del servidor lo avisa), qué modelo de visión tiene la cuenta y qué tan bien lee tablas fotografiadas.
 - **Usar el feedback**: un reporte de los 👎 por herramienta y por skill para ajustar prompts y recetas.
 - **Python aislado**: correrlo en un contenedor o con Pyodide para no depender de los límites actuales.
 - **Búsqueda web.** El servidor local sería el ejecutor.

@@ -49,6 +49,7 @@
   var urlsMiniaturas = [];        // vistas previas de fotos (se liberan con «Nueva»)
   var paquetePermitido = false, paquetePreparado = null;
   var PEDIDO_PPT = "Prepara el paquete de cifras de este modelo para PowerPoint. Usa celdas verificadas, identifica el corte y señala los pendientes.";
+  var fotosDirectas = true;       // las fotos van dentro del mensaje al modelo (si no, las lee ver_imagen)
 
   // ---------- Preferencias del panel (solo en este equipo) ----------
   var CLAVE_PREFS = "asistente-glm-preferencias";
@@ -119,7 +120,9 @@
       var py = c.python || {};
       if (c.hasKey) ponerEstado(c.model + " · " + c.provider + (py.disponible === false ? " · sin Python" : ""), "ok");
       else ponerEstado("falta la API key en .env", "mal");
-      var tip = "Asistente GLM" + (c.version ? " v" + c.version : "") + " · modelo " + c.model + (c.vision ? " · fotos con " + c.vision : "") + "\n";
+      fotosDirectas = c.imagenesDirectas !== false;
+      var tip = "Asistente GLM" + (c.version ? " v" + c.version : "") + " · modelo " + c.model +
+        (fotosDirectas ? " · fotos dentro del mensaje" + (c.vision ? " (respaldo: " + c.vision + ")" : "") : c.vision ? " · fotos con " + c.vision : "") + "\n";
       if (py.disponible) {
         var libs = py.libs || {};
         tip += "Python " + py.version + " · " + ["pandas", "openpyxl", "pdfplumber", "docx"].map(function (m) { return m + (libs[m] ? " ✓" : " ✗"); }).join(" · ");
@@ -184,7 +187,7 @@
   // Si el último mensaje del historial es del usuario (p. ej. tras un error), se fusiona.
   function agregarAlHistorial(contenido) {
     var ult = historial[historial.length - 1];
-    if (ult && ult.role === "user") { ult.content = String(ult.content || "") + "\n\n" + contenido; delete ult._interno; }
+    if (ult && ult.role === "user") { ult.content = A.unirContenido(ult.content, contenido); delete ult._interno; }
     else historial.push({ role: "user", content: contenido });
   }
 
@@ -873,12 +876,19 @@
       if (la.otros && la.otros.length) partes.push("OTROS LIBROS ABIERTOS CON EL PANEL DE GLM (léelos o escribe en ellos con en_otro_libro): " + JSON.stringify(la.otros.map(function (x) { return x.libro; })));
     } catch (e) { /* servidor sin relevo */ }
     if (notaParaModelo) { partes.push(notaParaModelo); notaParaModelo = ""; }
+    // Fotos dentro del mensaje, como en Claude: el modelo las ve directamente (jpg y png; el resto, con ver_imagen).
+    var fotos = fotosDirectas ? (listos || []).filter(function (a) { return a.tipo === "imagen" && /\.(png|jpe?g)$/i.test(a.ruta || ""); }) : [];
     if (listos && listos.length) {
-      partes.push("ARCHIVOS ADJUNTOS (en la carpeta de trabajo; analízalos con ejecutar_python, llévalos al libro con importar_tabla y lee las fotos con ver_imagen):\n" +
-        JSON.stringify(listos.map(function (a) { return { archivo: a.ruta, tipo: a.tipo, kb: Math.max(1, Math.round((a.bytes || 0) / 1024)), vista: a.vista }; })));
+      partes.push("ARCHIVOS ADJUNTOS (en la carpeta de trabajo; analízalos con ejecutar_python y llévalos al libro con importar_tabla. " +
+        (fotos.length ? "Las fotos con en_el_mensaje van en este mensaje: las ves tú; las demás, con ver_imagen" : "Lee las fotos con ver_imagen") + "):\n" +
+        JSON.stringify(listos.map(function (a) {
+          var o = { archivo: a.ruta, tipo: a.tipo, kb: Math.max(1, Math.round((a.bytes || 0) / 1024)), vista: a.vista };
+          if (fotos.indexOf(a) >= 0) o.en_el_mensaje = true;
+          return o;
+        })));
     }
     partes.push("PEDIDO DEL USUARIO:\n" + texto);
-    return partes.join("\n\n");
+    return A.contenidoConFotos(partes.join("\n\n"), fotos.map(function (a) { return a.ruta; }));
   }
 
   // Corre un pedido: estado ocupado, Detener, errores y limpieza comunes a todos los flujos.
@@ -980,7 +990,7 @@
   // Agrega al chat principal lo que hizo un rol, para que las preguntas siguientes tengan contexto.
   function registrarEnChat(pedido, respuesta) {
     var ult = historial[historial.length - 1];
-    if (ult && ult.role === "user") ult.content = String(ult.content || "") + "\n\n" + pedido;
+    if (ult && ult.role === "user") ult.content = A.unirContenido(ult.content, pedido);
     else historial.push({ role: "user", _panel: true, content: pedido });
     historial.push({ role: "assistant", _panel: true, content: respuesta || "(sin texto)" });
   }
@@ -1235,7 +1245,8 @@
   }
 
   // ---------- Adjuntos: archivos y fotos ----------
-  var MAX_LADO_IMAGEN = 2000, MAX_IMAGEN = 4 * 1048576, MAX_ARCHIVO = 25 * 1048576;
+  // 3,5 MB: así la foto entra en el mensaje al modelo (Z.ai acepta hasta 5 MB por imagen, ya en base64).
+  var MAX_LADO_IMAGEN = 2000, MAX_IMAGEN = 3.5 * 1048576, MAX_ARCHIVO = 25 * 1048576;
   var EXT_ADMITIDAS = /\.(csv|tsv|txt|xlsx|xlsm|xls|json|pdf|docx|md|xml|png|jpe?g|webp|gif|bmp)$/i;
   function esImagen(f) { return /^image\//.test(f.type || "") || /\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name || ""); }
   function marcaHora() {
@@ -1260,20 +1271,23 @@
   }
   function canvasABlob(c, tipo, calidad) { return new Promise(function (ok) { c.toBlob(function (b) { ok(b); }, tipo, calidad); }); }
   // Fotos grandes se reducen a 2000 px por lado: alcanza para leer tablas y recibos y pesa mucho menos.
+  // WebP, GIF y BMP se pasan a PNG o JPG, los formatos que el modelo recibe dentro del mensaje.
   async function prepararImagen(f, nombre) {
     var img;
     try { img = await cargarImagen(f); } catch (e) { return { blob: f, nombre: nombre }; }   // formato que el panel no decodifica: va tal cual
     var w = img.naturalWidth, h = img.naturalHeight, lado = Math.max(w, h);
-    if (lado <= MAX_LADO_IMAGEN && f.size <= MAX_IMAGEN) return { blob: f, nombre: nombre, ancho: w, alto: h };
+    var directo = /^image\/(png|jpeg)$/i.test(f.type || "") || (!f.type && /\.(png|jpe?g)$/i.test(nombre));
+    if (directo && lado <= MAX_LADO_IMAGEN && f.size <= MAX_IMAGEN) return { blob: f, nombre: nombre, ancho: w, alto: h };
     var k = Math.min(1, MAX_LADO_IMAGEN / lado), c = document.createElement("canvas");
     c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
     var g = c.getContext("2d");
     g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height);
     g.drawImage(img, 0, 0, c.width, c.height);
-    var b = /png$/i.test(f.type || "") ? await canvasABlob(c, "image/png") : null;
-    if (!b || b.size > MAX_IMAGEN) { b = await canvasABlob(c, "image/jpeg", 0.88); nombre = nombre.replace(/\.[^.]+$/, "") + ".jpg"; }
+    var raiz = nombre.replace(/\.[^.]+$/, "") || "foto";
+    var b = /png|gif|bmp|webp/i.test(f.type || "") ? await canvasABlob(c, "image/png") : null, ext = ".png";
+    if (!b || b.size > MAX_IMAGEN) { b = await canvasABlob(c, "image/jpeg", 0.88); ext = ".jpg"; }
     if (!b) return { blob: f, nombre: nombre, ancho: w, alto: h };
-    return { blob: b, nombre: nombre, ancho: c.width, alto: c.height, reducida: true };
+    return { blob: b, nombre: raiz + ext, ancho: c.width, alto: c.height, nota: k < 1 ? "reducida" : "convertida a " + ext.slice(1).toUpperCase() };
   }
   function resumenVista(j) {
     var v = (j && j.vista) || {};
@@ -1308,7 +1322,7 @@
       if (prep.ancho) { cuerpo.ancho = prep.ancho; cuerpo.alto = prep.alto; }
       var j = await postJSON("/api/archivos", cuerpo);
       a.estado = "listo"; a.ruta = j.archivo; a.tipo = j.tipo; a.bytes = j.bytes; a.vista = j.vista || {};
-      a.info = resumenVista(j) + (prep.reducida ? " · reducida" : "");
+      a.info = resumenVista(j) + (prep.nota ? " · " + prep.nota : "");
     } catch (e) {
       a.estado = "error";
       a.error = String((e && e.message) || e);
