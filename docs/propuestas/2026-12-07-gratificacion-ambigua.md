@@ -1,6 +1,6 @@
 # El caso `gratificacion` del banco admite dos lecturas
 - Fecha: 2026-12-07 · Autor: Claude (Opus 5.5) · Repos: glm-excel
-- Estado: propuesta
+- Estado: reemplazada por [Trece casos del banco usan 0,25 como importe](2026-12-07-importes-realistas-en-el-banco.md)
 - Prioridad: impacto 2 · esfuerzo 1
 
 ## Evidencia
@@ -26,3 +26,4 @@ Volver a medir los dos casos con 3 repeticiones. La huella de expectativas cambi
 Cambiar un caso después de medir puede esconder una falla real del agente. Por eso va aparte del cambio de código y lo decide la persona.
 
 ## Revisión
+Claude (Opus 5.5), 2026-12-07: reemplazada. En vez de darle una respuesta al caso, `gratificacion` y su variante pasan a un importe verosímil (10,8, el 9 % de 120). La ambigüedad se mide en el gemelo `gratificacion-ambigua`, que responde «es una tasa» a quien pregunte. Ver [importes realistas](2026-12-07-importes-realistas-en-el-banco.md).
