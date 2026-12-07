@@ -1,0 +1,104 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "bacf1df58c30994a86a857621a2827a724d19a20",
+  "codigo": "3c6dea09fc639284822a48786e1bd7d93511d1733635a6569bc8ca6ad5c3ca4a",
+  "huella": "1b45987e90a5932ae3b37379a761419ba6d6c1cfa2969aff33c11445f58b066f",
+  "inicio": "2026-12-07T00:56:32.866Z",
+  "repeticiones": 3,
+  "presupuesto": 450000,
+  "tokens": 59032,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "suma",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=SUM(B1:B3)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":2044}}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. En **Modelo!B6** quedó la fórmula `=SUM(B1:B3)`, que da **2044**.\n\nNo leí antes los valores de B1:B3, así que conviene que confirmes que ese total coincide con lo que esperabas."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 19519,
+        "salida": 129,
+        "reales": true
+      },
+      "tokens": 19648,
+      "llamadas": 2,
+      "ms": 10803,
+      "bloqueo": ""
+    },
+    {
+      "id": "suma",
+      "categoria": "excel",
+      "repeticion": 2,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=SUM(B1:B3)\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":2044}}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo. Escribí en **Modelo!B6** la fórmula `=SUM(B1:B3)`.\n\n- **Resultado:** 2044\n- Sin errores de Excel en la escritura.\n\nNota: no leí los valores de B1:B3, así que conviene que confirmes que esos tres datos son los que esperabas sumar."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 19534,
+        "salida": 169,
+        "reales": true
+      },
+      "tokens": 19703,
+      "llamadas": 2,
+      "ms": 4743,
+      "bloqueo": ""
+    },
+    {
+      "id": "suma",
+      "categoria": "excel",
+      "repeticion": 3,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=SUM(B1:B3)\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":2044}}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo. Escribí en **Modelo!B6** la fórmula `=SUM(B1:B3)`.\n\n- **Resultado:** 2044 (suma de B1 a B3).\n- No hubo errores de Excel.\n\nSi el valor no coincide con lo que esperabas, dime y reviso los datos de B1:B3."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 19524,
+        "salida": 157,
+        "reales": true
+      },
+      "tokens": 19681,
+      "llamadas": 2,
+      "ms": 5032,
+      "bloqueo": ""
+    }
+  ]
+}

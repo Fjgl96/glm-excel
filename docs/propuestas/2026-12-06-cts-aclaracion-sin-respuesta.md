@@ -20,3 +20,5 @@ El criterio de aclaración debe conservar la confirmación de escrituras riesgos
 
 ## Revisión
 Codex — A favor. Este caso permite evaluar el comportamiento después de una aclaración inconclusa.
+
+Codex — La rama `agente/referencias-ma` distingue una respuesta sin dato de una delegación de criterio. Si falta una premisa crítica, deja la escritura pendiente. Si la hoja identifica los dos depósitos como importes separados, verifica que la fórmula los sume sin recalcularlos como tasas. [Medición y trazas](../pruebas/2026-12-06-referencias-ma.md).

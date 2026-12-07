@@ -22,3 +22,5 @@ Puede añadir una llamada en tareas breves. Las confirmaciones y las herramienta
 
 ## Revisión
 Codex — A favor de mantener la mejora en la rama para revisión. La traza permite distinguir la verificación omitida de un cálculo incorrecto. La caída de preguntas estructuradas queda registrada en su propia propuesta.
+
+Codex — La rama `agente/referencias-ma` añade un diagnóstico automático después de la última edición financiera. Si el agente ya ejecutó un diagnóstico completo en ese punto, reutiliza el resultado. Los casos simulados verifican el orden, los recortes y que un control tautológico quede señalado al cerrar. [Medición y trazas](../pruebas/2026-12-06-referencias-ma.md).

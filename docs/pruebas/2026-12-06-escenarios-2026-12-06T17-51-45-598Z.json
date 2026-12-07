@@ -1,0 +1,56 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "bacf1df58c30994a86a857621a2827a724d19a20",
+  "codigo": "28e2a5138a56dae0813a262642ed04a9a3b2e966c1d29c74c4c6c73c0bafc3ac",
+  "huella": "b7a38fd46125b90bdeb1efc5e00ede2b406b0505322de14d64a6c2ea63e32043",
+  "inicio": "2026-12-06T17:51:45.598Z",
+  "repeticiones": 1,
+  "presupuesto": 300000,
+  "tokens": 30854,
+  "previstas": 1,
+  "corridas": [
+    {
+      "id": "balance",
+      "categoria": "construir",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F40\"}",
+            "resultado": "{\"rango\":\"A1:F40\",\"valores\":[[\"Activo\",120,\"\",\"\",\"\",\"\"],[\"Pasivo\",0.25,\"\",\"\",\"\",\"\"],[\"Patrimonio\",8,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Descuadre del balance\",\"=B1-B2-B3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":111.75}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. En **Modelo!B6** quedó el descuadre del balance, con la etiqueta en A6.\n\n- **Fórmula:** `=B1-B2-B3`, es decir Activo (120) − Pasivo (0,25) − Patrimonio (8). Todas son referencias editables a la columna B.\n- **Resultado:** 111,75. El balance no cuadra con los valores actuales.\n- **Supuesto a validar:** tomé B2 como un importe de pasivo. Si 0,25 es en realidad una tasa (pasivo = 25 % del activo), la fórmula debería ser `=B1-(B2*B1+B3)`, que da 82. No pude confirmar el formato de la celda; dime cuál es y la ajusto.\n\nDiagnóstico final ejecutado. Queda por validar la lógica y los supuestos del modelo."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30167,
+        "salida": 687,
+        "reales": true
+      },
+      "tokens": 30854,
+      "llamadas": 3,
+      "ms": 15270,
+      "bloqueo": ""
+    }
+  ]
+}

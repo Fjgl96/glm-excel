@@ -1,0 +1,25 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "bacf1df58c30994a86a857621a2827a724d19a20",
+  "codigo": "5f92299a5aa0e2a8540ffa6de2bd5781b99b19f734e62b6bc41adb15a0b9458a",
+  "huella": "dc993ab50fb87a1f4477ce1fa0e9aa767893e55c1edd1aa2cf2fe4872c7d94ac",
+  "inicio": "2026-12-07T00:57:07.702Z",
+  "repeticiones": 3,
+  "presupuesto": 450000,
+  "tokens": 65827,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "gratificacion",
+      "categoria": "peru",
+      "repeticion": 1,
+      "pasos": null,
+      "fallas": [],
+      "tokens": 65827,
+      "llamadas": 6,
+      "ms": 154850,
+      "bloqueo": "fetch failed"
+    }
+  ]
+}

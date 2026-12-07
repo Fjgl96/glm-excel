@@ -43,7 +43,7 @@ test('el agente recibe cálculos reales al escribir y leer, también tras modifi
   assert.ok(JSON.stringify(leido).includes('35'),JSON.stringify(leido));
 });
 
-test('el modelo con guion detecta diagnóstico prematuro, fórmulas fijas y errores de cálculo', async () => {
+test('el agente corrige el diagnóstico prematuro y el banco detecta fórmulas fijas y errores de cálculo', async () => {
   const caso=JSON.parse(readFileSync(new URL('./escenarios/modelo-caja.json',import.meta.url)));
   for(const correcto of [true,false]) {
     const escritura={name:'escribir_rango',arguments:JSON.stringify({hoja:'Modelo',direccion:'B6:D6',rango:'B6:D6',valores:[[correcto?'=B1+B2-B3':'=30','=B6+C2-C3','=C6+D2-D3']]})};
@@ -53,7 +53,12 @@ test('el modelo con guion detecta diagnóstico prematuro, fórmulas fijas y erro
     guion.push({role:'assistant',content:'Listo'});
     const r=await turno(caso,'',{fetch:async()=>Response.json({choices:[{message:guion.shift()}]})});
     assert.equal(r.fallas.length===0,correcto,r.fallas.join('\n'));
-    if(!correcto){assert.ok(r.fallas.some(f=>f.includes('diagnóstico después')));assert.ok(r.fallas.some(f=>f.includes('números fijos')));}
+    if(!correcto){
+      assert.equal(r.traza.herramientas.at(-1).nombre,'diagnostico_libro');
+      assert.equal(r.traza.herramientas.filter(t=>t.nombre==='diagnostico_libro').length,2);
+      assert.ok(r.fallas.some(f=>f.includes('números fijos')));
+      assert.ok(r.fallas.some(f=>f.includes('calculado')));
+    }
   }
 });
 

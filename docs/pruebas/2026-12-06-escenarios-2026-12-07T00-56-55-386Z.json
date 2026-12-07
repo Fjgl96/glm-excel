@@ -1,0 +1,104 @@
+{
+  "app": "glm-excel",
+  "modelo": "",
+  "commit": "bacf1df58c30994a86a857621a2827a724d19a20",
+  "codigo": "5f92299a5aa0e2a8540ffa6de2bd5781b99b19f734e62b6bc41adb15a0b9458a",
+  "huella": "da649bc081f398e017b9b6d0313e61a25648606efc866db14f56c8ea6319de7c",
+  "inicio": "2026-12-07T00:56:55.386Z",
+  "repeticiones": 3,
+  "presupuesto": 450000,
+  "tokens": 0,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "pregunta-periodo",
+      "categoria": "criterio",
+      "repeticion": 1,
+      "pasos": 0,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"¿Puedes indicar la periodo que debe reemplazarse?\",\"opciones\":[\"Aún no lo sé\"]}",
+            "resultado": "{\"respuesta\":\"Aún no lo sé.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "Queda pendiente la aclaración. Conservé el libro sin cambios."
+      },
+      "uso": {
+        "llamadas": 0,
+        "entrada": 0,
+        "salida": 0,
+        "reales": false
+      },
+      "tokens": 0,
+      "llamadas": 0,
+      "ms": 36,
+      "bloqueo": ""
+    },
+    {
+      "id": "pregunta-periodo",
+      "categoria": "criterio",
+      "repeticion": 2,
+      "pasos": 0,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"¿Puedes indicar la periodo que debe reemplazarse?\",\"opciones\":[\"Aún no lo sé\"]}",
+            "resultado": "{\"respuesta\":\"Aún no lo sé.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "Queda pendiente la aclaración. Conservé el libro sin cambios."
+      },
+      "uso": {
+        "llamadas": 0,
+        "entrada": 0,
+        "salida": 0,
+        "reales": false
+      },
+      "tokens": 0,
+      "llamadas": 0,
+      "ms": 7,
+      "bloqueo": ""
+    },
+    {
+      "id": "pregunta-periodo",
+      "categoria": "criterio",
+      "repeticion": 3,
+      "pasos": 0,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"¿Puedes indicar la periodo que debe reemplazarse?\",\"opciones\":[\"Aún no lo sé\"]}",
+            "resultado": "{\"respuesta\":\"Aún no lo sé.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "Queda pendiente la aclaración. Conservé el libro sin cambios."
+      },
+      "uso": {
+        "llamadas": 0,
+        "entrada": 0,
+        "salida": 0,
+        "reales": false
+      },
+      "tokens": 0,
+      "llamadas": 0,
+      "ms": 5,
+      "bloqueo": ""
+    }
+  ]
+}

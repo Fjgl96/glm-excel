@@ -22,3 +22,5 @@ La comprobación agrega una lectura si falta el contexto. No requiere cambiar el
 
 ## Revisión
 Codex — A favor. La traza muestra una escritura fuera de destino y la pérdida de utilidad del resultado en la misma llamada.
+
+Codex — La rama `agente/referencias-ma` resuelve las direcciones sin hoja con la selección activa y bloquea una creación de hoja ajena al encargo. El caso `suma` se repite con GLM y la prueba simulada verifica que una escritura fuera del destino se rechaza. [Medición y trazas](../pruebas/2026-12-06-referencias-ma.md).

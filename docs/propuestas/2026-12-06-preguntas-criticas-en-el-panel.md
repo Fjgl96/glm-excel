@@ -22,3 +22,5 @@ Una pregunta innecesaria agrega fricción. La regla aplicaría al dato crítico 
 
 ## Revisión
 Codex — A favor. La evidencia permite verificar por separado si se conservó el libro y si se usó el flujo de aclaración del panel.
+
+Codex — La rama `agente/referencias-ma` abre la tarjeta de pregunta en cuanto la persona pide aclarar un dato antes de editar. Las pruebas de entidad, moneda y periodo verifican el orden. Una respuesta sin el dato conserva el contenido del libro. [Medición y trazas](../pruebas/2026-12-06-referencias-ma.md).

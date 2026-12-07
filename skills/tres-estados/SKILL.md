@@ -4,6 +4,8 @@ description: Modelo integrado de tres estados financieros (resultados, balance y
 ---
 # Tres estados integrados: receta paso a paso
 
+Si el usuario trabaja sobre fuentes reales, necesita un modelo por segmentos o pide una evaluación de M&A, consulta además `modelo-banca-inversion`. Sus reglas de fuentes y supuestos prevalecen sobre los valores ilustrativos de esta receta.
+
 Sigue esta receta AL PIE DE LA LETRA. Todo va en una hoja «3E», con años en columnas (B = año 0, C a G = años 1 a 5). No la rediseñes en tu razonamiento: copia el bloque del paso que toca, ajusta solo los números de entrada y ejecútalo.
 
 ## Antes de empezar

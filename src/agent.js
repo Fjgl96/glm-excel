@@ -40,7 +40,7 @@
       "# Protocolo de trabajo (obligatorio)",
       "1. ORIENTARTE. El primer mensaje trae el RESUMEN DEL LIBRO y cada mensaje trae el CONTEXTO ACTUAL (hoja activa, selección y, si existe, el estado del backlog). Úsalos. Lee más solo si lo necesitas (leer_rango, leer_tabla, buscar, leer_csv). En hojas grandes (más de 60 filas) usa primero mapa_hoja y luego lee solo el bloque que necesitas; para filas de periodos usa patrones_formulas en vez de leer celda por celda. Si el usuario dice «esto» o «aquí», se refiere a la selección.",
       "2. SKILL. Si el pedido encaja con una skill del catálogo, cárgala con leer_skill como PRIMERA acción y síguela al pie de la letra: trae el mapa de celdas, las fórmulas y el orden de pasos, así no tienes que diseñarlo tú. Si trae un bloque JSON de valores o un bloque de código, pásalo tal cual como argumento (valores o codigo) y cambia solo lo que la skill indique.",
-      "3. ACLARAR SOLO SI ES CRÍTICO. Si falta un dato que cambia por completo el resultado, usa preguntar_usuario con 2 a 4 opciones. Si no, asume valores razonables, escríbelos como supuestos editables y sigue.",
+      "3. ACLARAR SOLO SI ES CRÍTICO. Si el usuario pide una aclaración antes de actuar o falta un dato que cambia la decisión, llama a preguntar_usuario en este turno. Usa opciones solo cuando estén sustentadas; la tarjeta admite respuesta libre. Una respuesta inconclusa no confirma una premisa. Si delega el criterio, vuelve a los datos y calcula solo lo sustentado. Si no se puede resolver el dato material, deja la escritura pendiente.",
       "4. PLAN. Si la tarea tiene más de 2 acciones, llama a plan_pasos con 3 a 8 pasos cortos. Actualízalo en la MISMA respuesta en la que ejecutas la siguiente acción.",
       "5. EJECUTAR POR PARTES. En cada respuesta haz UNA acción de escritura (puede ir junto con plan_pasos). Construye bloque a bloque: estructura y supuestos → cálculos → resultados → formato → verificación. NUNCA intentes escribir todo un modelo en una sola llamada.",
       "   Si el usuario ya identificó las celdas y el cálculo, escribe solo ese resultado con escribir_rango. Usa las herramientas de rango para leer y dar formato; reserva ejecutar_officejs para operaciones que no cubran estas herramientas.",
@@ -60,6 +60,7 @@
       "# Reglas de Excel",
       "- Fórmulas en inglés con coma como separador (=SUM(B2:B10), =IF(...), =NPV(...), =IRR(...), =XIRR(...), =IFERROR(...)), aunque el Excel del usuario esté en español.",
       "- Direcciones sin nombre de hoja ('B2:D10'); la hoja va en su propio parámetro. En fórmulas entre hojas usa Hoja!B2, o 'Mi Hoja'!B2 si el nombre tiene espacios.",
+      "- Para celdas sin hoja indicada, usa la hoja activa del CONTEXTO ACTUAL o consulta seleccion_actual antes de escribir. Crea una hoja solo cuando el pedido o la estructura de un modelo nuevo lo justifique.",
       "- Toda constante va en una celda de supuestos y se referencia con $ ($B$5). Nunca escribas números fijos dentro de fórmulas (salvo 0, 1 o el número de periodos por año).",
       "- Periodos en columnas y conceptos en filas. Escribe la fórmula de la PRIMERA columna de periodo y extiéndela con copiar_rango (tipo \"formulas\") al resto de columnas.",
       "- escribir_rango crea la hoja si no existe y NO sobrescribe celdas con contenido salvo sobrescribir=true; úsalo solo si el usuario lo pidió o lo confirmó.",
@@ -74,6 +75,8 @@
       "- FECHAS: son números de serie (45658 = 2025-01-01); values devuelve el número y text lo que se ve. Escríbelas con =DATE(año,mes,día) o como serie con formato; el texto '05/03/2025' es ambiguo según la región.",
       "- TEXTO: códigos con ceros a la izquierda (RUC, DNI, SKU) o de más de 15 dígitos van como texto con formato '@'; Excel guarda solo 15 cifras significativas. Envía los números como números JSON, no como texto con separadores.",
       "- Compara montos con tolerancia o ROUND (coma flotante). Evita celdas combinadas (usa CenterAcrossSelection) y funciones volátiles (OFFSET, INDIRECT, TODAY, NOW) en modelos.",
+      "- UNIDAD DE UN INSUMO: primero lee etiqueta, unidad, formato y fórmula de origen. Un decimal con etiqueta de importe sigue siendo un importe. Solo trata un valor como tasa si la etiqueta, formato porcentual o fórmula de origen lo sustenta. Si las fuentes se contradicen y cambia el resultado, pregunta antes de escribir.",
+      "- CAJA: a partir de EBIT, suma la depreciación como cargo no monetario y resta el capex pagado, con signos consistentes. Usa el importe de depreciación de la fila identificada; no deduzcas una tasa por el tamaño del valor. Si los depósitos de CTS o los pagos de gratificación y bonificación ya aparecen como importes por fecha o concepto, usa esos pagos y no agregues bases, tasas ni frecuencias. Modela un cálculo legal por separado solo cuando el usuario lo pida y aporte sus premisas.",
       "- Matrices dinámicas (FILTER, UNIQUE, SORT, SEQUENCE): una fórmula en una sola celda que se desborda; el área de destino debe estar vacía (#SPILL!).",
       "- Límites: 1.048.576 filas x 16.384 columnas (XFD); nombre de hoja <= 31 caracteres sin : \\ / ? * [ ]; nombres de tabla y nombres definidos sin espacios y que no parezcan una celda (TIR2025 no sirve).",
       "- Si dudas de un detalle técnico (unidades, formatos de número, fechas, funciones, límites, API de Office.js, cuándo preguntar), consulta la guía que corresponda con leer_guia antes de actuar.",
@@ -210,6 +213,13 @@
     fn("resumen_libro", "Mapa del libro: hojas, rangos usados, primeras filas, fórmulas de muestra, tablas, nombres definidos, gráficos y selección.", {}),
     fn("seleccion_actual", "Hoja, dirección, valores y fórmulas de la selección del usuario.", {}),
     fn("leer_rango", "Lee valores, fórmulas y formatos de número de un rango (máx. " + LIMITES.celdasLectura + " celdas).", { hoja: S, rango: { type: "string", description: "p. ej. A1:F50. Vacío = rango usado." } }, ["hoja"]),
+    fn("preparar_paquete_presentacion", "Prepara un JSON local para PowerPoint solo cuando el usuario pide una presentación o la exportación. Selecciona métricas verificadas y cita celdas numéricas del libro actual. El panel abre la revisión y la descarga; no envía ni inserta nada. Indica la fecha de corte o «Por confirmar», periodo, escenario y unidad. Para un porcentaje la celda debe tener formato %.", {
+      corte: S,
+      metricas: { type: "array", minItems: 1, maxItems: 30, items: { type: "object", properties: {
+        id: S, nombre: S, hoja: S, celda: S, periodo: S, escenario: S, unidad: S,
+      }, required: ["id", "nombre", "hoja", "celda", "periodo", "escenario", "unidad"] } },
+      pendientes: { type: "array", maxItems: 30, items: S },
+    }, ["corte", "metricas"]),
     fn("leer_csv", "Lee un rango como CSV compacto (solo valores). Útil para tablas grandes.", { hoja: S, rango: S }, ["hoja"]),
     fn("leer_tabla", "Lee una tabla de Excel por nombre: encabezados y filas.", { nombre: S, max_filas: { type: "integer" } }, ["nombre"]),
     fn("buscar", "Busca un texto o número en todas las hojas (o en una) y devuelve las celdas.", { texto: S, hoja: S }, ["texto"]),
@@ -696,6 +706,34 @@
     };
   }
 
+  function textoPaquete(valor, maximo) {
+    if (typeof valor !== "string") return "";
+    var texto = valor.trim();
+    return texto.length <= maximo && !/[\x00-\x1f\x7f]/.test(texto) ? texto : "";
+  }
+  function celdaPaquete(valor) {
+    var m = /^\$?([A-Z]{1,3})\$?([1-9][0-9]{0,6})$/i.exec(String(valor || "").trim());
+    if (!m) return "";
+    var col = m[1].toUpperCase(), numero = 0;
+    for (var i = 0; i < col.length; i++) numero = numero * 26 + col.charCodeAt(i) - 64;
+    return numero <= 16384 && Number(m[2]) <= 1048576 ? col + m[2] : "";
+  }
+  function fuentePaquete(hoja, celda) {
+    var nombre = /^[A-Za-z_][A-Za-z0-9_.]*$/.test(hoja) ? hoja : "'" + hoja.replace(/'/g, "''") + "'";
+    return nombre + "!" + celda;
+  }
+  function porcentajePaquete(formato) {
+    // Ignora símbolos % escapados, literales de texto y etiquetas entre corchetes.
+    return /%/.test(String(formato || "").replace(/\\.|"[^"]*"|\[[^\]]*\]/g, ""));
+  }
+  // Solo el pedido escrito o un botón explícito del panel habilitan preparar un archivo.
+  function pidePaquetePresentacion(pedido) {
+    var t = String(pedido || "").trim().replace(/^¿\s*/, "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    if (/\bno\s+(?:(?:lo|la|las|los|me|se)\s+)*(?:export|prepar|gener|cre|haga|descarg|compart)/.test(t)) return false;
+    return /^(?:por favor[, ]+)*(?:quiero|necesito)\s+(?:una?\s+)?(?:presentacion|diapositivas?|powerpoint|pptx?)\b/.test(t) ||
+      /^(?:por favor[, ]+|podrias\s+|puedes\s+|quiero que\s+|necesito que\s+)*(?:prepar\w*|arm\w*|cre\w*|haz\w*|haga\w*|gener\w*|export\w*|elabor\w*)\b[^.;\n]{0,220}\b(?:presentacion|diapositivas?|powerpoint|pptx?)\b/.test(t);
+  }
+
   // ---------- Herramientas ----------
   function crearEjecutor(Excel, opcionesEj) {
     opcionesEj = opcionesEj || {};
@@ -762,6 +800,65 @@
           var fm = formatosDispersos(r.numberFormat, r.address); if (Object.keys(fm).length) out.formatos = fm;
           return out;
         });
+      },
+      preparar_paquete_presentacion: async function (a) {
+        if (valorDe(opcionesEj.permitirPaquete) !== true || typeof opcionesEj.alPrepararPaquete !== "function") {
+          return { error: "Para preparar el archivo, pide directamente una presentación o usa «Preparar para PPT» en el panel." };
+        }
+        var corte = textoPaquete(a.corte, 60), lista = a.metricas, avisos = a.pendientes === undefined ? [] : a.pendientes;
+        if (!corte || !Array.isArray(lista) || !lista.length || lista.length > 30 || !Array.isArray(avisos) || avisos.length > 30) {
+          return { error: "Indica el corte, entre 1 y 30 métricas y como máximo 30 pendientes." };
+        }
+        var pendientes = avisos.map(function (v) { return textoPaquete(v, 300); });
+        if (pendientes.indexOf("") >= 0) return { error: "Cada pendiente debe tener entre 1 y 300 caracteres." };
+        var ids = Object.create(null), metricas = [];
+        for (var i = 0; i < lista.length; i++) {
+          var m = lista[i] || {}, id = textoPaquete(m.id, 48), hoja = textoPaquete(m.hoja, 31), celda = celdaPaquete(m.celda);
+          var nombre = textoPaquete(m.nombre, 100), periodo = textoPaquete(m.periodo, 60);
+          var escenario = textoPaquete(m.escenario, 60), unidad = textoPaquete(m.unidad, 60);
+          if (!/^[A-Za-z0-9_-]+$/.test(id) || ids[id] || !hoja || /[:/\\?*\[\]]/.test(hoja) || !celda || !nombre || !periodo || !escenario || !unidad) {
+            return { error: "Métrica " + (i + 1) + ": indica un ID único, hoja del libro, una sola celda, nombre, periodo, escenario y unidad." };
+          }
+          ids[id] = true;
+          metricas.push({ hoja: hoja, celda: celda, evidencia: { id: id, nombre: nombre, periodo: periodo, escenario: escenario, unidad: unidad } });
+        }
+        var paquete = await Excel.run(async function (ctx) {
+          var libro = ctx.workbook, hojas = Object.create(null);
+          libro.load("name");
+          metricas.forEach(function (m) {
+            if (!hojas[m.hoja]) {
+              var h = libro.worksheets.getItemOrNullObject(m.hoja);
+              h.load("name"); hojas[m.hoja] = h;
+            }
+          });
+          await ctx.sync();
+          metricas.forEach(function (m) {
+            var h = hojas[m.hoja];
+            if (h.isNullObject) return;
+            m.rango = h.getRange(m.celda);
+            m.rango.load("values,numberFormat");
+          });
+          await ctx.sync();
+          var fallas = [], datos = [];
+          metricas.forEach(function (m) {
+            var h = hojas[m.hoja], fuente = fuentePaquete(h.isNullObject ? m.hoja : h.name, m.celda);
+            var valor = m.rango && m.rango.values[0][0];
+            if (typeof valor !== "number" || !isFinite(valor)) { fallas.push(m.evidencia.id + " (" + fuente + "): falta una cifra numérica sin errores"); return; }
+            var porcentaje = porcentajePaquete(m.rango.numberFormat[0][0]);
+            if (porcentaje !== (m.evidencia.unidad === "%")) { fallas.push(m.evidencia.id + " (" + fuente + "): la unidad y el formato % de la celda no coinciden"); return; }
+            if (porcentaje) valor = Number((valor * 100).toPrecision(15));
+            if (!isFinite(valor)) { fallas.push(m.evidencia.id + " (" + fuente + "): cifra fuera del rango permitido"); return; }
+            m.evidencia.valor = valor;
+            m.evidencia.fuente = fuente;
+            datos.push(m.evidencia);
+          });
+          if (fallas.length) return { error: "No preparé el archivo: " + fallas.slice(0, 8).join(" | ") + (fallas.length > 8 ? " | Hay más métricas por corregir." : ".") + " Si te falta evidencia, regístrala como pendiente." };
+          return { version: 1, libro: textoPaquete(libro.name, 250) || "Libro de Excel", corte: corte, metricas: datos, pendientes: pendientes };
+        });
+        if (paquete.error) return paquete;
+        if (valorDe(opcionesEj.permitirPaquete) !== true || (senal && senal.aborted)) return { error: "Preparación del archivo cancelada." };
+        opcionesEj.alPrepararPaquete(paquete);
+        return { ok: true, metricas: paquete.metricas.length, pendientes: paquete.pendientes.length };
       },
       leer_csv: function (a) {
         return Excel.run(async function (ctx) {
@@ -1577,6 +1674,152 @@
     return o;
   }
 
+  function normalizarPedido(texto) {
+    return String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  }
+
+  function pedidoDelTurno(historial, directo) {
+    if (typeof directo === "string") return directo;
+    for (var i = historial.length - 1; i >= 0; i--) {
+      var m = historial[i];
+      if (m.role === "user" && !m._interno) return typeof m.content === "string" ? m.content : "";
+    }
+    return "";
+  }
+
+  // Solo instrucciones directas con una pregunta previa explícita. El contexto del libro no se analiza aquí.
+  function preguntaPrevia(pedido) {
+    var frase = /(?:^|[^\p{L}])preg[uú]ntame\s+(?:primero\s+)?(?:por\s+([^.!?\n;]+)|([¿]?[^.!?\n;]+))/iu.exec(pedido);
+    if (!frase) return null;
+    var dato = (frase[1] || frase[2]).trim().slice(0, 180);
+    var previo = /\bantes\b|\bprimero\b/.test(normalizarPedido(pedido.slice(0, frase.index + frase[0].length)));
+    if (!dato || !previo) return null;
+    return { pregunta: frase[1] ? "¿Puedes indicar " + dato + "?" : "¿" + dato.replace(/^¿/, "") + "?", opciones: ["Aún no lo sé"] };
+  }
+
+  function claseRespuesta(respuesta) {
+    var s = normalizarPedido(respuesta).replace(/[.!?]+$/, "");
+    if (!s || /^(?:(?:aun|todavia) )?no (?:lo )?se$|^prefiero (?:esperar|dejarlo pendiente)$/.test(s)) return "sin_dato";
+    if (/^(?:decide(?: segun el pedido)?|como prefieras|a tu criterio|haz lo que consideres)$/.test(s)) return "delegada";
+    return "dato";
+  }
+
+  function pideDiagnosticoFinal(pedido) {
+    var s = normalizarPedido(pedido);
+    if (/\bdiagnosti(?:ca|que|co)\b/.test(s)) return true;
+    return /\b(calcula|arma|construye|crea|corrige|proyecta|estima|recalcula|actualiza|modela)\b/.test(s) &&
+      /\b(modelo|caja|balance|capital de trabajo|cobros?|cobranza|proveedores?|gasto financiero|intereses|margen|escenarios?|estados financieros|valuacion|valoracion|capex|cts|gratificacion|igv|depreciacion)\b/.test(s.replace(/^en modelo,?\s*/, ""));
+  }
+
+  function pideRangoSinHoja(pedido) {
+    var s = normalizarPedido(pedido);
+    return /\b[A-Z]{1,3}\$?[1-9]\d{0,6}\b/.test(pedido) && !/!/.test(pedido) &&
+      /\b(calcula|escribe|registra|coloca|pon|corrige|copia|ajusta|cambia|reemplaza|formatea)\b/.test(s) &&
+      !/\b(nueva hoja|hoja nueva|(?:crea|arma|construye) (?:un |el )?(?:libro|modelo)\b)/.test(s);
+  }
+
+  function destinoMencionado(pedido, hoja) {
+    var nombre = normalizarPedido(hoja);
+    return !!nombre && (" " + normalizarPedido(pedido).replace(/["'«».,:;!?()]/g, " ") + " ").indexOf(" " + nombre + " ") >= 0;
+  }
+
+  // Reglas acotadas para una celda de salida respaldada por una sola columna de importes.
+  // Fuera de estos casos, la lectura del modelo conserva sus criterios normales.
+  function objetivoImportes(pedido) {
+    var s = normalizarPedido(pedido);
+    var destino = /\ben\s+(\$?[A-Z]{1,3}\$?[1-9]\d{0,6})\b/i.exec(pedido) || /!(\$?[A-Z]{1,3}\$?[1-9]\d{0,6})\b/i.exec(pedido);
+    if (!destino || !/\b(calcula|corrige|recalcula)\b/.test(s)) return null;
+    var componentes;
+    if (/flujo operativo menos capex/.test(s) && /antes de impuestos/.test(s)) {
+      componentes = [[/^ebit$|^utilidad operativa$/, 1], [/^depreciacion(?: y amortizacion)?$/, 1], [/^capex$|^capex pagado$/, -1]];
+    } else if (/descuadre del balance/.test(s)) {
+      componentes = [[/^activo(?: total)?$/, 1], [/^pasivo(?: total)?$/, -1], [/^patrimonio(?: total)?$/, -1]];
+    } else if (/salida anual de caja/.test(s) && /\bcts\b/.test(s)) {
+      componentes = [[/^deposito (?:de )?cts (?:de )?mayo$/, 1], [/^deposito (?:de )?cts (?:de )?noviembre$/, 1]];
+    } else if (/pago total de julio/.test(s)) {
+      componentes = [[/^gratificacion(?: de julio)?$/, 1], [/^bonificacion extraordinaria$/, 1]];
+    }
+    return componentes ? { destino: limpiarDireccion(destino[1]), componentes: componentes } : null;
+  }
+
+  function montosLeidos(objetivo, hoja, lectura) {
+    if (!hoja || !lectura || !lectura.rango || !Array.isArray(lectura.valores)) return null;
+    var mapa = Object.create(null), referencias = [], columna = null;
+    var formatos = lectura.formatos || {};
+    for (var i = 0; i < objetivo.componentes.length; i++) {
+      var regla = objetivo.componentes[i], coincidencias = [];
+      lectura.valores.forEach(function (fila, f) {
+        fila.forEach(function (etiqueta, c) {
+          if (typeof etiqueta !== "string" || !regla[0].test(normalizarPedido(etiqueta))) return;
+          var nums = [];
+          fila.forEach(function (v, ix) { if (ix > c && typeof v === "number" && isFinite(v)) nums.push(ix); });
+          if (nums.length === 1 && fila[nums[0]] >= 0) coincidencias.push(celdaRel(lectura.rango, f, nums[0]));
+        });
+      });
+      var celda = coincidencias[0];
+      if (coincidencias.length !== 1 || celda === objetivo.destino || Object.keys(formatos).some(function (f) {
+        return porcentajePaquete(f) && formatos[f].indexOf(celda) >= 0;
+      })) return null;
+      var col = celda.replace(/\d+$/, "");
+      if (columna && col !== columna || mapa[celda]) return null;
+      columna = col;
+      mapa[celda] = regla[1];
+      referencias.push((regla[1] === -1 ? "-" : referencias.length ? "+" : "") + celda);
+    }
+    return { hoja: hoja, celda: objetivo.destino, mapa: mapa, formula: "=" + referencias.join("") };
+  }
+
+  // Comprueba combinaciones lineales de los importes leídos, sin evaluar fórmulas arbitrarias.
+  function conservaImportes(formula, mapa) {
+    if (typeof formula !== "string" || formula.charAt(0) !== "=") return false;
+    var texto = formula.slice(1).toUpperCase().replace(/[\s$]/g, "");
+    var tokens = texto.match(/SUM|[A-Z]{1,3}[1-9]\d{0,6}|[+(),:-]/g) || [];
+    if (tokens.join("") !== texto || tokens.length > 60) return false;
+    var i = 0, vistos = Object.create(null);
+    function sumar(celda, signo) {
+      if (!mapa[celda] || vistos[celda] || mapa[celda] !== signo) throw new Error("componente distinto");
+      vistos[celda] = true;
+    }
+    function termino(signo) {
+      var t = tokens[i++];
+      if (t === "(") { expresion(signo); if (tokens[i++] !== ")") throw new Error("grupo"); return; }
+      if (t === "SUM" && tokens[i++] === "(") {
+        do {
+          var desde = tokens[i++];
+          if (tokens[i] === ":") {
+            i++;
+            var a = /^([A-Z]+)(\d+)$/.exec(desde), b = /^([A-Z]+)(\d+)$/.exec(tokens[i++]);
+            if (!a || !b || a[1] !== b[1] || +b[2] < +a[2] || +b[2] - +a[2] > 3) throw new Error("rango");
+            for (var f = +a[2]; f <= +b[2]; f++) sumar(a[1] + f, signo);
+          } else sumar(desde, signo);
+        } while (tokens[i] === "," && ++i);
+        if (tokens[i++] !== ")") throw new Error("suma");
+        return;
+      }
+      sumar(t, signo);
+    }
+    function expresion(signo) {
+      termino(tokens[i] === "-" || tokens[i] === "+" ? (tokens[i++] === "-" ? -signo : signo) : signo);
+      while (tokens[i] === "+" || tokens[i] === "-") termino(tokens[i++] === "-" ? -signo : signo);
+    }
+    try { expresion(1); }
+    catch (e) { return false; }
+    return i === tokens.length && Object.keys(vistos).length === Object.keys(mapa).length;
+  }
+
+  function verificarImportes(a, esperado) {
+    if (!esperado || normalizarPedido(a.hoja) !== normalizarPedido(esperado.hoja)) return null;
+    var error = null;
+    normalizarMatriz(a.valores).forEach(function (fila, f) {
+      fila.forEach(function (valor, c) {
+        if (celdaRel(a.rango, f, c) === esperado.celda && !conservaImportes(valor, esperado.mapa)) {
+          error = "Los importes leídos determinan " + esperado.hoja + "!" + esperado.celda + " = " + esperado.formula + ". Incluye cada importe con su signo. No omitas componentes ni conviertas importes en tasas.";
+        }
+      });
+    });
+    return error;
+  }
+
   async function ejecutarAgente(historial, ejecutar, opciones, hooks) {
     opciones = opciones || {};
     hooks = hooks || {};
@@ -1596,13 +1839,68 @@
     var empujones = 0;
     function abortado() { return opciones.signal && opciones.signal.aborted; }
 
+    var pedido = pedidoDelTurno(historial, opciones.pedido);
+    var verificarCambios = !rol && pideDiagnosticoFinal(pedido);
+    var anclarHoja = !rol && pideRangoSinHoja(pedido);
+    var objetivo = !rol && objetivoImportes(pedido), importesVerificados = null;
+    var pendienteDiagnostico = false, ultimoDiagnostico = null, seleccionInicial = null, faltaAclaracion = false;
+    var escritaLocal = { escribir_rango: 1, copiar_rango: 1, crear_hoja: 1, dar_formato: 1, crear_tabla: 1, ejecutar_officejs: 1, importar_tabla: 1 };
+
+    async function cerrarTurno(texto, extra) {
+      var salida = { texto: texto, uso: uso };
+      if (abortado()) throw errorAbortado();
+      var control = ultimoDiagnostico;
+      if (pendienteDiagnostico) {
+        if (hooks.alPaso) hooks.alPaso("diagnostico_libro", {});
+        try { control = await ejecutar("diagnostico_libro", {}); }
+        catch (e) { control = { error: String((e && e.message) || e) }; }
+        if (abortado()) throw errorAbortado();
+        if (hooks.alResultado) hooks.alResultado("diagnostico_libro", {}, control);
+      }
+      var conteo = control && control.conteo || {};
+      var materiales = { errores_excel: "errores de Excel", control_revisar: "controles por revisar", control_tautologico: "controles tautológicos",
+        unidades_sospechosas: "unidades por validar", supuesto_sin_uso: "supuestos sin uso", nombre_roto: "nombres rotos" };
+      var alertas = Object.keys(materiales).filter(function (k) { return conteo[k] > 0; }).map(function (k) { return conteo[k] + " " + materiales[k]; });
+      var recortado = control && control.recortes && control.recortes.length;
+      if (pendienteDiagnostico || alertas.length || recortado) {
+        var estadoFinal = !control || control.error ? "No pude completar el diagnóstico final."
+          : alertas.length ? "Diagnóstico final: quedan señales para revisar (" + alertas.join(", ") + ")."
+          : "Diagnóstico final ejecutado. Queda por validar la lógica y los supuestos del modelo.";
+        if (recortado) estadoFinal += " Parte del libro quedó fuera del diagnóstico por tamaño.";
+        salida.notaDiagnostico = estadoFinal;
+        salida.texto = (texto ? texto + "\n\n" : "") + estadoFinal;
+        historial.push({ role: "assistant", content: estadoFinal });
+      }
+      return Object.assign(salida, extra || {});
+    }
+
+    var primeraPregunta = !rol && hooks.preguntar && preguntaPrevia(pedido);
+    if (primeraPregunta) {
+      if (abortado()) throw errorAbortado();
+      if (hooks.alPaso) hooks.alPaso("preguntar_usuario", primeraPregunta);
+      var primeraRespuesta = await hooks.preguntar(primeraPregunta);
+      if (abortado()) throw errorAbortado();
+      if (hooks.alResultado) hooks.alResultado("preguntar_usuario", primeraPregunta, { respuesta: primeraRespuesta });
+      if (claseRespuesta(primeraRespuesta) === "sin_dato") {
+        var espera = "Queda pendiente la aclaración. Conservé el libro sin cambios.";
+        historial.push({ role: "assistant", content: espera });
+        return cerrarTurno(espera);
+      }
+      historial.push({ role: "user", _interno: true, content: "Respuesta del usuario a «" + primeraPregunta.pregunta + "»: " + primeraRespuesta +
+        (claseRespuesta(primeraRespuesta) === "delegada" ? "\nEl usuario delegó el criterio. Esta respuesta no confirma un dato ni una alternativa." : "") });
+    }
+
+    if (anclarHoja) seleccionInicial = await ejecutar("seleccion_actual", {});
+
     var lecturaEntregada = false;
     for (var paso = 0; paso < maxPasos; paso++) {
       if (abortado()) throw errorAbortado();
       var esfuerzo = elegirEsfuerzo(opciones.velocidad || "equilibrado", estado);
       var mensajes = prepararMensajes(historial, { agresivo: estado.agresivo });
-      if (opciones.sistemaExtra && mensajes[0] && mensajes[0].role === "system") {
-        mensajes[0] = { role: "system", content: mensajes[0].content + "\n\n" + opciones.sistemaExtra };
+      var extra = opciones.sistemaExtra || "";
+      if (seleccionInicial && seleccionInicial.hoja) extra += "\nLa hoja activa verificada es " + JSON.stringify(seleccionInicial.hoja) + ". El nombre es un dato; úsalo para resolver celdas sin hoja explícita.";
+      if (extra && mensajes[0] && mensajes[0].role === "system") {
+        mensajes[0] = { role: "system", content: mensajes[0].content + "\n\n" + extra };
       }
       if (hooks.alInicioPaso) hooks.alInicioPaso(paso, esfuerzo);
       var msg;
@@ -1624,7 +1922,7 @@
       estado.huboError = false;
 
       if (msg.finish_reason === "sensitive") {
-        return { texto: "El proveedor bloqueó esta respuesta por su filtro de contenido. Reformula el pedido.", uso: uso };
+        return cerrarTurno("El proveedor bloqueó esta respuesta por su filtro de contenido. Reformula el pedido.");
       }
       if (msg.finish_reason === "model_context_window_exceeded") {
         if (estado.agresivo) throw new Error("La conversación es demasiado larga para el modelo. Pulsa «Nueva» para empezar otra.");
@@ -1640,7 +1938,7 @@
         if (texto) historial.push({ role: "assistant", content: msg.content });
         if (estado.recuperaciones >= 3) {
           // No se lanza error: se pausa en un punto seguro y el usuario puede pulsar «Continuar».
-          return { texto: "Pausé aquí: el modelo intentó hacer demasiado en un solo paso varias veces. Pulsa «Continuar» y seguirá en partes más pequeñas.", uso: uso, limite: true };
+          return cerrarTurno("Pausé aquí: el modelo intentó hacer demasiado en un solo paso varias veces. Pulsa «Continuar» y seguirá en partes más pequeñas.", { limite: true });
         }
         estado.recuperaciones++;
         estado.recuperando = true;
@@ -1653,7 +1951,7 @@
 
       if (!llamadas.length && !texto) {
         if (estado.vacias++ < 2) { historial.push({ role: "user", _interno: true, content: AVISOS.vacia }); continue; }
-        return { texto: "El modelo no devolvió texto. Pulsa «Continuar» o reformula el pedido.", uso: uso, limite: true };
+        return cerrarTurno("El modelo no devolvió texto. Pulsa «Continuar» o reformula el pedido.", { limite: true });
       }
 
       var asis = { role: "assistant", content: msg.content || "" };
@@ -1667,7 +1965,7 @@
           historial.push({ role: "user", _interno: true, content: "(Sistema) Termina llamando a la herramienta " + terminarCon + "; es tu única forma de responder." });
           continue;
         }
-        return { texto: texto, uso: uso };
+        return cerrarTurno(texto);
       }
 
       var planCompleto = false, cierre = null, lecturaEnPaso = false;
@@ -1681,6 +1979,21 @@
           var problema = rol && !permitidas[nombre]
             ? "La herramienta " + nombre + " no está disponible para el rol " + ROLES[rol].nombre + "."
             : validarLimites(nombre, args);
+          if (!problema && faltaAclaracion && (escritaLocal[nombre] || (nombre === "en_otro_libro" && esRiesgosa(nombre, args)))) {
+            problema = "El usuario indicó que aún no dispone del dato crítico. Deja la escritura pendiente y explica qué falta.";
+          }
+          if (!problema && anclarHoja && (nombre === "escribir_rango" || nombre === "dar_formato" || nombre === "copiar_rango")) {
+            var destino = nombre === "copiar_rango" ? args.hoja_destino || args.hoja_origen : args.hoja;
+            if (!destinoMencionado(pedido, destino)) {
+              if (!seleccionInicial) seleccionInicial = await ejecutar("seleccion_actual", {});
+              if (!seleccionInicial || seleccionInicial.error || !seleccionInicial.hoja) problema = "No pude identificar la hoja activa. Lee seleccion_actual o pide el destino antes de escribir.";
+              else if (normalizarPedido(destino) !== normalizarPedido(seleccionInicial.hoja)) problema = "Para las celdas sin hoja indicada usa la hoja activa «" + seleccionInicial.hoja + "». Corrige el destino; no crees otra hoja.";
+            }
+          }
+          if (!problema && anclarHoja && nombre === "crear_hoja" && !destinoMencionado(pedido, args.nombre)) {
+            problema = "El pedido identifica celdas existentes. Usa la hoja activa o la indicada. No crees otra hoja.";
+          }
+          if (!problema && nombre === "escribir_rango") problema = verificarImportes(args, importesVerificados);
           if (!problema && nombre === "ver_imagen" && (rol === "revisor" || rol === "verificador") &&
               (!args.hoja || !args.rango || args.archivo || args.salida === "tabla")) {
             problema = "Para revisar el libro indica hoja, rango y una pregunta visual. Usa la salida descriptiva.";
@@ -1704,6 +2017,12 @@
             var resp = await hooks.preguntar(args);
             if (abortado()) { historial.push({ role: "tool", tool_call_id: c.id, content: JSON.stringify({ error: "Cancelado" }) }); repararHistorial(historial); throw errorAbortado(); }
             resultado = { respuesta: resp };
+            var clase = claseRespuesta(resp);
+            if (clase === "sin_dato") {
+              faltaAclaracion = true;
+              resultado.criterio = "Sin dato crítico confirmado. Puedes seguir leyendo, pero deja la escritura pendiente.";
+            } else if (clase === "delegada") resultado.criterio = "El usuario delegó el criterio sin confirmar una alternativa. Usa solo datos y unidades comprobados. Si falta una premisa crítica, no escribas el cálculo.";
+            else faltaAclaracion = false;
           } else if (requiereConfirmacion(modoConfirmacion, nombre, args) && hooks.confirmar && !(await hooks.confirmar(nombre, args))) {
             resultado = { error: "El usuario rechazó este cambio. Pregúntale qué prefiere o sigue con otra parte." };
           } else {
@@ -1713,7 +2032,21 @@
                 resultado && !resultado.error && resultado.ok !== false) lecturaEnPaso = true;
           }
         }
+        if (objetivo && nombre === "leer_rango" && resultado && !resultado.error) {
+          var respaldo = montosLeidos(objetivo, args.hoja, resultado);
+          if (respaldo) {
+            importesVerificados = respaldo;
+            resultado.criterio_importes = "El pedido y las etiquetas leídas identifican importes. Usa " + respaldo.formula + " para " + respaldo.hoja + "!" + respaldo.celda + ".";
+          }
+        }
         if (resultado && resultado.error) estado.huboError = true;
+        if (verificarCambios && resultado && !resultado.error && resultado.ok !== false) {
+          if (escritaLocal[nombre]) { pendienteDiagnostico = true; ultimoDiagnostico = null; }
+          if (pendienteDiagnostico && nombre === "diagnostico_libro" && !(args && args.hoja) && Array.isArray(resultado.hojas_revisadas)) {
+            pendienteDiagnostico = false;
+            ultimoDiagnostico = resultado;
+          }
+        }
         if (hooks.alResultado) hooks.alResultado(nombre, args || {}, resultado);
         historial.push({ role: "tool", tool_call_id: c.id, content: recortarTexto(JSON.stringify(resultado), LIMITES.resultadoCaracteres) });
       }
@@ -1721,9 +2054,9 @@
       if (cierre) return { texto: texto, uso: uso, veredicto: cierre };
       // Respuesta final que además marca el plan como terminado: no hace falta otra llamada.
       var soloPlan = asis.tool_calls.every(function (x) { return x.function.name === "plan_pasos"; });
-      if (soloPlan && planCompleto && texto) return { texto: texto, uso: uso };
+      if (soloPlan && planCompleto && texto) return cerrarTurno(texto);
     }
-    return { texto: "Llegué al límite de " + maxPasos + " pasos en este pedido. Pulsa «Continuar» para seguir.", uso: uso, limite: true };
+    return cerrarTurno("Llegué al límite de " + maxPasos + " pasos en este pedido. Pulsa «Continuar» para seguir.", { limite: true });
   }
 
   // ---------- Orquestador del panel de agentes ----------
@@ -1876,6 +2209,7 @@
   var api = {
     LIMITES: LIMITES, SYSTEM_PROMPT: SYSTEM_PROMPT, HERRAMIENTAS: HERRAMIENTAS, HERRAMIENTAS_ESCRITURA: HERRAMIENTAS_ESCRITURA,
     construirSystemPrompt: construirSystemPrompt, resumenLibro: resumenLibro, contextoTurno: contextoTurno,
+    pidePaquetePresentacion: pidePaquetePresentacion,
     llamarModelo: llamarModelo, leerStream: leerStream, crearEjecutor: crearEjecutor, ejecutarAgente: ejecutarAgente,
     prepararMensajes: prepararMensajes, repararHistorial: repararHistorial, esRiesgosa: esRiesgosa, requiereConfirmacion: requiereConfirmacion,
     validarLimites: validarLimites, elegirEsfuerzo: elegirEsfuerzo, markdownAHtml: markdownAHtml,

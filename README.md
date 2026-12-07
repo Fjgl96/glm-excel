@@ -273,3 +273,11 @@ Licencia MIT.
 Cada JSON fija el pedido, estado inicial, respuestas humanas y expectativas duras/de proceso antes de medir. El informe acumulativo de Lima queda en `docs/pruebas/AAAA-MM-DD-escenarios.md`, con trazas sintéticas JSON, hash de expectativas y commit. Cada corrida escribe `origen: prueba`, `tipo: escenario` en la bitácora. Un fallo de expectativa termina con código 1; una interrupción del proveedor o presupuesto se identifica separadamente y deja informe parcial. No es una medición del Office real: usa sus interfaces simuladas y el servidor y modelo reales.
 
 Al restablecerse el proveedor, `--reanudar docs/pruebas/<detalle-de-corrida>.json` conserva aciertos y fallos ya medidos y ejecuta las repeticiones pendientes. Usa el mismo código del agente, modelo, filtros y cantidad de repeticiones. El presupuesto sigue incluyendo los tokens ya registrados.
+
+## Modelar y presentar con evidencia
+
+Pide un análisis financiero, un modelo de estados integrados, una valuación o una evaluación de M&A. El procedimiento [`modelo-banca-inversion`](skills/modelo-banca-inversion/SKILL.md) organiza el libro por fuentes, operación, supuestos, escenarios, estados, valuación y controles. Sus [criterios de referencia](docs/referencias-modelado.md) cubren modelos por geografía, modelos industriales y modelos por apoyos financieros.
+
+Para llevar el resumen a PowerPoint, pulsa **PPT** en el panel o escribe «Prepara una presentación de este modelo para un comité». Revisa las cifras y la celda de origen en la tarjeta y descarga `paquete-glm-presentacion.json`. En el complemento GLM para PowerPoint, adjunta el paquete y selecciona el objetivo de la presentación. El archivo se prepara en el panel de Excel y tú decides cuándo cargarlo en PowerPoint.
+
+Con ambos repositorios hermanos, `npm run prueba-traspaso-ma` verifica los dos perfiles con un Excel sintético y PowerPoint simulado. Usa `-- --ppt <ruta>` si tu checkout de PowerPoint está en otra carpeta. El modo `-- --real --env <ruta-al-env>` usa el modelo configurado con el mismo libro sintético.

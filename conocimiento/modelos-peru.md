@@ -43,6 +43,8 @@ El estado de resultados registra el gasto cuando se devenga (cada mes). La caja 
 - Las pensiones (ONP o AFP) se retienen al trabajador: no son costo del empleador.
 - **Cómo modelarlo**: el gasto mensual incluye la provisión (1/6 de gratificación, 1/12 de CTS, bonificación y EsSalud). La caja paga el sueldo cada mes, las gratificaciones en julio y diciembre y la CTS en mayo y noviembre. La diferencia acumulada va a «beneficios sociales por pagar». Una carga social plana (p. ej. 35 % todos los meses en caja) oculta los picos de julio, noviembre y diciembre, que es cuando la caja suele quedar en negativo.
 
+Si el usuario ya aporta los depósitos de CTS por fecha o los importes de gratificación y bonificación, referencia esos pagos en caja. Dos depósitos identificados se suman para obtener la salida anual. Una respuesta como «decide según el pedido» no confirma una tasa ni una base adicional. Si los datos son contradictorios, aclara su significado antes de escribir.
+
 ## Estacionalidad
 - Un modelo mensual de consumo masivo sin estacionalidad no es creíble: pon un índice mensual (12 valores que promedian 1) en Supuestos y multiplica las ventas base.
 - Ejemplos a validar con datos del usuario: bebidas y helados suben en verano (diciembre a marzo); el consumo en general sube con las gratificaciones (julio y diciembre); campaña escolar en marzo.

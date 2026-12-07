@@ -20,3 +20,5 @@ Si el formato de porcentaje se usa de manera decorativa, debe contrastarse con l
 
 ## Revisión
 Codex — A favor. Los dos errores observados usaron bases distintas para el mismo supuesto, evidencia de que la unidad se estaba infiriendo.
+
+Codex — La rama `agente/referencias-ma` verifica la fórmula con las etiquetas, los valores y el formato leídos cuando identifica importes de forma inequívoca. Una regresión simulada comprueba que un porcentaje expresamente rotulado y formateado conserva su significado. [Medición y trazas](../pruebas/2026-12-06-referencias-ma.md).

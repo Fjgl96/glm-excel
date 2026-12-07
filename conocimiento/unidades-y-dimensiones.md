@@ -44,6 +44,10 @@ Si el libro usa otra fuente Normal (Arial 10, Aptos Narrow 11, fuentes más gran
 | 40 | 285 | 213,75 |
 | 50 | 355 | 266,25 |
 
+## Importe, tasa y signo
+
+Contrasta etiqueta, unidad, formato y fórmula de origen. El valor `0,25` puede ser 0,25 millones si la fila dice «Depreciación» y la columna está en millones. En cambio, una fila «Tasa de depreciación» con formato porcentual puede representar 25 %. Si las señales se contradicen y cambia el resultado, pregunta por la unidad. Desde EBIT, agrega el importe de depreciación como cargo no monetario y resta capex pagado con la convención de signos del modelo.
+
 ## Alto de fila y fuente
 - Alto de fila: siempre en puntos. Estándar ≈ 15 pt (20 px) con Calibri 11; depende de la fuente. Máximo 409 pt.
 - Tamaño de fuente: puntos. Una fila necesita ≈ 1,3 × tamaño de fuente por línea (fuente 11 → ~15 pt; 2 líneas → ~30 pt).

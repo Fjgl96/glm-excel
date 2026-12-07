@@ -47,6 +47,8 @@
   var textosSkills = null;        // skills de los roles del panel de agentes (se cargan al usarlas)
   var adjuntos = [];              // archivos y fotos que viajan con el próximo mensaje
   var urlsMiniaturas = [];        // vistas previas de fotos (se liberan con «Nueva»)
+  var paquetePermitido = false, paquetePreparado = null;
+  var PEDIDO_PPT = "Prepara el paquete de cifras de este modelo para PowerPoint. Usa celdas verificadas, identifica el corte y señala los pendientes.";
 
   // ---------- Preferencias del panel (solo en este equipo) ----------
   var CLAVE_PREFS = "asistente-glm-preferencias";
@@ -75,6 +77,28 @@
   function alFinal() { var c = $("chat"); if (pegadoAbajo) c.scrollTop = c.scrollHeight; }
   function agregar(nodo, padre) { (padre || $("chat")).appendChild(nodo); alFinal(); return nodo; }
   function mensaje(clase, texto, padre) { return agregar(el("div", "msg " + clase, texto), padre); }
+  function mostrarPaquetePresentacion(padre, paquete) {
+    var tarjeta = el("section", "msg bot");
+    tarjeta.appendChild(el("strong", "", "Paquete para PowerPoint"));
+    tarjeta.appendChild(el("p", "muted", paquete.corte + " · " + paquete.metricas.length + " métricas · " + paquete.pendientes.length + " pendientes"));
+    var detalle = el("details", ""), lista = el("ul", "");
+    detalle.appendChild(el("summary", "", "Revisar cifras y fuentes"));
+    paquete.metricas.forEach(function (m) {
+      lista.appendChild(el("li", "", [m.nombre, m.periodo, m.escenario, m.valor + " " + m.unidad, m.fuente].join(" · ")));
+    });
+    paquete.pendientes.forEach(function (p) { lista.appendChild(el("li", "", "Pendiente: " + p)); });
+    detalle.appendChild(lista); tarjeta.appendChild(detalle);
+    tarjeta.appendChild(boton("Descargar para PowerPoint", "sec chico", function () {
+      try {
+        var enlace = el("a", "");
+        var uri = URL.createObjectURL(new Blob([JSON.stringify(paquete, null, 2)], { type: "application/json" }));
+        enlace.href = uri; enlace.download = "paquete-glm-presentacion.json";
+        tarjeta.appendChild(enlace); enlace.click(); enlace.remove();
+        setTimeout(function () { URL.revokeObjectURL(uri); }, 30000);
+      } catch (e) { tarjeta.appendChild(el("p", "aviso-linea", "No pude descargar el paquete. Abre el panel en una versión de Excel compatible con descargas.")); }
+    }));
+    agregar(tarjeta, padre);
+  }
   function miles(n) { n = Number(n) || 0; return n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n); }
   function segundos(ms) {
     var s = Math.max(0, Math.round(ms / 1000));
@@ -130,6 +154,8 @@
     ejecutor = A.crearEjecutor(window.Excel, {
       panelId: panelId, libro: function () { return libroActual; },
       alGuardarMemoria: function (t) { memoria = t; historial[0].content = promptSistema(); },
+      permitirPaquete: function () { return paquetePermitido; },
+      alPrepararPaquete: function (p) { paquetePreparado = p; },
     });
     notaParaModelo = "";
     urlsMiniaturas = urlsMiniaturas.filter(function (u) {
@@ -267,6 +293,7 @@
       case "resumen_libro": case "listar_hojas": return "Libro mapeado";
       case "seleccion_actual": return "Selección leída: " + donde(r.hoja, r.rango);
       case "crear_hoja": return r.ya_existia ? "La hoja «" + (a.nombre || "") + "» ya existía" : "Hoja «" + (a.nombre || "") + "» creada";
+      case "preparar_paquete_presentacion": return "Paquete listo para revisar y descargar (" + r.metricas + " métricas)";
       case "dar_formato": return "Formato aplicado a " + donde(a.hoja, a.rango) + (r.ancho_aplicado ? " · ancho " + r.ancho_aplicado.caracteres + " car. (" + r.ancho_aplicado.puntos + " pt)" : "");
       case "crear_tabla": return "Tabla «" + (r.tabla || a.nombre || "") + "» creada en " + donde(a.hoja, a.rango);
       case "ejecutar_officejs": return "Código ejecutado: " + (a.descripcion || "Office.js");
@@ -735,6 +762,7 @@
   function actualizarBotones() {
     var n = ejecutor && ejecutor.cambiosDelUltimoTurno ? ejecutor.cambiosDelUltimoTurno() : 0;
     $("deshacer").disabled = ocupado || !n;
+    $("prepararPpt").disabled = ocupado;
     $("deshacer").title = n ? "Revierte " + n + " cambio(s) del último pedido que modificó el libro" : "No hay cambios para deshacer";
     $("enviar").hidden = ocupado;
     $("detener").hidden = !ocupado;
@@ -808,6 +836,10 @@
         lote.herrs = lote.herrs || [];
         lote.herrs.push({ nombre: nombre, ok: !(res && res.error) });
         if (vista.paso) herrResultado(vista.paso, nombre, args, res);
+        if (nombre === "preparar_paquete_presentacion" && res && res.ok && paquetePreparado) {
+          mostrarPaquetePresentacion(vista.cont, paquetePreparado);
+          paquetePreparado = null;
+        }
       },
       confirmar: function (nombre, args) {
         if (lote.aprobarTodo) return Promise.resolve(true);
@@ -858,6 +890,7 @@
     var burbuja = mensaje("usuario", textoMostrado);
     if (op.adjuntos && op.adjuntos.length) burbuja.appendChild(listaAdjuntos(op.adjuntos));
     ocupado = true;
+    paquetePermitido = !!op.permitirPaquete;
     controlador = new AbortController();
     actualizarBotones();
     var vista = { cont: agregar(el("div", "turno")), paso: null, ultimoTexto: "" };
@@ -874,6 +907,8 @@
       else mostrarError(vista, e, op.reintentar);
     } finally {
       cerrarPendientes();
+      paquetePermitido = false;
+      paquetePreparado = null;
       ocupado = false;
       controlador = null;
       actualizarBotones();
@@ -913,15 +948,17 @@
       if (controlador.signal.aborted) throw errorAbortado();
       ejecutor.nuevoTurno();
       var r = await A.ejecutarAgente(historial, ejecutor, {
+        pedido: texto,
         velocidad: $("velocidad").value,
         confirmacion: $("confirmacion").value,
         signal: controlador.signal,
       }, ganchos(vista));
       cerrarPaso(vista);
-      if (r.texto && r.texto !== vista.ultimoTexto) mensaje("bot", "", vista.cont).innerHTML = A.markdownAHtml(r.texto);
+      var nuevoTexto = r.notaDiagnostico && r.texto === vista.ultimoTexto + "\n\n" + r.notaDiagnostico ? r.notaDiagnostico : r.texto;
+      if (nuevoTexto && nuevoTexto !== vista.ultimoTexto) mensaje("bot", "", vista.cont).innerHTML = A.markdownAHtml(nuevoTexto);
       pie(vista, r.uso, t0, { tipo: "chat", limite: !!r.limite, pedido: texto, respuesta: r.texto || vista.ultimoTexto, herrs: vista.herrs });
       if (r.limite) ofrecerContinuar(vista, "Me detuve en un punto seguro.");
-    }, { adjuntos: lista });
+    }, { adjuntos: lista, permitirPaquete: A.pidePaquetePresentacion(texto) });
   }
 
   // ---------- Panel de agentes ----------
@@ -1405,6 +1442,7 @@
     });
     $("detener").addEventListener("click", detener);
     $("deshacer").addEventListener("click", pedirDeshacer);
+    $("prepararPpt").addEventListener("click", function () { if (!ocupado) enviar(PEDIDO_PPT); });
     $("nuevo").addEventListener("click", function () { if (!ocupado) nuevaConversacion(); });
     $("verBacklog").addEventListener("click", function () { mostrarBacklog($("backlog").hidden); });
     $("blCerrar").addEventListener("click", function () { mostrarBacklog(false); });
