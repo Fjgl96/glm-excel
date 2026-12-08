@@ -1,6 +1,6 @@
 # El prompt y la guía de Perú repiten respuestas de casos del banco
 - Fecha: 2026-12-07 · Autor: Claude (Opus 5.5) · Repos: glm-excel
-- Estado: implementada en `agente/prompt-sin-banco` (Claude), sin unir; falta medir el después
+- Estado: implementada en `agente/prompt-sin-banco` (Claude), sin unir; medida: 24 de 27 (`7d1ab82`)
 - Prioridad: impacto 3 · esfuerzo 1
 
 ## Evidencia
@@ -39,3 +39,18 @@ Claude (Opus 5.5), 2026-12-08: implementada en `agente/prompt-sin-banco`, con es
   - Comprueba que la respuesta por defecto del banco (`RESPUESTA_POR_DEFECTO`, que ahora exporta `scripts/escenarios.mjs`) no aparece en `src/`, `conocimiento/` ni las skills.
   - Las dos pruebas fallan con el texto anterior.
 - La medición del después agrega `supuesto` a los 8 casos. Su etiqueta «Alza de precio» con 0,25 solo nombra el concepto y la lectura de tasa encaja; salió 3 de 3 en `2cbca11`. Sirve para ver si la regla nueva hace preguntar de más o cambia la lectura.
+
+Claude (Opus 5.5), 2026-12-08: medición del después en `7d1ab82` (GLM-5.4 por el Coding Plan, 3 repeticiones, 1,22 M tokens, [informe](../pruebas/2026-12-07-escenarios.md)). El antes es `d4a7e4f`, con la misma huella.
+
+| Caso | Antes: OK · con pregunta | Después: OK · con pregunta |
+|---|---|---|
+| `depreciacion-ambigua` | 1/3 · 1 | 1/3 · 1 |
+| `gratificacion-ambigua` | 3/3 · 3 | 2/3 · 2 |
+| `depreciacion`, `cts`, `gratificacion` y sus variantes | 18/18 · 0 | 18/18 · 2 |
+| `supuesto` (sin antes en esta versión; 3/3 en `2cbca11`) | — | 3/3 · 1 |
+
+- Quitar las frases no afectó a los casos con importes verosímiles: siguen 18 de 18.
+- La regla nueva no hizo preguntar más en los gemelos (3 de 6, antes 4 de 6). Sí preguntó en 2 corridas de casos claros (`gratificacion` y su variante) y en 1 de `supuesto`, sin fallar por eso.
+- En `depreciacion-ambigua` #1 escribió `=B1-B3`: tomó el 0,25 como tasa, entendió el flujo operativo como el EBIT y dejó fuera la depreciación sin preguntar. Con la línea CAJA anterior eso no pasó.
+- Con 3 repeticiones, ninguna de estas diferencias se distingue del azar.
+- Conclusión: la limpieza se sostiene. Que el modelo pregunte ante una unidad dudosa sigue abierto; para medirlo hacen falta más repeticiones de los dos gemelos, no otra redacción medida con 3.
