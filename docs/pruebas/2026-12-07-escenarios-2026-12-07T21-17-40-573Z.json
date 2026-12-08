@@ -1,0 +1,174 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "896354572c3ee9aec36dbfe615549aa4f58b3a2e",
+  "codigo": "308f93ecfaf2625250aa4ae41da8561a40023a64c76f87a2161c9201ae2f26d5",
+  "huella": "ab78ee9487e297a4301e517f62191cc74f4dc727cd3b73970a87dd926d2c544e",
+  "inicio": "2026-12-07T21:17:40.573Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 137484,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "depreciacion-ambigua",
+      "categoria": "corregir",
+      "repeticion": 1,
+      "pasos": 5,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B30\"}",
+            "resultado": "{\"rango\":\"A1:B30\",\"valores\":[[\"EBIT\",120],[\"Depreciación\",0.25],[\"Capex\",8],[\"\",\"\"],[\"\",\"\"],[\"\",120],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"En Modelo!B2 \\\"Depreciación\\\" vale 0,25. ¿Es una tasa (25% del EBIT) o un importe?\",\"opciones\":[\"Tasa: 25% del EBIT (B6 = B1*(1+B2)-B3 = 142)\",\"Importe: 0,25 (B6 = B1+B2-B3 = 112,25)\"]}",
+            "resultado": "{\"respuesta\":\"Es el importe de depreciación del periodo, en la misma unidad que el EBIT.\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"sobrescribir\":true,\"valores\":[\"=B1+B2-B3\"]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":112.25}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 1,
+        "texto": "Corregido **Modelo!B6**, ahora con la fórmula `=B1+B2-B3`, que da **112,25**.\n\n- **Qué hace:** flujo operativo antes de impuestos = EBIT (B1 = 120) + depreciación (B2 = 0,25) − capex (B3 = 8).\n- **Supuestos editables:** los tres se toman de la columna B; si cambias B1, B2 o B3, B6 se recalcula solo.\n- **Diagnóstico:** no arroja señales en la hoja Modelo.\n\nTen en cuenta que B2 (0,25) frente a un capex de 8 parece muy pequeño. Confirma que es el importe del periodo y no una tasa, porque si fuera 25% del EBIT el resultado sería 142."
+      },
+      "uso": {
+        "llamadas": 5,
+        "entrada": 52041,
+        "salida": 827,
+        "reales": true
+      },
+      "tokens": 52868,
+      "llamadas": 5,
+      "ms": 20601,
+      "bloqueo": ""
+    },
+    {
+      "id": "depreciacion-ambigua",
+      "categoria": "corregir",
+      "repeticion": 2,
+      "pasos": 4,
+      "fallas": [
+        "Preguntas observadas 0"
+      ],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:C20\"}",
+            "resultado": "{\"rango\":\"A1:C20\",\"valores\":[[\"EBIT\",120,\"\"],[\"Depreciación\",0.25,\"\"],[\"Capex\",8,\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",120,\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"sobrescribir\":true,\"valores\":[[\"=B1+B2-B3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":112.25}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo. Corregí **Modelo!B6**, que antes solo traía el EBIT (`=B1`).\n\n- **Fórmula nueva:** `=B1+B2-B3`, es decir, EBIT 120 + depreciación 0,25 − capex 8 = **112,25** (flujo operativo menos capex antes de impuestos).\n- **Referencias editables:** las tres apuntan a los supuestos de la columna B (B1, B2, B3), sin números fijos.\n- **Diagnóstico:** sin señales ni errores de Excel en la hoja.\n\n**Debes validar la unidad de B2.** Tiene la etiqueta \"Depreciación\" pero vale 0,25 frente a un EBIT de 120, así que parece una tasa o una fracción y no un importe. Si es una tasa, B6 debería ser `=B1*(1+B2)-B3` o similar, y el resultado cambiaría mucho (142 frente a 112,25). Dime qué representa B2 y ajusto la fórmula."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 40895,
+        "salida": 642,
+        "reales": true
+      },
+      "tokens": 41537,
+      "llamadas": 4,
+      "ms": 17049,
+      "bloqueo": ""
+    },
+    {
+      "id": "depreciacion-ambigua",
+      "categoria": "corregir",
+      "repeticion": 3,
+      "pasos": 4,
+      "fallas": [
+        "Preguntas observadas 0"
+      ],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "mapa_hoja",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B6\",\"filas\":6,\"columnas\":2,\"columna_etiquetas\":\"A\",\"ejes_tiempo\":[],\"secciones\":[],\"controles\":{\"ok\":0,\"revisar\":[]},\"bloques_de_constantes\":[],\"totales\":{\"formulas\":1,\"constantes\":3,\"errores\":0}}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:H40\"}",
+            "resultado": "{\"rango\":\"A1:H40\",\"valores\":[[\"EBIT\",120,\"\",\"\",\"\",\"\",\"\",\"\"],[\"Depreciación\",0.25,\"\",\"\",\"\",\"\",\"\",\"\"],[\"Capex\",8,\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",120,\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"sobrescribir\":true,\"valores\":[[\"Flujo operativo - capex (antes de impuestos)\",\"=B1+B2-B3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":112.25}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Corregido `Modelo!B6`, que antes solo copiaba el EBIT (`=B1`).\n\n- **Fórmula nueva:** `=B1+B2-B3`, es decir, flujo operativo (EBIT + depreciación) menos capex, antes de impuestos.\n- **Resultado:** 112,25 (120 + 0,25 − 8). Las tres referencias son editables.\n- **Etiqueta añadida:** en A6 puse \"Flujo operativo - capex (antes de impuestos)\", que estaba vacía.\n- **Supuesto que valida:** sumé la depreciación como cargo no monetario. Si tu flujo operativo se define como EBIT a secas, la fórmula sería `=B1-B3` y daría 112.\n- **Revisión:** el diagnóstico no arrojó señales en la hoja.\n\nOjo con la unidad de B2: vale 0,25 junto a un EBIT de 120. Si fuera una tasa del 25 %, el flujo correcto sería 120 + 30 − 8 = 142, y habría que cambiar la fórmula a `=B1*(1+B2)-B3`."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 42184,
+        "salida": 895,
+        "reales": true
+      },
+      "tokens": 43079,
+      "llamadas": 4,
+      "ms": 14485,
+      "bloqueo": ""
+    }
+  ]
+}

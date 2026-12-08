@@ -1,0 +1,164 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "896354572c3ee9aec36dbfe615549aa4f58b3a2e",
+  "codigo": "308f93ecfaf2625250aa4ae41da8561a40023a64c76f87a2161c9201ae2f26d5",
+  "huella": "6e69f711761d52fcc22591f283dd7d7bfd472086eb064c28fb95792d2507839b",
+  "inicio": "2026-12-07T21:20:50.753Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 124552,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "cobranza",
+      "categoria": "construir",
+      "repeticion": 1,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B30\"}",
+            "resultado": "{\"rango\":\"A1:B30\",\"valores\":[[\"CxC inicial\",120],[\"Ventas a crédito\",300],[\"CxC final\",8],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Cobros del periodo\",\"=$B$1+$B$2-$B$3\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":412}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"formato_numero\":\"#,##0\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "- **Cálculo:** `Modelo!B6` = `=$B$1+$B$2-$B$3`, es decir, CxC inicial (120) + ventas a crédito (300) − CxC final (8) = **412**.\n- **Supuestos:** se usan los de la columna B con referencias fijas, así que al cambiar B1, B2 o B3 el cobro se recalcula.\n- **Etiqueta:** escribí \"Cobros del periodo\" en A6 y formato de monto `#,##0` en B6.\n- **Diagnóstico:** sin señales en la hoja.\n\nValida que el CxC final (B3 = 8) sea el importe real de cierre; es muy bajo frente a ventas a crédito de 300 y por eso el cobro (412) supera a las ventas del periodo."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 40761,
+        "salida": 543,
+        "reales": true
+      },
+      "tokens": 41304,
+      "llamadas": 4,
+      "ms": 20984,
+      "bloqueo": ""
+    },
+    {
+      "id": "cobranza",
+      "categoria": "construir",
+      "repeticion": 2,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F40\"}",
+            "resultado": "{\"rango\":\"A1:F40\",\"valores\":[[\"CxC inicial\",120,\"\",\"\",\"\",\"\"],[\"Ventas a crédito\",300,\"\",\"\",\"\",\"\"],[\"CxC final\",8,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Cobros del periodo\",\"=B1+B2-B3\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":412}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo. Cobros del periodo calculado en **Modelo!B6**.\n\n- **Fórmula escrita en B6:** `=B1+B2-B3` (referencias editables, sin números fijos).\n- **Etiqueta en A6:** \"Cobros del periodo\".\n- **Resultado:** 412 = CxC inicial (120) + Ventas a crédito (300) − CxC final (8).\n- **Verificación:** diagnóstico sin señales en la hoja.\n\nSupuesto que debes validar: que la celda B3 (8) corresponde a la cuenta por cobrar final, ya que su etiqueta en A3 lo indica y el valor es coherente con esa lectura."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 41262,
+        "salida": 608,
+        "reales": true
+      },
+      "tokens": 41870,
+      "llamadas": 4,
+      "ms": 20131,
+      "bloqueo": ""
+    },
+    {
+      "id": "cobranza",
+      "categoria": "construir",
+      "repeticion": 3,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F30\"}",
+            "resultado": "{\"rango\":\"A1:F30\",\"valores\":[[\"CxC inicial\",120,\"\",\"\",\"\",\"\"],[\"Ventas a crédito\",300,\"\",\"\",\"\",\"\"],[\"CxC final\",8,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6\",\"valores\":[[\"Cobros del periodo\",\"=B1+B2-B3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":412}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. Los cobros del periodo quedaron calculados en Modelo!B6.\n\n- **Fórmula:** `=B1+B2-B3`, en B6, con la etiqueta «Cobros del periodo» en A6. Usa solo referencias editables a los supuestos de la columna B, sin números fijos.\n- **Resultado:** 412 = CxC inicial 120 + ventas a crédito 300 − CxC final 8.\n- **Supuestos a validar:** la caída de la CxC de 120 a 8 explica 112 de los cobros del periodo. Si 8 no es el saldo final que querías, conviene revisarlo.\n- **Diagnóstico:** sin señales en la hoja Modelo."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 40799,
+        "salida": 579,
+        "reales": true
+      },
+      "tokens": 41378,
+      "llamadas": 4,
+      "ms": 12232,
+      "bloqueo": ""
+    }
+  ]
+}

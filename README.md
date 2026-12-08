@@ -1,4 +1,4 @@
-# Asistente GLM para Excel (v0.10.1)
+# Asistente GLM para Excel (v0.10.2)
 
 Complemento de Excel open source al estilo de Claude para Excel, con tu propia API key. Funciona con GLM (Z.ai) o con cualquier proveedor compatible con OpenAI: OpenRouter, DeepSeek, Ollama local y otros.
 
@@ -18,6 +18,8 @@ Desde la v0.6 **recibe archivos y fotos**: adjuntas un Excel, CSV, PDF o Word, o
 La v0.10 une las dos líneas de trabajo: las fotos dentro del mensaje con la bitácora, las guías de Excel, el trabajo entre libros abiertos y el banco de escenarios. También quita del agente las reglas que reconocían frases exactas de los casos del banco. Así el banco mide al modelo, y `npm test` falla si el código vuelve a contener frases de sus casos.
 
 La v0.10.1 sale de medir la v0.10 con GLM-5.4 real. Cuando el modelo necesita un dato tuyo, te lo pide en la tarjeta de pregunta y no en el texto final; la tarjeta ya no exige opciones. El diagnóstico final del libro se activa cuando el turno escribe fórmulas, sin importar cómo redactaste el pedido. Si sale limpio y no lo pediste, no agrega texto a la respuesta.
+
+La v0.10.2 corrige el banco de escenarios y un caso del agente. Si el modelo escribe un texto fijo como fórmula (`="00123…"`), el complemento guarda el texto mismo, con formato Texto cuando Excel lo convertiría. En el banco, los casos que usaban 0,25 como importe pasan a importes verosímiles, y la duda entre tasa e importe se mide en dos casos gemelos que exigen preguntar. La revisión de números fijos acepta lo que piden las guías, como `ROUND(x,2)` y las tolerancias de los controles.
 
 El análisis completo del diseño está en [docs/arquitectura.md](docs/arquitectura.md).
 
@@ -189,7 +191,7 @@ Los cambios del panel se cargan al cerrar y volver a abrir el panel. Si cambió 
 ## Pruebas
 
 ```bash
-npm test         # 141 pruebas: servidor, agente, recetas, análisis de modelos, backlog, panel de agentes, archivos, fotos, Python, visión, feedback, bitácora, trabajo entre libros, banco y conocimiento de Excel
+npm test         # 148 pruebas: servidor, agente, recetas, análisis de modelos, backlog, panel de agentes, archivos, fotos, Python, visión, feedback, bitácora, trabajo entre libros, banco y conocimiento de Excel
 # Preparación para la prueba del panel (una vez por equipo y clon)
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
@@ -279,6 +281,10 @@ Cada JSON fija el pedido, estado inicial, respuestas humanas y expectativas dura
 Las variables `LLM_*` del entorno mandan sobre el `.env`, como en el servidor. Así mides con la API de pago por uso aunque tu `.env` apunte a otra URL, sin editarlo. En PowerShell: `$env:LLM_BASE_URL='https://api.z.ai/api/paas/v4'; npm run escenarios -- --caso cts`.
 
 Los casos `*-variante` piden lo mismo que su caso base con otras palabras. Si un caso pasa y su variante no, el agente depende de la redacción y no del criterio.
+
+Los casos `*-ambigua` (gemelos) repiten el pedido de su caso base con un dato que puede ser tasa o importe. Traen la respuesta del usuario y exigen que el modelo pregunte antes de escribir. En los demás casos los importes son verosímiles, para que el caso mida el cálculo y no si el modelo adivina la unidad.
+
+La revisión de números fijos (`sinNumerosFijos`) acepta lo que piden las guías: los decimales de `ROUND`, la tolerancia de un control con `ABS(…)<` y las constantes 0, 1, 12, 100 y 365. Cambiar un caso cambia la huella de expectativas, así que esa medición no se compara con las anteriores.
 
 Al restablecerse el proveedor, `--reanudar docs/pruebas/<detalle-de-corrida>.json` conserva aciertos y fallos ya medidos y ejecuta las repeticiones pendientes. Usa el mismo código del agente, modelo, filtros y cantidad de repeticiones. El presupuesto sigue incluyendo los tokens ya registrados.
 

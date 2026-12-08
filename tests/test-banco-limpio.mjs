@@ -3,6 +3,7 @@
 // dicho de otra forma se comporta distinto. La prueba compara cada secuencia de 3 palabras de los
 // pedidos del banco con el código de src/ (sin tildes ni mayúsculas). Las secuencias que aparecen en
 // 3 o más casos son la plantilla común del banco y no cuentan, igual que las que son casi todo conectores.
+// Un caso con sus variantes (*-variante) y gemelos (*-ambigua) cuenta como uno: repiten su pedido.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -29,7 +30,8 @@ function frasesDelBanco() {
         vistas.add(tri.join(" "));
       }
     }
-    for (const f of vistas) porFrase.set(f, (porFrase.get(f) || new Set()).add(c.id));
+    const familia = c.variante_de || c.gemelo_de || c.id;
+    for (const f of vistas) porFrase.set(f, (porFrase.get(f) || new Set()).add(familia));
   }
   return [...porFrase].filter(([, ids]) => ids.size < 3).map(([f, ids]) => ({ frase: f, casos: [...ids] }));
 }

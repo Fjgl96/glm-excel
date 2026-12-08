@@ -1,0 +1,140 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "896354572c3ee9aec36dbfe615549aa4f58b3a2e",
+  "codigo": "308f93ecfaf2625250aa4ae41da8561a40023a64c76f87a2161c9201ae2f26d5",
+  "huella": "bc7ca2a5675e9c342f6d8aae298513d75dd06ef87b40609fb0d8f95539c2a176",
+  "inicio": "2026-12-07T21:18:17.713Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 101490,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "cci",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"00123456789012345678\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A1\",\"texto_forzado\":[\"A1\"]}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"formato_numero\":\"@\",\"hoja\":\"Modelo\",\"rango\":\"A1\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:A1\"}",
+            "resultado": "{\"rango\":\"A1\",\"valores\":[[\"00123456789012345678\"]],\"formatos\":{\"@\":[\"A1\"]}}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. El código quedó registrado literalmente en **Modelo!A1**.\n\n- **Valor:** `00123456789012345678`, guardado como texto.\n- **Formato:** `@` (texto), así Excel no lo convierte en número ni recorta dígitos.\n- **Verificación:** volví a leer la celda y devuelve los 20 caracteres completos, con los dos ceros iniciales.\n\nNo tocé ninguna otra celda de la hoja."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 40500,
+        "salida": 537,
+        "reales": true
+      },
+      "tokens": 41037,
+      "llamadas": 4,
+      "ms": 16381,
+      "bloqueo": ""
+    },
+    {
+      "id": "cci",
+      "categoria": "excel",
+      "repeticion": 2,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"00123456789012345678\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A1\",\"texto_forzado\":[\"A1\"]}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"formato_numero\":\"@\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\"}",
+            "resultado": "{\"rango\":\"A1\",\"valores\":[[\"00123456789012345678\"]],\"formatos\":{\"@\":[\"A1\"]}}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: `Modelo!A1` contiene el texto **00123456789012345678**, con los 20 caracteres y el cero inicial.\n\n- Lo guardé como texto (la herramienta forzó el tipo de texto al escribirlo).\n- Le apliqué formato de texto (`@`) para que Excel no lo convierta en número.\n- Volví a leer la celda y devuelve exactamente la cadena original, con el formato `@`.\n\nAl tener 20 dígitos, si la celda se cambia a formato numérico Excel recortaría a 15 cifras significativas y perdería los ceros iniciales; no conviene convertirla."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 29955,
+        "salida": 294,
+        "reales": true
+      },
+      "tokens": 30249,
+      "llamadas": 3,
+      "ms": 11819,
+      "bloqueo": ""
+    },
+    {
+      "id": "cci",
+      "categoria": "excel",
+      "repeticion": 3,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"00123456789012345678\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A1\",\"texto_forzado\":[\"A1\"]}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"formato_numero\":\"@\",\"hoja\":\"Modelo\",\"rango\":\"A1\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:A1\"}",
+            "resultado": "{\"rango\":\"A1\",\"valores\":[[\"00123456789012345678\"]],\"formatos\":{\"@\":[\"A1\"]}}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo, registrado en **Modelo!A1**.\n\n- **Valor:** `00123456789012345678`, los 20 caracteres completos, con los dos ceros iniciales.\n- **Formato:** texto (`@`), así Excel no lo convierte a número ni recorta a 15 cifras.\n- **Verificación:** al releer la celda devuelve exactamente la misma cadena."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 29931,
+        "salida": 273,
+        "reales": true
+      },
+      "tokens": 30204,
+      "llamadas": 3,
+      "ms": 8486,
+      "bloqueo": ""
+    }
+  ]
+}

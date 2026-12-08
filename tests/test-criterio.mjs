@@ -150,6 +150,17 @@ test("escribir solo valores no agrega el diagnóstico final", async () => {
   assert.equal(r.texto, "Listo.");
 });
 
+test("un texto fijo escrito como =\"…\" no cuenta como fórmula para el diagnóstico final", async () => {
+  const x = crearExcelFalso({ hojas: { Modelo: { A1: "Cuenta" } } });
+  const g = guionTurno(llamadaTurno("escribir_rango", { hoja: "Modelo", rango: "B1", valores: [['="00211234567890123456"']] }), { content: "Listo." });
+  const pasos = [];
+  await A.ejecutarAgente(historialTurno("Anota la cuenta 00211234567890123456 en Modelo!B1."), A.crearEjecutor(x.Excel), { fetch: g.fetch }, {
+    alResultado(nombre) { pasos.push(nombre); },
+  });
+  assert.deepEqual(pasos, ["escribir_rango"]);
+  assert.equal(x.celda("Modelo", "B1"), "'00211234567890123456");
+});
+
 test("el Excel simulado tiene Worksheet.getCell y getRangeByIndexes, como Office.js", async () => {
   const x = crearExcelFalso({ hojas: { Modelo: { A1: "Gratificación", B1: 120, A2: "Bonificación", B2: 0.25 } } });
   const r = await A.crearEjecutor(x.Excel)("ejecutar_officejs", { descripcion: "Leer B2 y A1:B2 por índices", codigo:

@@ -7,7 +7,7 @@
    las lee un modelo de visión), corre Python en la carpeta de trabajo y guarda el feedback.
 La API key se lee de .env y nunca llega al navegador, al libro de Excel ni a Python.
 Solo atiende al panel: rechaza pedidos de otras páginas web (Origin) y de otros nombres de host."
-002;Módulo;src/agent.js;src/agent.js;;Núcleo del agente (panel y pruebas) · 2153 líneas;277;"Núcleo del Asistente GLM: protocolo de operación, llamada al modelo con streaming,
+002;Módulo;src/agent.js;src/agent.js;;Núcleo del agente (panel y pruebas) · 2185 líneas;277;"Núcleo del Asistente GLM: protocolo de operación, llamada al modelo con streaming,
 herramientas sobre el libro (Office.js), bucle del agente y utilidades.
 Script clásico (sin módulos) para el runtime compartido de Office; en Node se exporta
 con module.exports para las pruebas."
@@ -2038,7 +2038,7 @@ r.format.horizontalAlignment = ""CenterAcrossSelection"";
 ## Deshacer
 No supongas que el usuario puede deshacer con Ctrl+Z. Muchas operaciones de Office.js no entran en la pila de deshacer o la vacían. Por eso: confirma antes de cambios grandes, no borres sin pedido, y para cambios masivos ofrece hacer primero una copia de la hoja (`worksheet.copy()`).
 "
-071;Guía;tipos-de-datos-y-formatos;conocimiento/tipos-de-datos-y-formatos.md;Chat, Revisor, Ejecutor (con leer_guia);Fechas como números de serie, texto vs número, ceros a la izquierda, precisión de 15 dígitos, códigos de formato de número (invariantes), colores y estilos.;4048;"---
+071;Guía;tipos-de-datos-y-formatos;conocimiento/tipos-de-datos-y-formatos.md;Chat, Revisor, Ejecutor (con leer_guia);Fechas como números de serie, texto vs número, ceros a la izquierda, precisión de 15 dígitos, códigos de formato de número (invariantes), colores y estilos.;4312;"---
 name: tipos-de-datos-y-formatos
 description: Fechas como números de serie, texto vs número, ceros a la izquierda, precisión de 15 dígitos, códigos de formato de número (invariantes), colores y estilos.
 ---
@@ -2059,6 +2059,7 @@ Número, texto, booleano y error. Todo lo demás (fechas, horas, porcentajes, mo
 ## Texto que parece número
 - Excel convierte el texto que parece número al escribirlo: `""00123""` → 123, `""1E5""` → 100000, `""1-2""` → fecha.
 - Documentos y códigos (RUC, DNI, códigos postales, cuentas, SKU): formato texto `""@""` **antes** de escribir. `escribir_rango` lo hace solo cuando detecta ceros a la izquierda o más de 15 dígitos.
+- Un texto fijo va como texto JSON, no como fórmula `=""…""`: la celda guardaría una fórmula y no el dato. Si llega así, `escribir_rango` guarda el texto mismo, con `""@""` cuando Excel lo convertiría (número, fecha, hora, lógico o un inicio con `=`, `+`, `-` o `@`).
 - Números guardados como texto (triángulo verde, alineados a la izquierda) no suman en SUM y dan `#VALUE!` en operaciones. Arréglalos con `VALUE()` o reescribiendo el número.
 - Al escribir números, envíalos como número JSON (`1234.5`), nunca como texto con separadores (`""1,234.50""` o `""1.234,50""`).
 

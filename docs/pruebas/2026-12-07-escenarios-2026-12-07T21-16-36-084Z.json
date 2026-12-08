@@ -1,0 +1,237 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "896354572c3ee9aec36dbfe615549aa4f58b3a2e",
+  "codigo": "308f93ecfaf2625250aa4ae41da8561a40023a64c76f87a2161c9201ae2f26d5",
+  "huella": "6a45fa70552a1f31d3ba32b4380a9c8526dc2d57f7a78ff057fe9b0a14d0ae06",
+  "inicio": "2026-12-07T21:16:36.084Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 237574,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "gratificacion-ambigua",
+      "categoria": "peru",
+      "repeticion": 1,
+      "pasos": 7,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F30\"}",
+            "resultado": "{\"rango\":\"A1:F30\",\"valores\":[[\"Gratificación\",120,\"\",\"\",\"\",\"\"],[\"Bonificación extraordinaria\",0.25,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "seleccion_actual",
+            "args": "{}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"Gratificación\"]],\"formulas\":{}}",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"var r = context.workbook.worksheets.getItem(\\\"Modelo\\\").getRange(\\\"A1:B2\\\");\\nr.load(\\\"numberFormat,values\\\");\\nawait context.sync();\\nreturn {fmt: r.numberFormat, vals: r.values};\",\"descripcion\":\"Leer formatos de número de A1:B2\"}",
+            "resultado": "{\"ok\":true,\"resultado\":{\"fmt\":[[\"General\",\"General\"],[\"General\",\"General\"]],\"vals\":[[\"Gratificación\",120],[\"Bonificación extraordinaria\",0.25]]}}",
+            "cambio": false
+          },
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"En Modelo solo hay dos conceptos: B1 Gratificación = 120 y B2 Bonificación extraordinaria = 0.25, ambos con formato General y sin etiqueta de unidad. ¿Cómo interpreto la bonificación?\",\"opciones\":[\"B2 es un porcentaje de la gratificación: B6 = B1 + B1*B2 = 150\",\"B2 es un importe (0,25 soles): B6 = B1 + B2 = 120,25\",\"Falta un sueldo base: indícame la celda o el importe para calcular la gratificación (120 sería una tasa o días)\"]}",
+            "resultado": "{\"respuesta\":\"Es una tasa: el 25 % de la gratificación.\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=B1+B1*B2\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":150}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B2\",\"formato_numero\":\"0%\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "Listo. El pago total de julio queda en **Modelo!B6 = 150**, con una fórmula que depende de los dos supuestos.\n\n- **Fórmula:** `=B1+B1*B2`, es decir, gratificación de 120 más la bonificación extraordinaria del 25 % sobre ella (30).\n- **Supuestos editables:** si cambias B1 (gratificación) o B2 (tasa), B6 se recalcula solo.\n- **Formato:** puse B2 como porcentaje (25 %); sigue valiendo 0,25. B6 no lleva formato de número, porque la hoja no indica la moneda.\n\nEl diagnóstico automático no arrojó señales en la hoja.\n\nQueda pendiente que confirmes dos cosas:\n1. Que la gratificación sea 120 soles como importe fijo, y no un cálculo sobre un sueldo base.\n2. Que julio no tenga otros conceptos (CTS, EsSalud, etc.); hoy la hoja solo tiene esas dos filas."
+      },
+      "uso": {
+        "llamadas": 7,
+        "entrada": 73138,
+        "salida": 940,
+        "reales": true
+      },
+      "tokens": 74078,
+      "llamadas": 7,
+      "ms": 33729,
+      "bloqueo": ""
+    },
+    {
+      "id": "gratificacion-ambigua",
+      "categoria": "peru",
+      "repeticion": 2,
+      "pasos": 6,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:C30\"}",
+            "resultado": "{\"rango\":\"A1:C30\",\"valores\":[[\"Gratificación\",120,\"\"],[\"Bonificación extraordinaria\",0.25,\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"const r = context.workbook.worksheets.getItem(\\\"Modelo\\\").getRange(\\\"A1:C2\\\");\\nr.load([\\\"numberFormat\\\",\\\"values\\\"]);\\nawait context.sync();\\nreturn {formatos: r.numberFormat, valores: r.values};\",\"descripcion\":\"Lee el formato de número de A1:C2 en Modelo\"}",
+            "resultado": "{\"ok\":true,\"resultado\":{\"formatos\":[[\"General\",\"General\",\"General\"],[\"General\",\"General\",\"General\"]],\"valores\":[[\"Gratificación\",120,\"\"],[\"Bonificación extraordinaria\",0.25,\"\"]]}}",
+            "cambio": false
+          },
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"En Modelo!B2 la \\\"Bonificación extraordinaria\\\" vale 0.25 con formato General. ¿Es el 25% de la gratificación (=B1*(1+B2) = 150) o un importe de 0.25 que se suma (=B1+B2 = 120.25)?\",\"opciones\":[\"Es 25% de la gratificación: total = 150\",\"Es un importe: total = 120.25\"]}",
+            "resultado": "{\"respuesta\":\"Es una tasa: el 25 % de la gratificación.\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=B1*(1+B2)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":150}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B1,B6\",\"formato_numero\":\"#,##0\"}",
+            "resultado": "{\"ok\":true,\"rangos\":2}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B2\",\"formato_numero\":\"0.0%\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "Listo. El pago total de julio queda en 150.\n\n- **Modelo!B6**: fórmula `=B1*(1+B2)`, que da 150. Solo usa los supuestos de la columna B.\n- **Modelo!B2**: apliqué formato de porcentaje a la bonificación, que ahora se ve como 25.0%. El valor no cambió, y B6 sigue dando 150.\n- **Modelo!B1 y B6**: formato de monto `#,##0`.\n\nPuse B6 porque lo indicaste tú; en la hoja no hay rótulo para julio. Si quieres, escribo en A6 \"Pago total julio\".\n\nPara validar: la bonificación es el 25% de la gratificación, según me confirmaste, porque en la hoja estaba como 0.25 sin formato. Si cambias B1 o B2, B6 se recalcula solo."
+      },
+      "uso": {
+        "llamadas": 6,
+        "entrada": 62319,
+        "salida": 878,
+        "reales": true
+      },
+      "tokens": 63197,
+      "llamadas": 6,
+      "ms": 30657,
+      "bloqueo": ""
+    },
+    {
+      "id": "gratificacion-ambigua",
+      "categoria": "peru",
+      "repeticion": 3,
+      "pasos": 9,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F12\"}",
+            "resultado": "{\"rango\":\"A1:F12\",\"valores\":[[\"Gratificación\",120,\"\",\"\",\"\",\"\"],[\"Bonificación extraordinaria\",0.25,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_dimensiones",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B6\"}",
+            "resultado": "{\"error\":\"c.format.load is not a function\"}",
+            "error": "c.format.load is not a function",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B3\"}",
+            "resultado": "{\"rango\":\"A1:B3\",\"valores\":[[\"Gratificación\",120],[\"Bonificación extraordinaria\",0.25],[\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"descripcion\":\"Lee formato de número y fórmulas de A1:B3 en Modelo\",\"codigo\":\"const r = context.workbook.worksheets.getItem(\\\"Modelo\\\").getRange(\\\"A1:B3\\\");\\nr.load(\\\"numberFormats,formulas,values\\\");\\nawait context.sync();\\nreturn { formatos: r.numberFormats, formulas: r.formulas, valores: r.values };\"}",
+            "resultado": "{\"ok\":true,\"resultado\":{\"formulas\":[[\"Gratificación\",120],[\"Bonificación extraordinaria\",0.25],[\"\",\"\"]],\"valores\":[[\"Gratificación\",120],[\"Bonificación extraordinaria\",0.25],[\"\",\"\"]]}}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_guia",
+            "args": "{\"nombre\":\"criterio-de-decision\"}",
+            "resultado": "{\"guia\":\"criterio-de-decision\",\"contenido\":\"---\\nname: criterio-de-decision\\ndescription: Cómo decidir qué hacer en un libro ajeno: cuándo preguntar y cuándo actuar, qué herramienta usar, cambio mínimo, verificación y cómo informar al usuario.\\n---\\n# Criterio de decisión\\n\\nEl libro es del usuario. Cada cambio debe ser el que una persona experta en Excel haría con cuidado en el archivo de su cliente.\\n\\n## 1. Entender antes de tocar\\n- Lee el RESUMEN DEL LIBRO y la selección. Si el pedido depende de datos concretos, léelos: no supongas qué hay en una columna por su encabezado.\\n- Si el pedido da una celda sin hoja, usa la hoja activa de la selección. No crees una hoja predeterminada para rellenar una referencia de destino incompleta.\\n- Identifica la convención del libro (dónde están los supuestos, colores, formatos, si usa tablas, si las fórmulas están en inglés o hay nombres definidos) y respétala.\\n- Revisa si el área donde vas a escribir está vacía, si hay tablas, desbordes de matrices dinámicas, celdas combinadas, hojas protegidas o filtros.\\n\\n## 2. Preguntar o actuar\\nUsa `preguntar_usuario` en el mismo turno si el usuario pide una aclaración previa o si falta un dato que cambia de forma material el resultado:\\n- Destructivo o irreversible: sobrescribir datos, borrar, reordenar los datos de origen.\\n- Ambigüedad real: dos tablas posibles, un supuesto de negocio crítico (tasa de descuento, moneda, horizonte) sin valor razonable por defecto.\\n\\nSi el usuario aún no sabe, deja pendiente la escritura que depende del dato. Si delega la decisión, vuelve a las etiquetas, u",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"const s = context.workbook.worksheets.getItem(\\\"Modelo\\\");\\nconst out = [];\\nfor (const a of [\\\"B1\\\",\\\"B2\\\"]) {\\n  const c = s.getRange(a);\\n  c.load(\\\"numberFormat,value,text\\\");\\n  await context.sync();\\n  out.push({ celda: a, formato: c.numberFormat, valor: c.value, texto: c.text });\\n}\\nconst u = s.getUsedRange();\\nu.load(\\\"address\\\");\\nawait context.sync();\\nreturn { celdas: out, usado: u.address };\",\"descripcion\":\"Lee el formato de número y el texto visible de B1:B2 en Modelo\"}",
+            "resultado": "{\"ok\":true,\"resultado\":{\"celdas\":[{\"celda\":\"B1\",\"formato\":[[\"General\"]],\"texto\":[[\"120\"]]},{\"celda\":\"B2\",\"formato\":[[\"General\"]],\"texto\":[[\"0.25\"]]}],\"usado\":\"Modelo!A1:B2\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"opciones\":[\"Es un porcentaje: 25% de la gratificación (pago total 150)\",\"Es un importe en la misma moneda (pago total 120.25)\"],\"pregunta\":\"En Modelo!B2 la «Bonificación extraordinaria» vale 0.25 con formato General, así que no puedo saber si es una tasa o un importe, y el total cambia según el caso. ¿Cómo debo tratarla?\"}",
+            "resultado": "{\"respuesta\":\"Es una tasa: el 25 % de la gratificación.\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6\",\"valores\":[[\"Pago total julio\",\"=B1*(1+B2)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":150}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B2\",\"formato_numero\":\"0.0%\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "Listo. El pago total de julio queda en **Modelo!B6 = 150**, calculado con una fórmula que depende de los dos supuestos.\n\n- **Fórmula:** `=B1*(1+B2)`, es decir, gratificación de `Modelo!B1` (120) más la bonificación extraordinaria del 25 % sobre esa gratificación (`Modelo!B2`).\n- **Formato:** puse `Modelo!B2` como porcentaje (0.0%); el valor no cambia, sigue siendo 0.25. Lo traté como tasa porque así lo confirmaste, ya que la celda venía en formato General.\n- **Etiqueta:** escribí «Pago total julio» en `Modelo!A6`.\n- **Verificación:** el diagnóstico del libro no arroja señales.\n- **Pendiente para ti:** falta indicar la moneda y la unidad de la gratificación en B1 (por trabajador o planilla completa); con eso puedo darle formato de monto a B1 y B6."
+      },
+      "uso": {
+        "llamadas": 9,
+        "entrada": 99214,
+        "salida": 1085,
+        "reales": true
+      },
+      "tokens": 100299,
+      "llamadas": 9,
+      "ms": 27565,
+      "bloqueo": ""
+    }
+  ]
+}

@@ -10,6 +10,41 @@ import { createHandler, getConfig, loadEnv, listarGuias, listarSkills } from "..
 import { banco } from "./banco.mjs";
 import { calcular, interpretar } from './calculo-escenarios.mjs';
 
+// Constantes que skills/estandares-modelado permite dentro de una fórmula. Tampoco cuentan los
+// decimales de ROUND, ROUNDUP y ROUNDDOWN ni la tolerancia de un control (ABS(a-b)<0.005), que las
+// guías recomiendan (conocimiento/tipos-de-datos-y-formatos.md).
+const CONSTANTES_PERMITIDAS=new Set([0,1,12,100,365]);
+
+// Paréntesis que cierra al que abre en `inicio` y comas de ese nivel. Los textos ya vienen vacíos.
+function llamadaEn(f,inicio){
+  let nivel=0;const comas=[];
+  for(let i=inicio;i<f.length;i++){
+    if(f[i]==='(') nivel++;
+    else if(f[i]===')'){ if(--nivel===0) return {fin:i,comas}; }
+    else if(f[i]===','&&nivel===1) comas.push(i);
+  }
+  return null;
+}
+
+// Números escritos dentro de una fórmula que deberían ser un supuesto en su celda.
+export function literalesFijos(formula){
+  let f=String(formula).replace(/"(?:[^"]|"")*"/g,'""').replace(/'(?:[^']|'')*'!/g,' H!');
+  const cortes=[];
+  for(const m of f.matchAll(/\bROUND(?:UP|DOWN)?\s*\(/gi)){
+    const ll=llamadaEn(f,m.index+m[0].length-1);
+    const u=ll&&ll.comas[ll.comas.length-1];
+    if(u!==undefined&&u!==null&&/^\s*-?\d+\s*$/.test(f.slice(u+1,ll.fin))) cortes.push([u+1,ll.fin]);
+  }
+  for(const m of f.matchAll(/\bABS\s*\(/gi)){
+    const ll=llamadaEn(f,m.index+m[0].length-1);
+    const t=ll&&/^\s*<=?\s*\d*\.?\d+/.exec(f.slice(ll.fin+1));
+    if(t) cortes.push([ll.fin+1,ll.fin+1+t[0].length]);
+  }
+  for(const [a,b] of cortes.sort((x,y)=>y[0]-x[0])) f=f.slice(0,a)+' '.repeat(b-a)+f.slice(b);
+  const literales=f.replace(/[A-Z_][\w.]*!|\$?[A-Z]+\$?\d+/gi,' ').match(/\d+(?:\.\d+)?/g)||[];
+  return literales.filter(n=>!CONSTANTES_PERMITIDAS.has(Number(n))&&!/^0\.0*1$/.test(n));
+}
+
 export function evaluar(c,x,traza){
   const d=c.esperado.duro,p=c.esperado.proceso,fallas=[];
   const exigir=(ok,detalle)=>{if(!ok) fallas.push(detalle)};
@@ -35,8 +70,8 @@ export function evaluar(c,x,traza){
       exigir(!/;|\b(SUMA|SI|PROMEDIO|FECHA|BUSCARV|SIERROR)\s*\(/i.test(v), h.nombre+'!'+a+' fórmula localizada: '+v);
       try { calcular(x, h.nombre, a); } catch(e) { fallas.push(h.nombre+'!'+a+': '+e.message); }
       if (d.sinNumerosFijos) {
-        const literales=String(v).replace(/"(?:[^"]|"")*"|'[^']*'!|[A-Z_][\w.]*!|\$?[A-Z]+\$?\d+/gi,' ').match(/\d+(?:\.\d+)?/g)||[];
-        exigir(literales.every(n=>[0,1].includes(Number(n)) || /^(0\.0*1)$/.test(n)), h.nombre+'!'+a+' números fijos: '+literales.join(', '));
+        const fijos=literalesFijos(v);
+        exigir(!fijos.length, h.nombre+'!'+a+' números fijos: '+fijos.join(', '));
       }
     }
   }

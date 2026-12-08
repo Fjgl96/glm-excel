@@ -47,6 +47,28 @@ test("escribir_rango: no escribe fórmulas en español, fuerza texto en códigos
   assert.match(r.avisos[0], /B2 '05\/03\/2025'/);
 });
 
+test("revisarEscritura: un =\"texto\" fijo se guarda como el texto, con formato '@' si Excel lo convertiría", () => {
+  const r = A.revisarEscritura([['="00211234567890123456"', '="Total"', '=""', '="a"&B1', '="1/2"', '="-"', "=\"'x\"", '="a""b"', '="TRUE"']], "A1");
+  assert.deepEqual(r.errores, []);
+  assert.deepEqual(r.literales, [[0, 0, "00211234567890123456"], [0, 1, "Total"], [0, 4, "1/2"], [0, 5, "-"], [0, 7, 'a"b'], [0, 8, "TRUE"]]);
+  assert.deepEqual(r.texto, [[0, 0], [0, 4], [0, 5], [0, 8]]);
+});
+
+test("escribir_rango: un =\"…\" queda como texto literal, no como fórmula, y lo avisa", async () => {
+  const x = crearExcelFalso({ hojas: { Datos: { A1: "Cuenta" } } });
+  const r = await A.crearEjecutor(x.Excel)("escribir_rango", { hoja: "Datos", rango: "A2", valores: [['="00211234567890123456"', '="Total"', "=B1*2"]] });
+  assert.equal(r.ok, true);
+  assert.equal(x.celda("Datos", "A2"), "'00211234567890123456", "texto con formato '@' (el simulador guarda la marca)");
+  assert.equal(x.formato("Datos", "A2"), "@");
+  assert.equal(x.celda("Datos", "B2"), "Total");
+  assert.notEqual(x.formato("Datos", "B2"), "@");
+  assert.equal(x.celda("Datos", "C2"), "=B1*2");
+  assert.deepEqual(r.texto_literal, ["A2", "B2"]);
+  assert.deepEqual(r.texto_forzado, ["A2"]);
+  assert.match(r.avisos.join(" "), /texto, no como fórmula.*A2, B2/);
+  assert.deepEqual(Object.keys(r.resultados_formulas), ["C2"]);
+});
+
 function excelDimensiones() {
   const ops = [];
   const anchos = [48, 400]; // B: estándar; C: autoajustada demasiado ancha

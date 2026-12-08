@@ -19,6 +19,7 @@ Número, texto, booleano y error. Todo lo demás (fechas, horas, porcentajes, mo
 ## Texto que parece número
 - Excel convierte el texto que parece número al escribirlo: `"00123"` → 123, `"1E5"` → 100000, `"1-2"` → fecha.
 - Documentos y códigos (RUC, DNI, códigos postales, cuentas, SKU): formato texto `"@"` **antes** de escribir. `escribir_rango` lo hace solo cuando detecta ceros a la izquierda o más de 15 dígitos.
+- Un texto fijo va como texto JSON, no como fórmula `="…"`: la celda guardaría una fórmula y no el dato. Si llega así, `escribir_rango` guarda el texto mismo, con `"@"` cuando Excel lo convertiría (número, fecha, hora, lógico o un inicio con `=`, `+`, `-` o `@`).
 - Números guardados como texto (triángulo verde, alineados a la izquierda) no suman en SUM y dan `#VALUE!` en operaciones. Arréglalos con `VALUE()` o reescribiendo el número.
 - Al escribir números, envíalos como número JSON (`1234.5`), nunca como texto con separadores (`"1,234.50"` o `"1.234,50"`).
 
