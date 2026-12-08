@@ -7,13 +7,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
+import { RESPUESTA_POR_DEFECTO } from "../scripts/escenarios.mjs";
 
 const raiz = new URL("../", import.meta.url);
 const normalizar = (t) => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const CONECTORES = new Set("a al con como de del el en es la las lo los mas no o para por que se si sin su sus un una y".split(" "));
 // Términos de Excel o de finanzas que el código usa por su cuenta, no para reconocer un caso.
 // Agregar una frase aquí exige poder explicar por qué no es una regla escrita para el banco.
-const GENERICAS = new Set(["de calibri 11", "capital de trabajo", "costo por hora", "el diagnostico final", "ni cambiar el", "valores y formulas", "depositos de cts"]);
+const GENERICAS = new Set(["de calibri 11", "capital de trabajo", "costo por hora", "el diagnostico final", "ni cambiar el", "valores y formulas"]);
 
 function frasesDelBanco() {
   const dir = new URL("tests/escenarios/", raiz);
@@ -43,4 +44,18 @@ test("el código de src/ no contiene frases propias de los casos del banco", () 
   assert.ok(frases.length > 50, "no se encontraron los pedidos del banco");
   const encontradas = frases.filter((x) => !GENERICAS.has(x.frase) && codigo.includes(" " + x.frase + " "));
   assert.deepEqual(encontradas, [], "Frases del banco en el código: " + encontradas.map((x) => `«${x.frase}» (${x.casos.join(", ")})`).join("; "));
+});
+
+// Cuando un caso no trae respuesta del usuario, el arnés contesta RESPUESTA_POR_DEFECTO. Si el asistente
+// la reconoce (en el código, las guías o las skills), el caso mide esa regla y no el criterio del modelo.
+test("la respuesta por defecto del banco no aparece en el código, las guías ni las skills", () => {
+  const frase = " " + normalizar(RESPUESTA_POR_DEFECTO) + " ";
+  const archivos = [
+    ...readdirSync(new URL("src/", raiz)).filter((f) => /\.(js|html)$/.test(f)).map((f) => "src/" + f),
+    ...readdirSync(new URL("conocimiento/", raiz)).filter((f) => f.endsWith(".md")).map((f) => "conocimiento/" + f),
+    ...readdirSync(new URL("skills/", raiz)).map((d) => "skills/" + d + "/SKILL.md"),
+  ];
+  assert.ok(archivos.length > 10, "no se encontraron los archivos del asistente");
+  const con = archivos.filter((f) => (" " + normalizar(readFileSync(new URL(f, raiz), "utf8")) + " ").includes(frase));
+  assert.deepEqual(con, [], "La respuesta por defecto del banco aparece en: " + con.join(", "));
 });
