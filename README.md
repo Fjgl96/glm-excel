@@ -1,4 +1,4 @@
-# Asistente GLM para Excel (v0.10.2)
+# Asistente GLM para Excel (v0.10.3)
 
 Complemento de Excel open source al estilo de Claude para Excel, con tu propia API key. Funciona con GLM (Z.ai) o con cualquier proveedor compatible con OpenAI: OpenRouter, DeepSeek, Ollama local y otros.
 
@@ -20,6 +20,8 @@ La v0.10 une las dos líneas de trabajo: las fotos dentro del mensaje con la bit
 La v0.10.1 sale de medir la v0.10 con GLM-5.4 real. Cuando el modelo necesita un dato tuyo, te lo pide en la tarjeta de pregunta y no en el texto final; la tarjeta ya no exige opciones. El diagnóstico final del libro se activa cuando el turno escribe fórmulas, sin importar cómo redactaste el pedido. Si sale limpio y no lo pediste, no agrega texto a la respuesta.
 
 La v0.10.2 corrige el banco de escenarios y un caso del agente. Si el modelo escribe un texto fijo como fórmula (`="00123…"`), el complemento guarda el texto mismo, con formato Texto cuando Excel lo convertiría. En el banco, los casos que usaban 0,25 como importe pasan a importes verosímiles, y la duda entre tasa e importe se mide en dos casos gemelos que exigen preguntar. La revisión de números fijos acepta lo que piden las guías, como `ROUND(x,2)` y las tolerancias de los controles.
+
+La v0.10.3 quita del prompt y de las guías las lecturas que copiaban casos del banco. Si un dato puede ser tasa o importe y ni la etiqueta, ni el formato, ni la escala lo aclaran, el asistente te pregunta. Si le dices que decida, elige la lectura que mejor encaja y la declara como supuesto.
 
 El análisis completo del diseño está en [docs/arquitectura.md](docs/arquitectura.md).
 
@@ -191,7 +193,7 @@ Los cambios del panel se cargan al cerrar y volver a abrir el panel. Si cambió 
 ## Pruebas
 
 ```bash
-npm test         # 148 pruebas: servidor, agente, recetas, análisis de modelos, backlog, panel de agentes, archivos, fotos, Python, visión, feedback, bitácora, trabajo entre libros, banco y conocimiento de Excel
+npm test         # 149 pruebas: servidor, agente, recetas, análisis de modelos, backlog, panel de agentes, archivos, fotos, Python, visión, feedback, bitácora, trabajo entre libros, banco y conocimiento de Excel
 # Preparación para la prueba del panel (una vez por equipo y clon)
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
