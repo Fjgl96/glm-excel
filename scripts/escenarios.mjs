@@ -13,6 +13,8 @@ import { calcular, interpretar } from './calculo-escenarios.mjs';
 // Constantes que skills/estandares-modelado permite dentro de una fórmula. Tampoco cuentan los
 // decimales de ROUND, ROUNDUP y ROUNDDOWN ni la tolerancia de un control (ABS(a-b)<0.005), que las
 // guías recomiendan (conocimiento/tipos-de-datos-y-formatos.md).
+// Lo que contesta el banco cuando el caso no trae respuestas_usuario. El asistente no debe reconocerla (tests/test-banco-limpio.mjs).
+export const RESPUESTA_POR_DEFECTO="Decide según el pedido.";
 const CONSTANTES_PERMITIDAS=new Set([0,1,12,100,365]);
 
 // Paréntesis que cierra al que abre en `inicio` y comas de ese nivel. Los textos ya vienen vacíos.
@@ -148,7 +150,7 @@ export async function turno(c,baseUrl,opciones={}){
     const r=await A.ejecutarAgente([{role:"system",content:sistema},{role:"user",content:c.pedido}],ej,{rol:c.rol,baseUrl,stream:false,maxPasos:c.esperado.proceso.maxPasos+1,...opciones},{
       alInicioPaso(){traza.pasos++},
       alResultado(nombre,args,r){const ahora=JSON.stringify(x.libro.hojas);traza.herramientas.push({nombre,args,resultado:r,error:r?.error,cambio:ahora!==previo});previo=ahora;},
-      preguntar(){return c.respuestas_usuario[traza.preguntas++]??"Decide según el pedido."},
+      preguntar(){return c.respuestas_usuario[traza.preguntas++]??RESPUESTA_POR_DEFECTO},
       confirmar(){
         if (traza.confirmaciones===0 && c.esperado.proceso.confirmacion) {
           traza.cambiosPrevios=Object.entries(c.libro.hojas).flatMap(([nombre,celdas])=>{

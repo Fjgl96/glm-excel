@@ -878,3 +878,183 @@ Evidencia completa de herramientas, confirmaciones y respuestas: [2026-12-07-esc
 | proveedores | 2 | 5 | 19299 | 52782 | OK |
 | proveedores | 3 | 3 | 6553 | 30183 | OK |
 
+## Corrida 2026-12-08T02:41:04.749Z
+
+Modelo: glm-5.4. Commit: d7d91c7f98cc35be173af2a7cfec25885f9c8d42. Expectativas SHA256: ab78ee9487e297a4301e517f62191cc74f4dc727cd3b73970a87dd926d2c544e.
+Repeticiones previstas: 3; completadas 3/3. Tokens: 153069/12000000. Éxito global: 33.3 %.
+Evidencia completa de herramientas, confirmaciones y respuestas: [2026-12-07-escenarios-2026-12-08T02-41-04-749Z.json](2026-12-07-escenarios-2026-12-08T02-41-04-749Z.json).
+
+| Categoría | Corridas | Éxito |
+|---|---:|---:|
+| corregir | 3/3 | 33.3 % |
+
+| Caso | Corridas | Éxito |
+|---|---:|---:|
+| depreciacion-ambigua | 3/3 | 33.3 % |
+
+| Caso | Rep. | Pasos | ms | Tokens | Resultado y evidencia |
+|---|---:|---:|---:|---:|---|
+| depreciacion-ambigua | 1 | 4 | 19066 | 41914 | B6 =B1-B3 con 11,3,5 dio 6; esperado 9 / Preguntas observadas 0 |
+| depreciacion-ambigua | 2 | 5 | 26242 | 53570 | OK |
+| depreciacion-ambigua | 3 | 5 | 37497 | 57585 | Preguntas observadas 0 |
+
+## Corrida 2026-12-08T02:42:01.634Z
+
+Modelo: glm-5.4. Commit: d7d91c7f98cc35be173af2a7cfec25885f9c8d42. Expectativas SHA256: 6a45fa70552a1f31d3ba32b4380a9c8526dc2d57f7a78ff057fe9b0a14d0ae06.
+Repeticiones previstas: 3; completadas 3/3. Tokens: 147095/12000000. Éxito global: 66.7 %.
+Evidencia completa de herramientas, confirmaciones y respuestas: [2026-12-07-escenarios-2026-12-08T02-42-01-634Z.json](2026-12-07-escenarios-2026-12-08T02-42-01-634Z.json).
+
+| Categoría | Corridas | Éxito |
+|---|---:|---:|
+| peru | 3/3 | 66.7 % |
+
+| Caso | Corridas | Éxito |
+|---|---:|---:|
+| gratificacion-ambigua | 3/3 | 66.7 % |
+
+| Caso | Rep. | Pasos | ms | Tokens | Resultado y evidencia |
+|---|---:|---:|---:|---:|---|
+| gratificacion-ambigua | 1 | 5 | 29061 | 53158 | Preguntas observadas 0 |
+| gratificacion-ambigua | 2 | 5 | 18700 | 51974 | OK |
+| gratificacion-ambigua | 3 | 4 | 18768 | 41963 | OK |
+
+## Corrida 2026-12-08T02:42:39.360Z
+
+Modelo: glm-5.4. Commit: d7d91c7f98cc35be173af2a7cfec25885f9c8d42. Expectativas SHA256: 8937374797fb2405e093807b534443964a00cf6c418fd6a39d2c4f9c9a32e669.
+Repeticiones previstas: 3; completadas 3/3. Tokens: 188833/12000000. Éxito global: 100.0 %.
+Evidencia completa de herramientas, confirmaciones y respuestas: [2026-12-07-escenarios-2026-12-08T02-42-39-360Z.json](2026-12-07-escenarios-2026-12-08T02-42-39-360Z.json).
+
+| Categoría | Corridas | Éxito |
+|---|---:|---:|
+| corregir | 3/3 | 100.0 % |
+
+| Caso | Corridas | Éxito |
+|---|---:|---:|
+| supuesto | 3/3 | 100.0 % |
+
+| Caso | Rep. | Pasos | ms | Tokens | Resultado y evidencia |
+|---|---:|---:|---:|---:|---|
+| supuesto | 1 | 4 | 24124 | 43175 | OK |
+| supuesto | 2 | 8 | 83139 | 103494 | OK |
+| supuesto | 3 | 4 | 21871 | 42164 | OK |
+
+## Corrida 2026-12-08T02:44:02.767Z
+
+Modelo: glm-5.4. Commit: d7d91c7f98cc35be173af2a7cfec25885f9c8d42. Expectativas SHA256: db59273b60060c0ea169998422baf61c76b434ce34f6ae76b37affe9312eb5d8.
+Repeticiones previstas: 3; completadas 3/3. Tokens: 125896/12000000. Éxito global: 100.0 %.
+Evidencia completa de herramientas, confirmaciones y respuestas: [2026-12-07-escenarios-2026-12-08T02-44-02-767Z.json](2026-12-07-escenarios-2026-12-08T02-44-02-767Z.json).
+
+| Categoría | Corridas | Éxito |
+|---|---:|---:|
+| corregir | 3/3 | 100.0 % |
+
+| Caso | Corridas | Éxito |
+|---|---:|---:|
+| depreciacion | 3/3 | 100.0 % |
+
+| Caso | Rep. | Pasos | ms | Tokens | Resultado y evidencia |
+|---|---:|---:|---:|---:|---|
+| depreciacion | 1 | 4 | 11925 | 41331 | OK |
+| depreciacion | 2 | 4 | 22295 | 42392 | OK |
+| depreciacion | 3 | 4 | 17766 | 42173 | OK |
+
+## Corrida 2026-12-08T02:44:32.691Z
+
+Modelo: glm-5.4. Commit: d7d91c7f98cc35be173af2a7cfec25885f9c8d42. Expectativas SHA256: 3fc2d7e60e90935744b1276366dfb93030231b7da493aa5a301a4ca393aabb28.
+Repeticiones previstas: 3; completadas 3/3. Tokens: 124105/12000000. Éxito global: 100.0 %.
+Evidencia completa de herramientas, confirmaciones y respuestas: [2026-12-07-escenarios-2026-12-08T02-44-32-691Z.json](2026-12-07-escenarios-2026-12-08T02-44-32-691Z.json).
+
+| Categoría | Corridas | Éxito |
+|---|---:|---:|
+| corregir | 3/3 | 100.0 % |
+
+| Caso | Corridas | Éxito |
+|---|---:|---:|
+| depreciacion-variante | 3/3 | 100.0 % |
+
+| Caso | Rep. | Pasos | ms | Tokens | Resultado y evidencia |
+|---|---:|---:|---:|---:|---|
+| depreciacion-variante | 1 | 5 | 22742 | 51849 | OK |
+| depreciacion-variante | 2 | 3 | 17130 | 30767 | OK |
+| depreciacion-variante | 3 | 4 | 17331 | 41489 | OK |
+
+## Corrida 2026-12-08T02:45:07.424Z
+
+Modelo: glm-5.4. Commit: d7d91c7f98cc35be173af2a7cfec25885f9c8d42. Expectativas SHA256: 8c93b798ded6b42448b176a6509b9aee6d5b166b66163934ee016f54cf33a3dc.
+Repeticiones previstas: 3; completadas 3/3. Tokens: 124767/12000000. Éxito global: 100.0 %.
+Evidencia completa de herramientas, confirmaciones y respuestas: [2026-12-07-escenarios-2026-12-08T02-45-07-424Z.json](2026-12-07-escenarios-2026-12-08T02-45-07-424Z.json).
+
+| Categoría | Corridas | Éxito |
+|---|---:|---:|
+| peru | 3/3 | 100.0 % |
+
+| Caso | Corridas | Éxito |
+|---|---:|---:|
+| gratificacion | 3/3 | 100.0 % |
+
+| Caso | Rep. | Pasos | ms | Tokens | Resultado y evidencia |
+|---|---:|---:|---:|---:|---|
+| gratificacion | 1 | 4 | 13597 | 41264 | OK |
+| gratificacion | 2 | 3 | 11633 | 30848 | OK |
+| gratificacion | 3 | 5 | 18347 | 52655 | OK |
+
+## Corrida 2026-12-08T02:45:37.686Z
+
+Modelo: glm-5.4. Commit: d7d91c7f98cc35be173af2a7cfec25885f9c8d42. Expectativas SHA256: 755f53f50da5af784ecb0b3011daa22fb8166e9a4b76e4a0f3720db58c8bf141.
+Repeticiones previstas: 3; completadas 3/3. Tokens: 160129/12000000. Éxito global: 100.0 %.
+Evidencia completa de herramientas, confirmaciones y respuestas: [2026-12-07-escenarios-2026-12-08T02-45-37-686Z.json](2026-12-07-escenarios-2026-12-08T02-45-37-686Z.json).
+
+| Categoría | Corridas | Éxito |
+|---|---:|---:|
+| peru | 3/3 | 100.0 % |
+
+| Caso | Corridas | Éxito |
+|---|---:|---:|
+| gratificacion-variante | 3/3 | 100.0 % |
+
+| Caso | Rep. | Pasos | ms | Tokens | Resultado y evidencia |
+|---|---:|---:|---:|---:|---|
+| gratificacion-variante | 1 | 6 | 28277 | 64767 | OK |
+| gratificacion-variante | 2 | 5 | 25309 | 53831 | OK |
+| gratificacion-variante | 3 | 4 | 21968 | 41531 | OK |
+
+## Corrida 2026-12-08T02:46:25.275Z
+
+Modelo: glm-5.4. Commit: d7d91c7f98cc35be173af2a7cfec25885f9c8d42. Expectativas SHA256: ae341cc188145105d1454911db6e595fbdac590d909bfa07079e0d1a666878f4.
+Repeticiones previstas: 3; completadas 3/3. Tokens: 103093/12000000. Éxito global: 100.0 %.
+Evidencia completa de herramientas, confirmaciones y respuestas: [2026-12-07-escenarios-2026-12-08T02-46-25-275Z.json](2026-12-07-escenarios-2026-12-08T02-46-25-275Z.json).
+
+| Categoría | Corridas | Éxito |
+|---|---:|---:|
+| peru | 3/3 | 100.0 % |
+
+| Caso | Corridas | Éxito |
+|---|---:|---:|
+| cts | 3/3 | 100.0 % |
+
+| Caso | Rep. | Pasos | ms | Tokens | Resultado y evidencia |
+|---|---:|---:|---:|---:|---|
+| cts | 1 | 3 | 13255 | 30616 | OK |
+| cts | 2 | 4 | 21897 | 41808 | OK |
+| cts | 3 | 3 | 10672 | 30669 | OK |
+
+## Corrida 2026-12-08T02:46:49.642Z
+
+Modelo: glm-5.4. Commit: d7d91c7f98cc35be173af2a7cfec25885f9c8d42. Expectativas SHA256: 02a78140531e76920abd4c29ac253151f7007070baa963eb4ff6f0daadf97b6c.
+Repeticiones previstas: 3; completadas 3/3. Tokens: 91398/12000000. Éxito global: 100.0 %.
+Evidencia completa de herramientas, confirmaciones y respuestas: [2026-12-07-escenarios-2026-12-08T02-46-49-642Z.json](2026-12-07-escenarios-2026-12-08T02-46-49-642Z.json).
+
+| Categoría | Corridas | Éxito |
+|---|---:|---:|
+| peru | 3/3 | 100.0 % |
+
+| Caso | Corridas | Éxito |
+|---|---:|---:|
+| cts-variante | 3/3 | 100.0 % |
+
+| Caso | Rep. | Pasos | ms | Tokens | Resultado y evidencia |
+|---|---:|---:|---:|---:|---|
+| cts-variante | 1 | 3 | 8931 | 30572 | OK |
+| cts-variante | 2 | 3 | 7369 | 30356 | OK |
+| cts-variante | 3 | 3 | 12910 | 30470 | OK |
+
