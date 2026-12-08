@@ -46,7 +46,7 @@ Si el libro usa otra fuente Normal (Arial 10, Aptos Narrow 11, fuentes más gran
 
 ## Importe, tasa y signo
 
-Contrasta etiqueta, unidad, formato y fórmula de origen. El valor `0,25` puede ser 0,25 millones si la fila dice «Depreciación» y la columna está en millones. En cambio, una fila «Tasa de depreciación» con formato porcentual puede representar 25 %. Si las señales se contradicen y cambia el resultado, pregunta por la unidad. Desde EBIT, agrega el importe de depreciación como cargo no monetario y resta capex pagado con la convención de signos del modelo.
+Contrasta etiqueta, unidad, formato y fórmula de origen. El valor `0,08` puede ser 0,08 millones (80 mil) si la fila dice «Amortización» y la columna está en millones. En cambio, una fila «Tasa de amortización» con formato porcentual representa 8 %. Si la etiqueta o el formato dicen la unidad, esa manda. Si las señales se contradicen, o la etiqueta solo nombra el concepto y la escala no encaja con los demás datos, y cambia el resultado, pregunta por la unidad. Si el usuario te deja decidir, elige la lectura que mejor encaje y declárala como supuesto. Desde EBIT, agrega el importe de depreciación como cargo no monetario y resta capex pagado con la convención de signos del modelo.
 
 ## Alto de fila y fuente
 - Alto de fila: siempre en puntos. Estándar ≈ 15 pt (20 px) con Calibri 11; depende de la fuente. Máximo 409 pt.
