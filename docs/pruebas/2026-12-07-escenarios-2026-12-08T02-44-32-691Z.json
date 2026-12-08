@@ -1,0 +1,170 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "d7d91c7f98cc35be173af2a7cfec25885f9c8d42",
+  "codigo": "fda85b1c1632810cb47d681c593cd6fee312bf6520084fc8dac6269b2ca68004",
+  "huella": "3fc2d7e60e90935744b1276366dfb93030231b7da493aa5a301a4ca393aabb28",
+  "inicio": "2026-12-08T02:44:32.691Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 124105,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "depreciacion-variante",
+      "categoria": "corregir",
+      "repeticion": 1,
+      "pasos": 5,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "mapa_hoja",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B6\",\"filas\":6,\"columnas\":2,\"columna_etiquetas\":\"A\",\"ejes_tiempo\":[],\"secciones\":[],\"controles\":{\"ok\":0,\"revisar\":[]},\"bloques_de_constantes\":[],\"totales\":{\"formulas\":1,\"constantes\":3,\"errores\":0}}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B6\"}",
+            "resultado": "{\"rango\":\"A1:B6\",\"valores\":[[\"EBIT\",120],[\"Depreciación\",30],[\"Capex\",8],[\"\",\"\"],[\"\",\"\"],[\"\",120]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=B1+B2-B3\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":142}}",
+            "cambio": true
+          },
+          {
+            "nombre": "plan_pasos",
+            "args": "{\"pasos\":[{\"texto\":\"Leer Modelo!A1:B6 y los supuestos\",\"estado\":\"hecho\"},{\"texto\":\"Corregir B6: EBIT + Depreciación − Capex\",\"estado\":\"hecho\"},{\"texto\":\"Ejecutar diagnóstico del libro\",\"estado\":\"en_curso\"}]}",
+            "resultado": "{\"ok\":true}",
+            "cambio": false
+          },
+          {
+            "nombre": "plan_pasos",
+            "args": "{\"pasos\":[{\"texto\":\"Leer Modelo!A1:B6 y los supuestos\",\"estado\":\"hecho\"},{\"texto\":\"Corregir B6: EBIT + Depreciación − Capex\",\"estado\":\"hecho\"},{\"texto\":\"Ejecutar diagnóstico del libro\",\"estado\":\"hecho\"}]}",
+            "resultado": "{\"ok\":true}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Corregido: `Modelo!B6` ahora calcula la caja de la operación después de la inversión y antes de impuestos.\n\n- **Cambio:** B6 pasaba de `=B1` (solo el EBIT, 120) a `=B1+B2-B3`, con referencias editables a los supuestos de la columna B.\n- **Resultado:** 120 + 30 − 8 = **142**.\n- **Supuestos que valida la fórmula:**\n  - Se suma la depreciación (B2) porque es un cargo no monetario.\n  - Se resta el capex (B3) como inversión pagada en el mismo periodo.\n  - No se descuentan impuestos, como pediste.\n- **Pendiente para ti:** A6 está vacío, así que la fila no tiene etiqueta. Si quieres, le pongo un rótulo como «Caja operativa pre-impuestos».\n- **Diagnóstico:** sin señales en el libro."
+      },
+      "uso": {
+        "llamadas": 5,
+        "entrada": 51181,
+        "salida": 668,
+        "reales": true
+      },
+      "tokens": 51849,
+      "llamadas": 5,
+      "ms": 22742,
+      "bloqueo": ""
+    },
+    {
+      "id": "depreciacion-variante",
+      "categoria": "corregir",
+      "repeticion": 2,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F40\"}",
+            "resultado": "{\"rango\":\"A1:F40\",\"valores\":[[\"EBIT\",120,\"\",\"\",\"\",\"\"],[\"Depreciación\",30,\"\",\"\",\"\",\"\"],[\"Capex\",8,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",120,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"sobrescribir\":true,\"valores\":[[\"=B1+B2-B3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":142}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Corrijo B6 y verifico el cálculo.\n\n**Cambio realizado**\n- `Modelo!B6` pasó de `=B1` a `=B1+B2-B3`, con referencias editables a los supuestos de la columna B: EBIT (B1), Depreciación (B2) y Capex (B3).\n\n**Resultado**\n- B6 = 120 + 30 − 8 = **142**. Es la caja que deja la operación antes de impuestos: el EBIT más la depreciación (cargo no monetario) menos el capex pagado.\n\n**Supuestos a validar**\n- Que el capex de B3 (8) sea el monto efectivamente pagado en el periodo, no un valor devengado.\n- Que no haya otros ajustes de capital de trabajo (cuentas por cobrar, inventarios, proveedores) que deban restarse; si los hay, avísame y los incorporo como filas de supuestos.\n\nPendiente: la celda no tiene etiqueta en A6; si quieres, le pongo «Caja operativa sin impuestos»."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30384,
+        "salida": 383,
+        "reales": true
+      },
+      "tokens": 30767,
+      "llamadas": 3,
+      "ms": 17130,
+      "bloqueo": ""
+    },
+    {
+      "id": "depreciacion-variante",
+      "categoria": "corregir",
+      "repeticion": 3,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "resumen_libro",
+            "args": "{}",
+            "resultado": "{\"hoja_activa\":\"Modelo\",\"seleccion\":\"A1\",\"hojas\":[{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B6\",\"filas\":6,\"columnas\":2,\"primeras_filas\":[[\"EBIT\",120],[\"Depreciación\",30],[\"Capex\",8],[\"\",\"\"],[\"\",\"\"],[\"\",120]],\"formulas_muestra\":{\"B6\":\"=B1\"}},{\"hoja\":\"Archivo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Cierre aprobado\"]]}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "seleccion_actual",
+            "args": "{}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"EBIT\"]],\"formulas\":{}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Caja de la operación (sin impuestos)\",\"=B1+B2-B3\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":142}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Corregido en **Modelo!B6**.\n\n- **Antes:** `=B1` → mostraba solo el EBIT (120), es decir, la utilidad operativa y no la caja.\n- **Ahora:** `=B1+B2-B3` → **142** = EBIT 120 + Depreciación 30 (cargo no monetario que se revierte) − Capex 8 (inversión pagada). Sin impuestos, como pediste.\n- **Referencias editables:** la fórmula apunta a los supuestos de la columna B, así que cambiar B1, B2 o B3 actualiza el resultado.\n- **Etiqueta:** agregué en A6 \"Caja de la operación (sin impuestos)\" para que se entienda qué es la cifra.\n- **Diagnóstico:** sin señales en la hoja.\n\nTen en cuenta que la caja así calculada aún no descuenta variación de capital de trabajo ni impuestos; si quieres, lo agrego como filas adicionales."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 40964,
+        "salida": 525,
+        "reales": true
+      },
+      "tokens": 41489,
+      "llamadas": 4,
+      "ms": 17331,
+      "bloqueo": ""
+    }
+  ]
+}

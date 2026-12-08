@@ -1,0 +1,140 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "d7d91c7f98cc35be173af2a7cfec25885f9c8d42",
+  "codigo": "fda85b1c1632810cb47d681c593cd6fee312bf6520084fc8dac6269b2ca68004",
+  "huella": "02a78140531e76920abd4c29ac253151f7007070baa963eb4ff6f0daadf97b6c",
+  "inicio": "2026-12-08T02:46:49.642Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 91398,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "cts-variante",
+      "categoria": "peru",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:C20\"}",
+            "resultado": "{\"rango\":\"A1:C20\",\"valores\":[[\"Depósito CTS mayo\",120,\"\"],[\"Depósito CTS noviembre\",125,\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6\",\"valores\":[[\"Total CTS anual\",\"=B1+B2\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":245}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. En **Modelo!B6** quedó `=B1+B2`, que suma los dos depósitos de CTS.\n\n- **Resultado:** 245 (120 del depósito de mayo en B1 + 125 del de noviembre en B2).\n- **Referencias editables:** la fórmula no tiene números fijos; si cambias B1 o B2, B6 se recalcula.\n- **Etiqueta:** añadí \"Total CTS anual\" en A6 para identificar la fila.\n\nValida que las cifras de B1 y B2 estén en la misma unidad (ambas son importes, no tasas)."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30252,
+        "salida": 320,
+        "reales": true
+      },
+      "tokens": 30572,
+      "llamadas": 3,
+      "ms": 8931,
+      "bloqueo": ""
+    },
+    {
+      "id": "cts-variante",
+      "categoria": "peru",
+      "repeticion": 2,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:C20\"}",
+            "resultado": "{\"rango\":\"A1:C20\",\"valores\":[[\"Depósito CTS mayo\",120,\"\"],[\"Depósito CTS noviembre\",125,\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=B1+B2\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":245}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. En **Modelo!B6** quedó `=B1+B2`, que suma los dos depósitos de CTS con referencias editables a los supuestos de la columna B:\n\n- Depósito CTS mayo (B1): 120\n- Depósito CTS noviembre (B2): 125\n- **Total anual (B6): 245**\n\nSi cambias B1 o B2, B6 se recalcula solo."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30161,
+        "salida": 195,
+        "reales": true
+      },
+      "tokens": 30356,
+      "llamadas": 3,
+      "ms": 7369,
+      "bloqueo": ""
+    },
+    {
+      "id": "cts-variante",
+      "categoria": "peru",
+      "repeticion": 3,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:C15\"}",
+            "resultado": "{\"rango\":\"A1:C15\",\"valores\":[[\"Depósito CTS mayo\",120,\"\"],[\"Depósito CTS noviembre\",125,\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=B1+B2\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":245}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. En `Modelo!B6` quedó `=B1+B2`, que suma los dos depósitos de CTS con referencias editables a los supuestos de columna B.\n\n- **Resultado:** 245 al año (120 de mayo + 125 de noviembre).\n- Si cambias B1 o B2, el total se actualiza solo.\n- No apliqué formato: las celdas de origen no traen indicación de moneda ni unidad. Si me confirmas la moneda, le doy formato de monto."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30203,
+        "salida": 267,
+        "reales": true
+      },
+      "tokens": 30470,
+      "llamadas": 3,
+      "ms": 12910,
+      "bloqueo": ""
+    }
+  ]
+}

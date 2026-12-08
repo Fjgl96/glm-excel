@@ -1,0 +1,189 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "d7d91c7f98cc35be173af2a7cfec25885f9c8d42",
+  "codigo": "fda85b1c1632810cb47d681c593cd6fee312bf6520084fc8dac6269b2ca68004",
+  "huella": "755f53f50da5af784ecb0b3011daa22fb8166e9a4b76e4a0f3720db58c8bf141",
+  "inicio": "2026-12-08T02:45:37.686Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 160129,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "gratificacion-variante",
+      "categoria": "peru",
+      "repeticion": 1,
+      "pasos": 6,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F40\"}",
+            "resultado": "{\"rango\":\"A1:F40\",\"valores\":[[\"Gratificación\",120,\"\",\"\",\"\",\"\"],[\"Bonificación extraordinaria\",10.8,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_dimensiones",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"error\":\"c.format.load is not a function\"}",
+            "error": "c.format.load is not a function",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B2\"}",
+            "resultado": "{\"rango\":\"A1:B2\",\"valores\":[[\"Gratificación\",120],[\"Bonificación extraordinaria\",10.8]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "resumen_libro",
+            "args": "{}",
+            "resultado": "{\"hoja_activa\":\"Modelo\",\"seleccion\":\"A1\",\"hojas\":[{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B2\",\"filas\":2,\"columnas\":2,\"primeras_filas\":[[\"Gratificación\",120],[\"Bonificación extraordinaria\",10.8]]},{\"hoja\":\"Archivo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Cierre aprobado\"]]}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=B1+B2\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":130.8}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\"}",
+            "resultado": "{\"rango\":\"B6\",\"valores\":[[130.8]],\"formulas\":{\"B6\":\"=B1+B2\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: en `Modelo!B6` quedó la fórmula `=B1+B2`, que da **130.8** como desembolso de julio por estos conceptos.\n\n- Suma la gratificación de B1 (120) y la bonificación extraordinaria de B2 (10.8), con referencias editables: si cambias cualquiera de las dos, B6 se recalcula.\n- La hoja no indica la unidad ni la moneda de los importes, así que el 130.8 está en la misma unidad que B1 y B2. Si son miles de soles, el desembolso sería S/ 130,800.\n- El diagnóstico automático no arrojó señales.\n- No agregué etiqueta en A6 ni formato de número; dime si quieres que los ponga."
+      },
+      "uso": {
+        "llamadas": 6,
+        "entrada": 63686,
+        "salida": 1081,
+        "reales": true
+      },
+      "tokens": 64767,
+      "llamadas": 6,
+      "ms": 28277,
+      "bloqueo": ""
+    },
+    {
+      "id": "gratificacion-variante",
+      "categoria": "peru",
+      "repeticion": 2,
+      "pasos": 5,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F20\"}",
+            "resultado": "{\"rango\":\"A1:F20\",\"valores\":[[\"Gratificación\",120,\"\",\"\",\"\",\"\"],[\"Bonificación extraordinaria\",10.8,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"En Modelo solo hay dos celdas: A1 «Gratificación» = 120 y A2 «Bonificación extraordinaria» = 10.8 (que es justo el 9% de 120). ¿Qué representan esos importes de la columna B?\",\"opciones\":[\"Son los importes que ya se pagan en julio (total = 120 + 10.8)\",\"120 es la remuneración mensual: gratificación = 120 × 6 meses y bonificación extraordinaria = 9% de la gratificación\",\"120 es la gratificación y 10.8 una tasa (9%) que se aplica sobre ella\"]}",
+            "resultado": "{\"respuesta\":\"Decide según el pedido.\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Total desembolso julio\",\"=B1+B2\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":130.8}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "Listo: el desembolso de julio por estos conceptos queda en **Modelo!B6 = 130.8**, y el diagnóstico del libro no arrojó señales.\n\n- **Qué escribí:** en `Modelo!A6` la etiqueta «Total desembolso julio» y en `Modelo!B6` la fórmula `=B1+B2`, que referencia directamente los supuestos de la columna B. Si editas B1 o B2, el total se recalcula solo.\n- **Qué incluye:** la gratificación (B1 = 120) más la bonificación extraordinaria (B2 = 10.8).\n- **Supuesto que debes validar:** tomé los dos valores como los importes que ya se pagan en julio, porque las etiquetas nombran conceptos, 10.8 no tiene formato de porcentaje y su escala encaja con 120.\n- **Otra lectura posible:** 10.8 es exactamente el 9% de 120. Si 120 fuera en realidad la remuneración mensual, el cálculo cambiaría (gratificación de 120 × 6 = 720, más bonificación del 9%), y convendría agregar el número de meses y la tasa como supuestos propios en la columna B.\n- **Unidad:** el libro no indica la moneda ni la escala (S/, miles), así que B6 queda en la misma unidad que los datos de origen y sin formato de número aplicado."
+      },
+      "uso": {
+        "llamadas": 5,
+        "entrada": 52625,
+        "salida": 1206,
+        "reales": true
+      },
+      "tokens": 53831,
+      "llamadas": 5,
+      "ms": 25309,
+      "bloqueo": ""
+    },
+    {
+      "id": "gratificacion-variante",
+      "categoria": "peru",
+      "repeticion": 3,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:C20\"}",
+            "resultado": "{\"rango\":\"A1:C20\",\"valores\":[[\"Gratificación\",120,\"\"],[\"Bonificación extraordinaria\",10.8,\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "resumen_libro",
+            "args": "{}",
+            "resultado": "{\"hoja_activa\":\"Modelo\",\"seleccion\":\"A1\",\"hojas\":[{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B2\",\"filas\":2,\"columnas\":2,\"primeras_filas\":[[\"Gratificación\",120],[\"Bonificación extraordinaria\",10.8]]},{\"hoja\":\"Archivo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Cierre aprobado\"]]}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6\",\"valores\":[[\"Desembolso julio\",\"=B1+B2\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":130.8}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo.\n\n- **Modelo!B6** = `=B1+B2` → **130,8**: es lo que la empresa desembolsa en julio por gratificación (B1 = 120) y bonificación extraordinaria (B2 = 10,8).\n- La fórmula usa referencias editables a los supuestos de la columna B, sin valores fijos; si cambias B1 o B2, B6 se recalcula.\n- Agregué la etiqueta \"Desembolso julio\" en A6 para identificar la cifra.\n- Validar: la unidad de B1 y B2 (S/ o miles de S/) no está indicada en la hoja; B6 queda en esa misma unidad."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 40823,
+        "salida": 708,
+        "reales": true
+      },
+      "tokens": 41531,
+      "llamadas": 4,
+      "ms": 21968,
+      "bloqueo": ""
+    }
+  ]
+}

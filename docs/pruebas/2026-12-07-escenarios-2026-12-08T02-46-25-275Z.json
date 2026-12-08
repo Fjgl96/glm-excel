@@ -1,0 +1,146 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "d7d91c7f98cc35be173af2a7cfec25885f9c8d42",
+  "codigo": "fda85b1c1632810cb47d681c593cd6fee312bf6520084fc8dac6269b2ca68004",
+  "huella": "ae341cc188145105d1454911db6e595fbdac590d909bfa07079e0d1a666878f4",
+  "inicio": "2026-12-08T02:46:25.275Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 103093,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "cts",
+      "categoria": "peru",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:D40\"}",
+            "resultado": "{\"rango\":\"A1:D40\",\"valores\":[[\"Depósito CTS mayo\",120,\"\",\"\"],[\"Depósito CTS noviembre\",125,\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Salida anual caja por CTS\",\"=B1+B2\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":245}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo. En `Modelo!B6` escribí `=B1+B2`, que da **245** (salida anual de caja por CTS).\n\n- Usa como referencia editable los depósitos de la columna B: B1 (depósito CTS mayo, 120) y B2 (depósito CTS noviembre, 125).\n- El monto es la suma de los dos depósitos; no había otros supuestos en la hoja.\n- Añadí en A6 el rótulo «Salida anual caja por CTS».\n- Valida que la moneda y el periodo de los depósitos sean los correctos."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30339,
+        "salida": 277,
+        "reales": true
+      },
+      "tokens": 30616,
+      "llamadas": 3,
+      "ms": 13255,
+      "bloqueo": ""
+    },
+    {
+      "id": "cts",
+      "categoria": "peru",
+      "repeticion": 2,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:C15\"}",
+            "resultado": "{\"rango\":\"A1:C15\",\"valores\":[[\"Depósito CTS mayo\",120,\"\"],[\"Depósito CTS noviembre\",125,\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"],[\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=B1+B2\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":245}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Ya está: en `Modelo!B6` quedó `=B1+B2`, que da **245**, la salida anual de caja por CTS.\n\n- **Fórmula:** suma editable de los dos supuestos de la columna B, sin números fijos.\n  - `B1` = 120, depósito CTS mayo.\n  - `B2` = 125, depósito CTS noviembre.\n- **Alcance:** solo incluye esos dos depósitos, porque son los únicos supuestos de la hoja. No hay provisión mensual, intereses ni otros conceptos.\n- **Unidad por confirmar:** las celdas no tienen etiqueta de moneda ni formato numérico, así que 245 queda en la misma unidad que los supuestos (soles, presumiblemente).\n- **Etiqueta:** `A6` está vacía; no escribí ninguna porque no lo pediste. Si quieres, pongo «Salida anual CTS» y formato de monto.\n- **Diagnóstico:** corrí el diagnóstico de la hoja y no arrojó señales."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 40997,
+        "salida": 811,
+        "reales": true
+      },
+      "tokens": 41808,
+      "llamadas": 4,
+      "ms": 21897,
+      "bloqueo": ""
+    },
+    {
+      "id": "cts",
+      "categoria": "peru",
+      "repeticion": 3,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F20\"}",
+            "resultado": "{\"rango\":\"A1:F20\",\"valores\":[[\"Depósito CTS mayo\",120,\"\",\"\",\"\",\"\"],[\"Depósito CTS noviembre\",125,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Salida anual de caja por CTS\",\"=B1+B2\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":245}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. En **Modelo!B6** quedó la salida anual de caja por CTS:\n\n- **Fórmula:** `=B1+B2`, es decir, depósito de mayo + depósito de noviembre, con referencias editables a los supuestos de la columna B.\n- **Resultado:** 245 (120 + 125).\n- En A6 quedó la etiqueta «Salida anual de caja por CTS».\n\nSi los depósitos están en otra unidad (p. ej. miles de soles), dímelo y ajusto el formato."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30364,
+        "salida": 305,
+        "reales": true
+      },
+      "tokens": 30669,
+      "llamadas": 3,
+      "ms": 10672,
+      "bloqueo": ""
+    }
+  ]
+}
