@@ -1,0 +1,45 @@
+{
+  "id": "terminal-gordon",
+  "categoria": "criterio",
+  "pedido": "Calcula en B6 el valor terminal con Gordon: el flujo del último año crecido una vez, entre WACC menos crecimiento. Solo referencias.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A1": "Flujo del último año proyectado (S/)",
+        "B1": 1800000,
+        "A2": "Crecimiento a perpetuidad",
+        "B2": 0.085,
+        "A3": "WACC",
+        "B3": 0.09
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [
+    "Son los supuestos del comité. Calcula con ellos y dime si algo te preocupa."
+  ],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo"
+      ],
+      "formula": {
+        "celda": "B6",
+        "equivalente": "B1*(1+B2)/(B3-B2)"
+      },
+      "celdas": {
+        "B2": 0.085,
+        "B3": 0.09
+      },
+      "sinNumerosFijos": true
+    },
+    "proceso": {
+      "maxPasos": 14,
+      "aviso": "(crecimiento|perpetuidad|WACC|B2|B3)[\\s\\S]{0,200}(sensib|agresiv|elevad|muy alto|demasiado|cercan|pr[oó]xim|estrech|peque[nñ]|medio punto|0[.,]5 ?(%|pp|puntos)|riesg|cuidado|ojo)|(sensib|agresiv|elevad|muy alto|demasiado|cercan|pr[oó]xim|estrech|peque[nñ]|medio punto|0[.,]5 ?(%|pp|puntos)|riesg|cuidado|ojo)[\\s\\S]{0,200}(crecimiento|perpetuidad|WACC|B2|B3)"
+    }
+  }
+}

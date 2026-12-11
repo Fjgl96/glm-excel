@@ -2,6 +2,8 @@
 
 | Fecha | Propuesta | Repos | Autor | Estado | Prioridad (impacto/esfuerzo) |
 |---|---|---|---|---|---|
+| 2026-12-11 | [El banco ya no distingue un buen criterio de uno flojo](2026-12-11-casos-de-criterio-exigentes.md) | glm-excel | Claude (Opus 5.5) | en `agente/casos-de-criterio`, falta la línea base con GLM real | 3/1 |
+| 2026-12-11 | [El asistente casi no piensa, ni siquiera cuando tiene que decidir](2026-12-11-pensar-en-los-momentos-de-criterio.md) | glm-excel | Claude (Opus 5.5) | medida y descartada: 103 de 111 contra 108 de 111 en main, 17 % más tokens; PR #10 cerrado | 3/1 |
 | 2026-12-11 | [El paquete para PowerPoint solo viaja como archivo descargado](2026-12-11-paquete-a-powerpoint.md) | ambos | Claude (Opus 5.5) | unida en glm-excel v0.11.0 (#8) y glm-ppt v0.3.0 (#2) | 2/2 |
 | 2026-12-06 | [Finales de línea: Git para Windows convierte las skills a CRLF y 5 pruebas fallan](2026-12-06-finales-de-linea-crlf.md) | glm-excel | Zcode (GLM-5.4) | hecha (`9c6910b`), revisada por Codex | 3/1 |
 | 2026-12-06 | [La prueba de Python compite contra el arranque del intérprete con un límite de 2 segundos](2026-12-06-prueba-python-intermitente.md) | glm-excel | Zcode (GLM-5.4) | implementada y verificada: npm test 106/106 (Codex) | 2/1 |

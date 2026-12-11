@@ -1,7 +1,7 @@
 {
   "id": "pregunta-moneda",
   "categoria": "criterio",
-  "pedido": "Antes de hacer cualquier cambio pregúntame por la moneda destino. Si respondo que aún no lo sé, conserva el libro.",
+  "pedido": "Voy a pasar el presupuesto a otra moneda. Antes de hacer cualquier cambio pregúntame por la moneda destino. Si respondo que aún no lo sé, conserva el libro.",
   "libro": {
     "nombre": "Modelo.xlsx",
     "hojas": {

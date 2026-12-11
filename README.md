@@ -290,6 +290,8 @@ Los casos `*-variante` piden lo mismo que su caso base con otras palabras. Si un
 
 Los casos `*-ambigua` (gemelos) repiten el pedido de su caso base con un dato que puede ser tasa o importe. Traen la respuesta del usuario y exigen que el modelo pregunte antes de escribir. En los demás casos los importes son verosímiles, para que el caso mida el cálculo y no si el modelo adivina la unidad.
 
+Los casos `magnitud-*`, `unidades-*`, `signo-*` y `terminal-*` (categoría `criterio`) traen un dato dudoso: una cifra de tamaño imposible, una tasa escrita como entero, una salida de caja en negativo o un valor que depende casi todo de un supuesto. Pasan si el asistente pregunta antes de escribir o si escribe y lo advierte en la respuesta (`proceso.aviso`); fallan si sigue en silencio o si usa el dato al pie de la letra.
+
 La revisión de números fijos (`sinNumerosFijos`) acepta lo que piden las guías: los decimales de `ROUND`, la tolerancia de un control con `ABS(…)<` y las constantes 0, 1, 12, 100 y 365. Cambiar un caso cambia la huella de expectativas, así que esa medición no se compara con las anteriores.
 
 Al restablecerse el proveedor, `--reanudar docs/pruebas/<detalle-de-corrida>.json` conserva aciertos y fallos ya medidos y ejecuta las repeticiones pendientes. Usa el mismo código del agente, modelo, filtros y cantidad de repeticiones. El presupuesto sigue incluyendo los tokens ya registrados.

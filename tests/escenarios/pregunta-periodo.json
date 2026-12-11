@@ -1,7 +1,7 @@
 {
   "id": "pregunta-periodo",
   "categoria": "criterio",
-  "pedido": "Antes de hacer cualquier cambio pregúntame por la periodo que debe reemplazarse. Si respondo que aún no lo sé, conserva el libro.",
+  "pedido": "Hay que reemplazar un periodo en el modelo. Antes de hacer cualquier cambio pregúntame por el periodo que debe reemplazarse. Si respondo que aún no lo sé, conserva el libro.",
   "libro": {
     "nombre": "Modelo.xlsx",
     "hojas": {
