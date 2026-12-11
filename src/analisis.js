@@ -841,6 +841,36 @@
       /\b(arma|armar|genera|generar|crea|crear|haz|hacer|prepara|preparar|construye|construir|actualiza|actualizar|completa|completar)\b.{0,30}\bbacklog\b/.test(t);
   }
 
+  // Avisos de sentido sobre una fórmula recién escrita. Miran solo números y la forma de la fórmula:
+  // una referencia a una celda vacía (suele ser una fila corrida), una tasa escrita como entero dentro de
+  // (1+x) y una resta donde lo que se resta es más de 100 veces lo que queda. valorDe("B2") da el valor.
+  var RE_REF_SIMPLE = /(^|[^A-Za-z0-9_.!'$:])\$?([A-Z]{1,3})\$?(\d+)(?![\w(!:])/g;
+  function refsSimples(formula) {
+    var out = [], vistos = {}, m, t = String(formula || "").replace(/"[^"]*"/g, " ");
+    RE_REF_SIMPLE.lastIndex = 0;
+    while ((m = RE_REF_SIMPLE.exec(t))) { var r = m[2] + m[3]; if (!vistos[r]) { vistos[r] = 1; out.push(r); } }
+    return out;
+  }
+  function cifra(v) { return typeof v === "number" ? String(Math.round(v * 10000) / 10000) : String(v); }
+  function avisosFormula(dir, formula, valorDe) {
+    var out = [], t = String(formula || "").replace(/"[^"]*"/g, " "), m;
+    if (!esFormula(t)) return out;
+    var vacias = refsSimples(t).filter(function (r) { var v = valorDe(r); return v === "" || v === null || v === undefined; });
+    if (vacias.length) out.push(dir + ": la fórmula usa " + vacias.slice(0, 4).join(", ") + (vacias.length > 1 ? ", que están vacías" : ", que está vacía") + ". Comprueba que cada referencia apunte al dato que quieres (o llénala si viene después).");
+    var reTasa = /\(\s*1\s*([+-])\s*\$?([A-Z]{1,3})\$?(\d+)\s*\)/g;
+    while ((m = reTasa.exec(t))) {
+      var ref = m[2] + m[3], v = valorDe(ref);
+      if (esNumero(v) && Math.abs(v) >= 1) out.push(dir + ": usas " + ref + " (= " + cifra(v) + ") como tasa dentro de (1" + m[1] + ref + "), un factor de " + cifra(m[1] === "+" ? 1 + v : 1 - v) + ". Si es un porcentaje, el dato debería valer " + cifra(v / 100) + " o la fórmula dividirlo entre 100.");
+    }
+    var reResta = /(^|[^A-Za-z0-9_.!'$:])\$?([A-Z]{1,3})\$?(\d+)\s*-\s*\$?([A-Z]{1,3})\$?(\d+)(?![\w(!:])/g;
+    while ((m = reResta.exec(t))) {
+      var a = m[2] + m[3], b = m[4] + m[5], va = valorDe(a), vb = valorDe(b);
+      if (esNumero(va) && esNumero(vb) && va > 0 && vb > 100 * va) out.push(dir + ": a " + a + " (" + cifra(va) + ") le restas " + b + " (" + cifra(vb) + "), más de 100 veces mayor. Revisa si las dos cifras están en la misma escala.");
+      reResta.lastIndex = m.index + m[1].length + m[2].length + m[3].length;
+    }
+    return out;
+  }
+
   var api = {
     preparar: preparar, mapaHoja: mapaHoja, patronesFormulas: patronesFormulas, senales: senales, analizarFila: analizarFila,
     ejesTiempo: ejesTiempo, secciones: secciones, controles: controles, tablasConstantes: tablasConstantes, numerosFijos: numerosFijos,
@@ -849,6 +879,7 @@
     COLUMNAS_BACKLOG: COLUMNAS_BACKLOG, ESTADOS: ESTADOS, leerBacklog: leerBacklog, ordenarBacklog: ordenarBacklog, resumenBacklog: resumenBacklog,
     normalizarItems: normalizarItems, normalizarEstado: normalizarEstado, siguienteNumero: siguienteNumero, idDe: idDe, filaBacklog: filaBacklog,
     idsPedidos: idsPedidos, pideRevision: pideRevision, comoTexto: comoTexto, mapaPorDefecto: mapaPorDefecto, colANumero: colANumero, numeroACol: numeroACol, formulaAR1C1: formulaAR1C1, matrizR1C1: matrizR1C1,
+    refsSimples: refsSimples, avisosFormula: avisosFormula,
   };
   root.GLMAnalisis = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

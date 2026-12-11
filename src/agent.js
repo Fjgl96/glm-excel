@@ -520,6 +520,25 @@
     }); });
     return out;
   }
+  // Avisos de sentido de las fórmulas recién escritas (analisis.avisosFormula): lee en una sola sincronización
+  // las celdas simples que usan y devuelve como mucho 4 avisos. Nunca hace fallar la escritura.
+  async function avisosDeSentido(ctx, hoja, formulas, base) {
+    try {
+      var celdas = [], refs = {}, lista = [];
+      (formulas || []).forEach(function (fila, i) { fila.forEach(function (f, j) {
+        if (celdas.length < 12 && typeof f === "string" && f.charAt(0) === "=") {
+          celdas.push({ dir: celdaRel(base, i, j), f: f });
+          AN.refsSimples(f).forEach(function (r) { if (!refs[r] && lista.length < 30) { refs[r] = hoja.getRange(r); refs[r].load("values"); lista.push(r); } });
+        }
+      }); });
+      if (!celdas.length) return [];
+      if (lista.length) await ctx.sync();
+      var valorDe = function (r) { return refs[r] ? refs[r].values[0][0] : 0; };
+      var out = [];
+      celdas.forEach(function (c) { out = out.concat(AN.avisosFormula(c.dir, c.f, valorDe)); });
+      return out.slice(0, 4);
+    } catch (e) { return []; }
+  }
   function celdasOcupadas(formulas, base, limite) {
     var out = []; limite = limite || 8;
     (formulas || []).forEach(function (fila, i) { fila.forEach(function (f, j) {
@@ -999,6 +1018,7 @@
           if (creada) res.hoja_creada = true;
           var errs = erroresEn(r.values, dir, 10); if (errs.length) res.errores_excel = errs;
           var muestra = muestraCalculada(contenido, r.values, dir, 12); if (Object.keys(muestra).length) res.resultados_formulas = muestra;
+          rev.avisos = rev.avisos.concat(await avisosDeSentido(ctx, hoja, contenido, dir));
           if (rev.texto.length) res.texto_forzado = rev.texto.slice(0, 20).map(function (p) { return celdaRel(dir, p[0], p[1]); });
           if (rev.literales.length) {
             res.texto_literal = rev.literales.slice(0, 20).map(function (p) { return celdaRel(dir, p[0], p[1]); });
