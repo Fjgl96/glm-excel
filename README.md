@@ -1,4 +1,4 @@
-# Asistente GLM para Excel (v0.11.0)
+# Asistente GLM para Excel (v0.11.1)
 
 Complemento de Excel open source al estilo de Claude para Excel, con tu propia API key. Funciona con GLM (Z.ai) o con cualquier proveedor compatible con OpenAI: OpenRouter, DeepSeek, Ollama local y otros.
 
@@ -24,6 +24,8 @@ La v0.10.2 corrige el banco de escenarios y un caso del agente. Si el modelo esc
 La v0.10.3 quita del prompt y de las guías las lecturas que copiaban casos del banco. Si un dato puede ser tasa o importe y ni la etiqueta, ni el formato, ni la escala lo aclaran, el asistente te pregunta. Si le dices que decida, elige la lectura que mejor encaja y la declara como supuesto.
 
 La v0.11 conecta Excel con GLM para PowerPoint. La tarjeta del paquete para presentaciones suma **Enviar a PowerPoint**: las cifras llegan al panel de PowerPoint abierto para que las revises allí, sin descargar ni adjuntar el archivo. Requiere GLM para PowerPoint v0.3.
+
+La v0.11.1 sale de un [análisis integral de los dos complementos](docs/analisis-integral-2026-12-11.md). Un pedido que no es JSON recibe 400 y no un error del servidor. El CI de GitHub corre también las pruebas de Python y la prueba del panel en el navegador. Con GLM para PowerPoint v0.4 basta el `.env` de esta carpeta: no hace falta una segunda key.
 
 El análisis completo del diseño está en [docs/arquitectura.md](docs/arquitectura.md).
 
@@ -195,7 +197,7 @@ Los cambios del panel se cargan al cerrar y volver a abrir el panel. Si cambió 
 ## Pruebas
 
 ```bash
-npm test         # 149 pruebas: servidor, agente, recetas, análisis de modelos, backlog, panel de agentes, archivos, fotos, Python, visión, feedback, bitácora, trabajo entre libros, banco y conocimiento de Excel
+npm test         # más de 150 pruebas: servidor, agente, recetas, análisis de modelos, backlog, panel de agentes, archivos, fotos, Python, visión, feedback, bitácora, trabajo entre libros, banco y conocimiento de Excel
 # Preparación para la prueba del panel (una vez por equipo y clon)
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
@@ -248,7 +250,7 @@ Las recetas de las skills también se recalcularon en una hoja de cálculo real 
 
 ## Hoja de ruta
 
-1. **Complemento hermano para PowerPoint y Word.** Mismo servidor y misma key. El servidor hace de puente entre complementos, porque Office no deja que se hablen directamente.
+1. **Complemento hermano para Word.** PowerPoint ya está conectado: [GLM para PowerPoint](https://github.com/Fjgl96/glm-ppt) recibe el paquete de cifras por el relevo de este servidor y usa la misma key. Falta Word, por el mismo camino.
 2. **Puente MCP.** El servidor expondría las herramientas del libro para que Claude Desktop u otros clientes trabajen sobre el Excel abierto.
 3. **Modo colaborativo.** Un backend opcional y autoalojado con sesiones compartidas, cola de tareas e historial de cambios hechos por la IA.
 4. **Más skills con receta**: flujo de caja mensual, conciliación y presupuesto vs. real.

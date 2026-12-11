@@ -161,3 +161,17 @@ test("el puente de un libro rechaza recibir_paquete: no es una herramienta de Ex
   const r = await puente.atender({ id: "p1", herramienta: "recibir_paquete", argumentos: { paquete: PAQUETE } });
   assert.match(r.error, /no se puede usar desde otro libro/);
 });
+
+test("un cuerpo que no es JSON recibe 400 y no un error del servidor", async () => {
+  const { s, base } = await servidor({ esperaMs: 200 });
+  const enviar = (ruta) => fetch(base + ruta, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{no es json" });
+  try {
+    for (const ruta of ["/api/paneles", "/api/paneles/p1/pedidos", "/api/paneles/p1/respuesta"]) {
+      const r = await enviar(ruta);
+      assert.equal(r.status, 400, ruta);
+      assert.equal((await r.json()).error, "JSON inválido");
+    }
+    // Un cuerpo vacío sigue siendo un pedido incompleto, no un error del servidor.
+    assert.equal((await fetch(base + "/api/paneles", { method: "POST" })).status, 400);
+  } finally { s.closeAllConnections?.(); s.close(); }
+});
