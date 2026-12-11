@@ -435,7 +435,7 @@ Panel A (Costos.xlsx)                 server.mjs (relevo en memoria)            
 
 ## 17. Pruebas
 
-- `npm test`: 81 pruebas.
+- `npm test`: más de 150 pruebas. El CI de GitHub las corre en cada cambio con Python y sus librerías, así que las de Python ya no se saltan allí.
   - Servidor: streaming, reintentos, memoria y skills.
   - Agente: recuperación por tokens, límites, compactación, cancelación, plan y preguntas.
   - Las tres recetas de construcción completas.
@@ -450,7 +450,7 @@ Panel A (Costos.xlsx)                 server.mjs (relevo en memoria)            
   - Detener a mitad de un paso;
   - el panel de agentes: revisar el modelo, ver el backlog, implementar un ítem con verificación y pedir por chat un ítem ya hecho;
   - archivos y fotos: adjuntar un CSV y pegar una captura, que viaja dentro del mensaje al modelo en cada paso del pedido, un WebP pegado que se convierte a PNG, Python real, importar al libro, pasar la tabla de la captura a CSV con un modelo de visión simulado, 👎 con comentario guardado como preferencia y «No conforme» en el backlog.
-  Requiere `playwright`. El escenario de archivos se omite si no hay Python con pandas.
+  Requiere `playwright`. El escenario de archivos se omite si no hay Python con pandas. El CI la corre en cada cambio (trabajo «panel-en-navegador») y guarda las capturas si falla.
 
 ## 18. Pendientes
 
@@ -464,4 +464,4 @@ Panel A (Costos.xlsx)                 server.mjs (relevo en memoria)            
 - **Python aislado**: correrlo en un contenedor o con Pyodide para no depender de los límites actuales.
 - **Búsqueda web.** El servidor local sería el ejecutor.
 - **Puente MCP**, para que Claude Desktop u otros clientes usen las mismas herramientas sobre el libro abierto.
-- **Complemento hermano para PowerPoint y Word**, con el servidor como punto de coordinación.
+- **Complemento hermano para Word**, con el servidor como punto de coordinación. PowerPoint ya está conectado (§16, v0.11).

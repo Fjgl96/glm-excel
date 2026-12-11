@@ -530,6 +530,13 @@ function readBody(req, limit = 8_000_000) {
   });
 }
 
+// Cuerpo JSON de un pedido. Si no se puede leer como JSON, el servidor responde 400 y no 500.
+class JsonInvalido extends Error {}
+async function leerJSON(req, limit) {
+  const texto = await readBody(req, limit);
+  try { return JSON.parse(texto || "{}"); } catch { throw new JsonInvalido("JSON inválido"); }
+}
+
 export function construirPayload(cfg, input) {
   const payload = {
     model: input.model || cfg.model,
@@ -764,7 +771,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
       // ----- Archivos y fotos (carpeta de trabajo) -----
       if (url.pathname === "/api/archivos" && req.method === "GET") return send(res, 200, { archivos: listarTrabajo(cfg.trabajoDir) });
       if (url.pathname === "/api/archivos" && req.method === "POST") {
-        const input = JSON.parse((await readBody(req, 36_000_000)) || "{}");
+        const input = await leerJSON(req, 36_000_000);
         try {
           const r = await guardarArchivo(cfg, input);
           console.log(`[${hora()}] Archivo recibido: ${r.archivo} (${(r.bytes / 1024).toFixed(0)} KB)`);
@@ -797,7 +804,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
 
       // ----- Python en la carpeta de trabajo -----
       if (url.pathname === "/api/python" && req.method === "POST") {
-        const input = JSON.parse((await readBody(req, 200_000)) || "{}");
+        const input = await leerJSON(req, 200_000);
         const codigo = String(input.codigo || "");
         if (!codigo.trim()) return send(res, 400, { error: "Falta el código" });
         if (codigo.length > MAX_CODIGO_PY) return send(res, 400, { error: `Código demasiado largo (${codigo.length} caracteres; máximo ${MAX_CODIGO_PY}). Divídelo.` });
@@ -834,7 +841,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
       // ----- Visión: leer una imagen de la carpeta de trabajo -----
       if (url.pathname === "/api/vision" && req.method === "POST") {
         if (!cfg.apiKey) return send(res, 500, { error: "Falta LLM_API_KEY en el archivo .env" });
-        const input = JSON.parse((await readBody(req, 100_000)) || "{}");
+        const input = await leerJSON(req, 100_000);
         const ruta = resolverTrabajo(cfg.trabajoDir, input.archivo);
         const ext = ruta ? path.extname(ruta).toLowerCase() : "";
         if (!ruta || !EXT_IMAGEN[ext]) return send(res, 400, { error: `«${input.archivo || ""}» no es una imagen de la carpeta de trabajo.` });
@@ -890,7 +897,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
 
       // ----- Feedback: 👍/👎 con comentario, en feedback.jsonl -----
       if (url.pathname === "/api/feedback" && req.method === "POST") {
-        const input = JSON.parse((await readBody(req, 200_000)) || "{}");
+        const input = await leerJSON(req, 200_000);
         const valor = Number(input.valor) > 0 ? 1 : Number(input.valor) < 0 ? -1 : 0;
         const comentario = recortar(String(input.comentario || "").trim(), 2000);
         if (!valor && !comentario) return send(res, 400, { error: "Falta la valoración o el comentario" });
@@ -917,7 +924,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
 
       // ----- Logs (bitácora): el panel manda sus eventos; los scripts y agentes los consultan -----
       if (url.pathname === "/api/log" && req.method === "POST") {
-        let cuerpo = {}; try { cuerpo = JSON.parse((await readBody(req, 500_000)) || "{}"); } catch { return send(res, 400, { error: "JSON inválido" }); }
+        let cuerpo = {}; try { cuerpo = await leerJSON(req, 500_000); } catch { return send(res, 400, { error: "JSON inválido" }); }
         return send(res, 200, { ok: true, registrados: bit.desdePanel(cuerpo) });
       }
       if (url.pathname === "/api/logs" && req.method === "GET") {
@@ -928,7 +935,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
       // ----- Trabajo entre libros (relevo entre paneles) -----
       if (url.pathname === "/api/paneles" && req.method === "GET") return send(res, 200, { paneles: relevo.activos() });
       if (url.pathname === "/api/paneles" && req.method === "POST") {
-        const input = JSON.parse((await readBody(req, 20_000)) || "{}");
+        const input = await leerJSON(req, 20_000);
         const p = relevo.registrar(input);
         if (!p) return send(res, 400, { error: "Falta el id del panel" });
         return send(res, 200, { ok: true, paneles: relevo.activos() });
@@ -942,7 +949,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         return send(res, 200, { pedido });
       }
       if (mp && mp[2] === "/pedidos" && req.method === "POST") {
-        const input = JSON.parse((await readBody(req, 8_000_000)) || "{}");
+        const input = await leerJSON(req, 8_000_000);
         const t0 = Date.now();
         const r = await relevo.pedir(mp[1], input);
         bit.escribir({ tipo: "entre_libros", nivel: r && r.error ? "aviso" : "info", libro_origen: recortar(input.libroOrigen || "", 80), destino: mp[1], herramienta: recortar(input.herramienta || "", 40), ms: Date.now() - t0, ok: !(r && r.error), error: r && r.error ? recortar(r.error, 300) : undefined });
@@ -950,7 +957,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         return send(res, 200, r);
       }
       if (mp && mp[2] === "/respuesta" && req.method === "POST") {
-        const input = JSON.parse((await readBody(req, 8_000_000)) || "{}");
+        const input = await leerJSON(req, 8_000_000);
         return send(res, relevo.responder(input.pedido, mp[1], input.resultado) ? 200 : 404, { ok: true });
       }
 
@@ -980,7 +987,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
       if (url.pathname === "/api/memoria") {
         if (req.method === "GET") return send(res, 200, { texto: leerMemoria(cfg.memoriaFile) });
         if (req.method === "POST") {
-          const input = JSON.parse((await readBody(req, 10_000)) || "{}");
+          const input = await leerJSON(req, 10_000);
           try { return send(res, 200, { texto: agregarMemoria(cfg.memoriaFile, input.agregar) }); }
           catch (e) { return send(res, 400, { error: e.message }); }
         }
@@ -988,7 +995,8 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
 
       if (url.pathname === "/api/chat" && req.method === "POST") {
         if (!cfg.apiKey) return send(res, 500, { error: "Falta LLM_API_KEY en el archivo .env" });
-        const input = JSON.parse(await readBody(req));
+        const input = await leerJSON(req);
+        if (!Array.isArray(input.messages)) return send(res, 400, { error: "Faltan los mensajes" });
         let payload = construirPayload(cfg, input);
         // Fotos del mensaje: se leen de la carpeta de trabajo, o quedan como nota si el modelo no las recibe.
         const original = payload.messages;
@@ -1050,6 +1058,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
       return send(res, 200, fs.readFileSync(file), MIME[path.extname(file)] || "application/octet-stream");
     } catch (err) {
       if (res.headersSent) { try { res.end(); } catch { /* ignore */ } return; }
+      if (err instanceof JsonInvalido) return send(res, 400, { error: "JSON inválido" });
       bit.escribir({ tipo: "error_servidor", nivel: "error", ruta: (() => { try { return new URL(req.url, "https://localhost").pathname; } catch { return "?"; } })(), error: recortar(String(err?.stack || err?.message || err), 800) });
       return send(res, 500, { error: String(err?.message || err) });
     }
