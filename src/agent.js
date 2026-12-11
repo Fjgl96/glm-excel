@@ -53,7 +53,9 @@
     razonamiento: [
       "# Razonamiento",
       "- Elige la comprobación según el pedido. Para cifras y fórmulas lee las celdas de resultado y sus controles. Para presentación o legibilidad usa ver_imagen sobre el bloque terminado con una pregunta concreta. Si observas un defecto, corrígelo dentro del alcance pedido y vuelve a mirar ese bloque. Si la visión falla, indica qué aspecto quedó pendiente.",
-      "- Piensa solo lo necesario para el SIGUIENTE paso. No redactes en tu razonamiento las fórmulas de todo el modelo: decide el siguiente bloque y escríbelo con la herramienta.",
+      "- Al empezar un pedido, piensa primero el criterio y después la mecánica: qué decisión apoya el resultado, qué datos y unidades lo sustentan (leídos, no supuestos), qué falta y si eso cambia el resultado, y qué haría que la respuesta esté mal.",
+      "- En los pasos siguientes piensa solo lo necesario para el SIGUIENTE bloque. No redactes en tu razonamiento las fórmulas de todo el modelo: decide el siguiente bloque y escríbelo con la herramienta.",
+      "- Antes de responder, contrasta los resultados clave con los insumos: signo, orden de magnitud y si un analista con experiencia los aceptaría. Un margen mayor que 100 %, una tasa de retorno de tres dígitos o un valor terminal que explica casi todo el valor piden revisar la fórmula o avisar. Si algo no cuadra, corrígelo o dilo; no lo presentes como resultado limpio.",
       "- Si una herramienta devuelve error, léelo, corrige y reintenta. Si falla dos veces por lo mismo, cambia de enfoque o explícale al usuario.",
     ],
     excel: [
@@ -1748,11 +1750,20 @@
     contexto: "(Sistema) Se recortó el historial porque la conversación es muy larga. Si necesitas datos anteriores, vuelve a leerlos del libro.",
   };
 
+  // Equilibrado: piensa más en los momentos de criterio (el inicio del pedido, la respuesta del usuario
+  // a una pregunta, un diagnóstico con señales y un error) y poco en los pasos mecánicos.
   function elegirEsfuerzo(velocidad, estado) {
     if (estado.recuperando) return "low";
     if (velocidad === "profundo") return "high";
     if (velocidad === "rapido") return "low";
-    return estado.huboError ? "high" : "low"; // equilibrado: rápido, pero piensa más para corregir errores
+    return estado.huboError || estado.decidir ? "high" : "low";
+  }
+
+  // Un diagnóstico con señales materiales (las mismas que cierran el turno con aviso).
+  function conSenales(d) {
+    var c = (d && d.conteo) || {};
+    return ["errores_excel", "control_revisar", "control_tautologico", "unidades_sospechosas", "supuesto_sin_uso", "nombre_roto"]
+      .some(function (k) { return c[k] > 0; });
   }
 
   function sumarUso(uso, u, msg, entradaChars) {
@@ -1761,6 +1772,9 @@
       uso.reales = true;
       uso.entrada += u.prompt_tokens || 0;
       uso.salida += u.completion_tokens || 0;
+      // Tokens de razonamiento (incluidos en la salida), si el proveedor los informa.
+      var det = u.completion_tokens_details;
+      if (det && det.reasoning_tokens != null) uso.razonamiento = (uso.razonamiento || 0) + det.reasoning_tokens;
     } else {
       var salidaChars = (msg.content || "").length + (msg.reasoning_content || "").length +
         (msg.tool_calls || []).reduce(function (s, c) { return s + ((c.function && c.function.arguments) || "").length; }, 0);
@@ -1826,7 +1840,8 @@
     opciones = opciones || {};
     hooks = hooks || {};
     var uso = { llamadas: 0, entrada: 0, salida: 0, reales: false };
-    var estado = { huboError: false, recuperando: false, recuperaciones: 0, vacias: 0, agresivo: false, reintentosRed: 0, maxTokensExtra: 0 };
+    // decidir: el próximo paso es un momento de criterio (inicio del pedido, respuesta a una pregunta, diagnóstico con señales).
+    var estado = { huboError: false, decidir: true, recuperando: false, recuperaciones: 0, vacias: 0, agresivo: false, reintentosRed: 0, maxTokensExtra: 0 };
     var maxTokens = opciones.max_tokens || LIMITES.maxTokens;
     // Rol del panel de agentes (revisor, ejecutor, verificador): herramientas, pasos y cierre propios.
     var rol = opciones.rol && ROLES[opciones.rol] ? opciones.rol : null;
@@ -1907,6 +1922,7 @@
       var llamadas = msg.tool_calls || [];
       var texto = (msg.content || "").trim();
       estado.huboError = false;
+      estado.decidir = false;
 
       if (msg.finish_reason === "sensitive") {
         return cerrarTurno("El proveedor bloqueó esta respuesta por su filtro de contenido. Reformula el pedido.");
@@ -2006,6 +2022,7 @@
             var resp = await hooks.preguntar(args);
             if (abortado()) { historial.push({ role: "tool", tool_call_id: c.id, content: JSON.stringify({ error: "Cancelado" }) }); repararHistorial(historial); throw errorAbortado(); }
             resultado = { respuesta: resp };
+            estado.decidir = true;
             var clase = claseRespuesta(resp);
             if (clase === "sin_dato") {
               faltaAclaracion = true;
@@ -2022,6 +2039,7 @@
           }
         }
         if (resultado && resultado.error) estado.huboError = true;
+        if (nombre === "diagnostico_libro" && resultado && conSenales(resultado)) estado.decidir = true;
         if (!rol && !verificarCambios && resultado && !resultado.error && resultado.ok !== false && escribeFormulas(nombre, args)) verificarCambios = true;
         if (verificarCambios && resultado && !resultado.error && resultado.ok !== false) {
           if (escritaLocal[nombre]) { pendienteDiagnostico = true; ultimoDiagnostico = null; }
@@ -2049,6 +2067,7 @@
   function sumarUsos(total, u) {
     if (!u) return total;
     total.llamadas += u.llamadas || 0; total.entrada += u.entrada || 0; total.salida += u.salida || 0;
+    if (u.razonamiento != null) total.razonamiento = (total.razonamiento || 0) + u.razonamiento;
     if (u.reales) total.reales = true;
     return total;
   }

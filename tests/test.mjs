@@ -227,9 +227,12 @@ test("riesgo y confirmación según el modo", () => {
   assert.equal(A.requiereConfirmacion("nunca", "ejecutar_officejs", { codigo: "x.delete()" }), false);
 });
 
-test("esfuerzo por paso: bajo por defecto, alto tras un error o en modo profundo", () => {
+test("esfuerzo por paso: bajo en los pasos mecánicos, alto en los de criterio, tras un error o en modo profundo", () => {
   assert.equal(A.elegirEsfuerzo("equilibrado", {}), "low");
   assert.equal(A.elegirEsfuerzo("equilibrado", { huboError: true }), "high");
+  assert.equal(A.elegirEsfuerzo("equilibrado", { decidir: true }), "high");
+  assert.equal(A.elegirEsfuerzo("rapido", { decidir: true }), "low");
+  assert.equal(A.elegirEsfuerzo("equilibrado", { decidir: true, recuperando: true }), "low");
   assert.equal(A.elegirEsfuerzo("profundo", {}), "high");
   assert.equal(A.elegirEsfuerzo("profundo", { recuperando: true }), "low");
   assert.equal(A.elegirEsfuerzo("rapido", { huboError: true }), "low");
@@ -442,16 +445,34 @@ test("agente: lee, escribe sin pedir permiso en modo «riesgosas» y responde", 
   });
   assert.match(r.texto, /Listo/);
   assert.equal(r.uso.llamadas, 3);
+  assert.equal(r.uso.razonamiento, undefined, "sin el dato del proveedor no se inventa");
   assert.deepEqual(pedidas, []);
   // Escribir una fórmula activa el diagnóstico final (v0.10.1); limpio, no agrega texto a la respuesta.
   assert.deepEqual(resultados, [["leer_rango", undefined], ["escribir_rango", true], ["diagnostico_libro", undefined]]);
   assert.equal(r.texto, "Listo: puse el total en D1:D2.");
   assert.equal(x.celda("Datos", "D2"), "=C2");
-  assert.equal(f.enviados[0].reasoning_effort, "low");
+  // El primer paso es de criterio (piensa más); los pasos mecánicos siguientes, poco.
+  assert.equal(f.enviados[0].reasoning_effort, "high");
+  assert.equal(f.enviados[1].reasoning_effort, "low");
   assert.equal(f.enviados[0].max_tokens, 32768);
   assert.equal(f.enviados[0].stream, true);
   assert.ok(f.enviados[0].tools.some((t) => t.function.name === "ejecutar_officejs"));
   assert.equal(f.enviados[1].messages[2].reasoning_content, "leo primero");
+});
+
+test("agente: piensa más tras la respuesta a una pregunta y tras un diagnóstico con señales, y suma el razonamiento", async () => {
+  const x = libroDatos();
+  const real = A.crearEjecutor(x.Excel);
+  const ejecutar = async (n, a) => (n === "diagnostico_libro" ? { hojas_revisadas: ["Datos"], conteo: { control_revisar: 1 } } : real(n, a));
+  const f = modeloFalso([
+    { tool_calls: [llamada("1", "preguntar_usuario", { pregunta: "¿En qué moneda?" })], usage: { prompt_tokens: 10, completion_tokens: 60, completion_tokens_details: { reasoning_tokens: 50 } } },
+    { tool_calls: [llamada("2", "leer_rango", { hoja: "Datos", rango: "A1:C2" })], usage: { prompt_tokens: 10, completion_tokens: 40, completion_tokens_details: { reasoning_tokens: 30 } } },
+    { tool_calls: [llamada("3", "diagnostico_libro", {})] },
+    { content: "Hay un control por revisar en Datos." },
+  ]);
+  const r = await A.ejecutarAgente(hist("revisa los totales"), ejecutar, { fetch: f }, { preguntar: async () => "En soles." });
+  assert.deepEqual(f.enviados.map((b) => b.reasoning_effort), ["high", "high", "low", "high"]);
+  assert.equal(r.uso.razonamiento, 80);
 });
 
 test("agente: en modo «siempre» pide confirmación y respeta el rechazo", async () => {

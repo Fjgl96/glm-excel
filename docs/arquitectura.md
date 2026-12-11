@@ -115,7 +115,7 @@ Además:
    - Si supera los límites, devuelve un error al modelo.
    - Si es riesgosa, pide confirmación.
    - Si no, la ejecuta y muestra ✓ o ✗ con el detalle.
-4. El resultado vuelve al modelo y empieza el siguiente paso. El esfuerzo sube a `high` solo después de un error, para que piense mejor la corrección.
+4. El resultado vuelve al modelo y empieza el siguiente paso. En «Equilibrado» el esfuerzo es `high` en los momentos de criterio (el primer paso del pedido, el que sigue a la respuesta del usuario a una pregunta y el que sigue a un diagnóstico con señales) y después de un error. En los pasos mecánicos es `low` (v0.12).
 5. El pedido termina cuando el modelo responde sin acciones, o cuando marca el plan como hecho junto con su resumen. El pie muestra los pasos, el tiempo y los tokens.
 
 Los pedidos «revisa este modelo y arma el backlog» e «implementa C-01 y C-02» no pasan por este ciclo de chat: el panel los reconoce y los entrega al panel de agentes (sección 12).
@@ -124,7 +124,7 @@ Los pedidos «revisa este modelo y arma el backlog» e «implementa C-01 y C-02�
 
 Hay cinco defensas en capas:
 
-1. **Menos razonamiento.** El esfuerzo es `low` por defecto y el prompt pide pensar solo el siguiente paso.
+1. **Menos razonamiento donde no hace falta.** El esfuerzo es `low` en los pasos mecánicos y el prompt pide pensar solo el siguiente bloque. Desde la v0.12 sube a `high` en los momentos de criterio; si un paso así se corta pensando, la recuperación lo repite con esfuerzo bajo.
 2. **Más margen.** Cada llamada pide 32.768 tokens. El servidor anterior usaba 16.384.
 3. **Pasos pequeños.** Las recetas y los límites por llamada impiden respuestas gigantes.
 4. **Recuperación.** Si una respuesta se corta, el agente no se rinde:
@@ -165,7 +165,7 @@ Las recetas de construcción se probaron de dos formas:
 | Parámetro | Valor | Dónde |
 |---|---|---|
 | Salida por llamada | 32.768 tokens (65.536 tras dos cortes seguidos) | `LIMITES.maxTokens` |
-| Esfuerzo de razonamiento | Rápido: `low` siempre. Equilibrado: `low`, y `high` tras un error. Profundo: `high` | selector «Velocidad» |
+| Esfuerzo de razonamiento | Rápido: `low` siempre. Equilibrado: `high` en los momentos de criterio y tras un error, `low` en el resto. Profundo: `high` | selector «Velocidad» |
 | Escritura por llamada | 40 filas y 1.200 celdas | `LIMITES.filasEscritura`, `celdasEscritura` |
 | Código por llamada | 8.000 caracteres | `LIMITES.codigoCaracteres` |
 | Lectura por llamada | 5.000 celdas (CSV hasta 50.000) | `LIMITES.celdasLectura` |

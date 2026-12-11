@@ -1,4 +1,4 @@
-# Asistente GLM para Excel (v0.11.1)
+# Asistente GLM para Excel (v0.12.0)
 
 Complemento de Excel open source al estilo de Claude para Excel, con tu propia API key. Funciona con GLM (Z.ai) o con cualquier proveedor compatible con OpenAI: OpenRouter, DeepSeek, Ollama local y otros.
 
@@ -27,6 +27,8 @@ La v0.11 conecta Excel con GLM para PowerPoint. La tarjeta del paquete para pres
 
 La v0.11.1 sale de un [análisis integral de los dos complementos](docs/analisis-integral-2026-12-11.md). Un pedido que no es JSON recibe 400 y no un error del servidor. El CI de GitHub corre también las pruebas de Python y la prueba del panel en el navegador. Con GLM para PowerPoint v0.4 basta el `.env` de esta carpeta: no hace falta una segunda key.
 
+La v0.12 cambia dónde piensa el asistente. Antes pensaba poco en todos los pasos; ahora piensa más en los momentos de criterio (entender el pedido, tu respuesta a una pregunta, un diagnóstico con señales) y antes de responder contrasta los resultados con los insumos: signo, magnitud y si un analista los aceptaría. [Propuesta y cómo medirla](docs/propuestas/2026-12-11-pensar-en-los-momentos-de-criterio.md).
+
 El análisis completo del diseño está en [docs/arquitectura.md](docs/arquitectura.md).
 
 ## Qué trae
@@ -42,7 +44,7 @@ El análisis completo del diseño está en [docs/arquitectura.md](docs/arquitect
 - **Preguntas con botones** cuando falta un dato crítico (`preguntar_usuario`). También puedes responder escribiendo en la caja.
 - **Velocidad**:
   - Rápido: piensa poco en cada paso.
-  - Equilibrado (por defecto): rápido, y piensa más si algo falla.
+  - Equilibrado (por defecto): piensa más al entender el pedido, al recibir tu respuesta a una pregunta y cuando el diagnóstico encuentra señales o algo falla; en los pasos mecánicos va rápido.
   - Profundo: piensa más en cada paso.
 - **Confirmar**:
   - Solo riesgosos (por defecto): sobrescribir celdas o código que borra.

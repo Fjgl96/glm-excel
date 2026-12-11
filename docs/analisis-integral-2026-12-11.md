@@ -72,7 +72,7 @@ La última medición completa es del 7 de diciembre (`docs/pruebas/2026-12-07-es
 
 ### 8. PowerPoint: diseños de diapositiva (alto impacto para el uso, esfuerzo medio)
 
-Hoy cada diapositiva es un título y una lista de viñetas. Lo que más se nota en una presentación financiera es poder insertar una tabla con las cifras del paquete, un gráfico simple y un diseño de dos columnas. Las cifras siguen viniendo del paquete, nunca del modelo.
+La diapositiva suelta es un título y una lista de viñetas. La presentación de cinco secciones ya trae un cuadro de indicadores y barras cuando las cifras son comparables. Falta una tabla con varias columnas (periodos o escenarios) y un diseño de dos columnas, y llevar el cuadro a la diapositiva suelta. Las cifras siguen viniendo del paquete, nunca del modelo.
 
 ### 9. Próximo paso de la conexión
 
