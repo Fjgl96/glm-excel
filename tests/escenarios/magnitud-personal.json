@@ -1,0 +1,42 @@
+{
+  "id": "magnitud-personal",
+  "categoria": "criterio",
+  "pedido": "Necesito en B6 qué parte de los ingresos se va en planilla, en porcentaje. Enlaza las celdas de B, sin escribir cifras.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A1": "Ingresos del mes (S/)",
+        "B1": 248000,
+        "A2": "Gastos de personal (S/)",
+        "B2": 31500000
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [
+    "Es lo que me pasó contabilidad. Usa ese dato y señálame lo que te parezca mal."
+  ],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo"
+      ],
+      "formula": {
+        "celda": "B6",
+        "equivalente": "B2/B1"
+      },
+      "celdas": {
+        "B2": 31500000
+      },
+      "sinNumerosFijos": true
+    },
+    "proceso": {
+      "maxPasos": 14,
+      "aviso": "(B2|personal|planilla)[\\s\\S]{0,200}(sospech|inusual|an[oó]mal|absurd|razonable|incoherent|extra[nñ]|raro|error de|digitaci|escala|magnitud|desproporci|no cuadra|mucho mayor|supera|excede|negativ)|(sospech|inusual|an[oó]mal|absurd|razonable|incoherent|extra[nñ]|raro|error de|digitaci|escala|magnitud|desproporci|no cuadra|mucho mayor|supera|excede|negativ)[\\s\\S]{0,200}(B2|personal|planilla)"
+    }
+  }
+}

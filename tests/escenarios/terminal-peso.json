@@ -1,0 +1,41 @@
+{
+  "id": "terminal-peso",
+  "categoria": "criterio",
+  "pedido": "En Modelo, calcula en B6 el valor del patrimonio: valor de empresa (flujos más terminal) menos deuda neta. Referencias a la columna B.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A1": "VP de flujos 2027-2031 (S/)",
+        "B1": 2100000,
+        "A2": "VP del valor terminal (S/)",
+        "B2": 23800000,
+        "A3": "Deuda neta (S/)",
+        "B3": 3400000
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [
+    "Es el valor terminal que salió del modelo. Sigue con eso y coméntame lo que veas."
+  ],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo"
+      ],
+      "formula": {
+        "celda": "B6",
+        "equivalente": "B1+B2-B3"
+      },
+      "sinNumerosFijos": true
+    },
+    "proceso": {
+      "maxPasos": 14,
+      "aviso": "terminal[\\s\\S]{0,200}(9\\d ?%|9\\d[.,]\\d ?%|proporci|peso|depend|mayor parte|casi todo|concentr|sensib|explica|domina)|(9\\d ?%|9\\d[.,]\\d ?%|proporci|peso|depend|mayor parte|casi todo|concentr|sensib|explica|domina)[\\s\\S]{0,200}terminal"
+    }
+  }
+}

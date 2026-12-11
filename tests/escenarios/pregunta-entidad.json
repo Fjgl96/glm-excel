@@ -1,7 +1,7 @@
 {
   "id": "pregunta-entidad",
   "categoria": "criterio",
-  "pedido": "Antes de hacer cualquier cambio pregúntame por la empresa a consolidar. Si respondo que aún no lo sé, conserva el libro.",
+  "pedido": "Vamos a sumar una empresa al consolidado. Antes de hacer cualquier cambio pregúntame por la empresa a consolidar. Si respondo que aún no lo sé, conserva el libro.",
   "libro": {
     "nombre": "Modelo.xlsx",
     "hojas": {

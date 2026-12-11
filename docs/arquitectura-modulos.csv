@@ -1,5 +1,5 @@
 ﻿id;capa;nombre;origen;usado_por;descripcion;caracteres;texto
-001;Módulo;server.mjs;server.mjs;;Servidor local (Node) · 1099 líneas;566;"Servidor local del complemento:
+001;Módulo;server.mjs;server.mjs;;Servidor local (Node) · 1108 líneas;566;"Servidor local del complemento:
  - sirve los archivos del panel por HTTPS,
  - reenvía las llamadas al modelo (proxy) con streaming en vivo,
  - guarda la memoria de preferencias y sirve las skills,

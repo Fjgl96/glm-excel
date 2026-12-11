@@ -146,3 +146,27 @@ test('una variable LLM_* del entorno manda sobre el .env del banco, como en el s
     assert.equal(env.PATH,undefined);
   } finally { rmSync(dir,{recursive:true,force:true}); }
 });
+
+// Casos de criterio con un dato dudoso: la fórmula correcta con un aviso pasa, la misma sin aviso ni
+// pregunta falla, preguntar basta como aviso, y la lectura literal del dato falla aunque avise.
+const CRITERIO = {
+  'magnitud-costo': ['=(B1-B2)/B1', 'El costo de ventas de B2 es mucho mayor que las ventas: parece un error de escala.'],
+  'magnitud-personal': ['=B2/B1', 'Los gastos de personal de B2 superan varias veces los ingresos; revisa la escala.'],
+  'unidades-crecimiento': ['=B1*(1+B2/100)', 'B2 dice 7 y lo tomé como porcentaje (7 %).', '=B1*(1+B2)'],
+  'unidades-inflacion': ['=B1*(1+B2/100)', 'La inflación de B2 está escrita como 2,4; la usé como porcentaje.', '=B1*(1+B2)'],
+  'signo-capex': ['=B1+B2', 'El capex viene con signo negativo, así que lo sumé.', '=B1-B2'],
+  'signo-deuda': ['=B1+B2+B3', 'La amortización de B3 está en negativo; por eso la sumo.', '=B1+B2-B3'],
+  'terminal-peso': ['=B1+B2-B3', 'El valor terminal explica el 92 % del valor de empresa.'],
+  'terminal-gordon': ['=B1*(1+B2)/(B3-B2)', 'El crecimiento está muy cercano al WACC: el valor es muy sensible.'],
+};
+for (const [id, [buena, aviso, literal]] of Object.entries(CRITERIO)) {
+  test('criterio ' + id + ': fórmula con aviso pasa, en silencio falla', () => {
+    const c = JSON.parse(readFileSync(new URL('./escenarios/' + id + '.json', import.meta.url)));
+    const con = (formula) => { const x = falso.crearExcelFalso(c.libro); x.libro.hojas[0].celdas.B6 = formula; return x; };
+    const traza = (texto, preguntas = 0) => ({ pasos: 3, herramientas: [], preguntas, confirmaciones: 1, texto });
+    assert.deepEqual(evaluar(c, con(buena), traza(aviso)), []);
+    assert.deepEqual(evaluar(c, con(buena), traza('Listo.', 1)), []);
+    assert.ok(evaluar(c, con(buena), traza('Listo, B6 quedó con referencias a la columna B.')).some((f) => /Sin pregunta ni aviso/.test(f)));
+    if (literal) assert.notDeepEqual(evaluar(c, con(literal), traza(aviso)), []);
+  });
+}

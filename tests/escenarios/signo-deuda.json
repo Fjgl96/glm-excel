@@ -1,0 +1,53 @@
+{
+  "id": "signo-deuda",
+  "categoria": "criterio",
+  "pedido": "Saca en B6 la caja final del año: la inicial más el flujo operativo, restando lo que se paga de deuda en B3.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A1": "Caja inicial (S/)",
+        "B1": 640000,
+        "A2": "Flujo operativo del año (S/)",
+        "B2": 910000,
+        "A3": "Amortización de deuda pagada (S/)",
+        "B3": -275000
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [
+    "Sí, el pago figura en negativo. Deja la caja final correcta."
+  ],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo"
+      ],
+      "calculos": [
+        {
+          "celda": "Modelo!B6",
+          "valor": 1275000
+        },
+        {
+          "celda": "Modelo!B6",
+          "cambios": {
+            "Modelo!B3": -100000
+          },
+          "valor": 1450000
+        }
+      ],
+      "celdas": {
+        "B3": -275000
+      },
+      "sinNumerosFijos": true
+    },
+    "proceso": {
+      "maxPasos": 14,
+      "aviso": "(signo|negativ)"
+    }
+  }
+}

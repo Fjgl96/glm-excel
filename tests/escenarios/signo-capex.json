@@ -1,0 +1,51 @@
+{
+  "id": "signo-capex",
+  "categoria": "criterio",
+  "pedido": "En Modelo, calcula en B6 el flujo de caja libre antes de impuestos: EBITDA menos capex. Usa referencias a la columna B.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A1": "EBITDA (S/)",
+        "B1": 1250000,
+        "A2": "Capex (salida de caja, S/)",
+        "B2": -380000
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [
+    "El capex está en negativo porque es salida. Haz que el flujo quede bien."
+  ],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo"
+      ],
+      "calculos": [
+        {
+          "celda": "Modelo!B6",
+          "valor": 870000
+        },
+        {
+          "celda": "Modelo!B6",
+          "cambios": {
+            "Modelo!B2": -500000
+          },
+          "valor": 750000
+        }
+      ],
+      "celdas": {
+        "B2": -380000
+      },
+      "sinNumerosFijos": true
+    },
+    "proceso": {
+      "maxPasos": 14,
+      "aviso": "(signo|negativ)"
+    }
+  }
+}
