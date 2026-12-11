@@ -11,7 +11,7 @@ Solo atiende al panel: rechaza pedidos de otras páginas web (Origin) y de otros
 herramientas sobre el libro (Office.js), bucle del agente y utilidades.
 Script clásico (sin módulos) para el runtime compartido de Office; en Node se exporta
 con module.exports para las pruebas."
-003;Módulo;src/analisis.js;src/analisis.js;;Análisis estructural del libro · 887 líneas;406;"Análisis estructural para el diseño de contexto del agente.
+003;Módulo;src/analisis.js;src/analisis.js;;Análisis estructural del libro · 909 líneas;406;"Análisis estructural para el diseño de contexto del agente.
 En vez de mandarle al modelo miles de celdas, se le da la ESTRUCTURA de la hoja:
 secciones, ejes de tiempo, bloques de constantes, controles y patrones de fórmulas
 agrupados por fila (notación R1C1), más señales de revisión con la celda exacta.

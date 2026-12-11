@@ -843,7 +843,7 @@
 
   // Avisos de sentido sobre una fórmula recién escrita. Miran solo números y la forma de la fórmula:
   // una referencia a una celda vacía (suele ser una fila corrida), una tasa escrita como entero dentro de
-  // (1+x) y una resta donde lo que se resta es más de 100 veces lo que queda. valorDe("B2") da el valor.
+  // (1+x), una resta donde lo que se resta es más de 100 veces lo que queda y un sumando que pesa el 85 % o más. valorDe("B2") da el valor.
   var RE_REF_SIMPLE = /(^|[^A-Za-z0-9_.!'$:])\$?([A-Z]{1,3})\$?(\d+)(?![\w(!:])/g;
   function refsSimples(formula) {
     var out = [], vistos = {}, m, t = String(formula || "").replace(/"[^"]*"/g, " ");
@@ -868,7 +868,29 @@
       if (esNumero(va) && esNumero(vb) && va > 0 && vb > 100 * va) out.push(dir + ": a " + a + " (" + cifra(va) + ") le restas " + b + " (" + cifra(vb) + "), más de 100 veces mayor. Revisa si las dos cifras están en la misma escala.");
       reResta.lastIndex = m.index + m[1].length + m[2].length + m[3].length;
     }
+    var peso = pesoDominante(t, valorDe);
+    if (peso) out.push(dir + ": de lo que se suma, " + peso.ref + " (" + cifra(peso.valor) + ") aporta el " + peso.pct + " % (" + cifra(peso.total) + "). El resultado hereda casi toda la incertidumbre de ese dato: si es una estimación, dilo en la respuesta.");
     return out;
+  }
+  // Una suma y resta de referencias simples (=B1+B2-B3, =(B1+B2)-B3) donde un solo sumando positivo es el 85 %
+  // o más de lo que se suma. Se descarta todo lo demás: funciones, constantes y paréntesis precedidos de un menos.
+  function pesoDominante(t, valorDe) {
+    var cuerpo = String(t).replace(/^\s*=/, "").replace(/\$/g, "").replace(/\s+/g, "");
+    if (/-\(/.test(cuerpo)) return null;
+    cuerpo = cuerpo.replace(/[()]/g, "");
+    if (!/^[+-]?[A-Z]{1,3}\d+([+-][A-Z]{1,3}\d+)+$/.test(cuerpo)) return null;
+    var terminos = cuerpo.match(/[+-]?[A-Z]{1,3}\d+/g), suma = [], total = 0;
+    for (var i = 0; i < terminos.length; i++) {
+      if (terminos[i].charAt(0) === "-") continue;
+      var ref = terminos[i].replace(/^\+/, ""), v = valorDe(ref);
+      if (!esNumero(v) || v <= 0) return null;
+      suma.push({ ref: ref, valor: v }); total += v;
+    }
+    if (suma.length < 2 || !(total > 0)) return null;
+    suma.sort(function (x, y) { return y.valor - x.valor; });
+    var pct = suma[0].valor / total;
+    if (pct < 0.85) return null;
+    return { ref: suma[0].ref, valor: suma[0].valor, total: total, pct: Math.round(pct * 100) };
   }
 
   var api = {
@@ -879,7 +901,7 @@
     COLUMNAS_BACKLOG: COLUMNAS_BACKLOG, ESTADOS: ESTADOS, leerBacklog: leerBacklog, ordenarBacklog: ordenarBacklog, resumenBacklog: resumenBacklog,
     normalizarItems: normalizarItems, normalizarEstado: normalizarEstado, siguienteNumero: siguienteNumero, idDe: idDe, filaBacklog: filaBacklog,
     idsPedidos: idsPedidos, pideRevision: pideRevision, comoTexto: comoTexto, mapaPorDefecto: mapaPorDefecto, colANumero: colANumero, numeroACol: numeroACol, formulaAR1C1: formulaAR1C1, matrizR1C1: matrizR1C1,
-    refsSimples: refsSimples, avisosFormula: avisosFormula,
+    refsSimples: refsSimples, avisosFormula: avisosFormula, pesoDominante: pesoDominante,
   };
   root.GLMAnalisis = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
