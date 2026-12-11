@@ -2,6 +2,13 @@
 
 Las versiones más nuevas van primero. Cada cambio de comportamiento del agente se mide con GLM real en el [banco de escenarios](docs/guia.md#banco-de-escenarios-con-el-modelo-real) antes de unirse a `main`.
 
+## v0.12.1 (11 de diciembre de 2026)
+
+Avisa cuando un resultado depende casi todo de un dato ([propuesta y medición](docs/propuestas/2026-12-11-peso-de-un-componente.md)).
+
+- `escribir_rango` avisa cuando una fórmula de solo sumas y restas tiene un sumando que pesa el 85 % o más de lo que se suma, por ejemplo un valor terminal que es el 92 % del valor de empresa.
+- Con GLM-5.4, el caso del valor terminal pasa de 0 a 3 de 3 y criterio sube de 50 a 53 de 54. Perú sale 16 de 18 (antes 18): el caso de la gratificación ambigua no preguntó en 2 de 3 corridas, sin que el aviso saltara ahí.
+
 ## v0.12.0 (11 de diciembre de 2026)
 
 Mejora el criterio ([propuesta y medición](docs/propuestas/2026-12-11-sentido-del-resultado.md)).

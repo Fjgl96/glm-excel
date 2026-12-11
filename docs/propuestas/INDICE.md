@@ -2,7 +2,7 @@
 
 | Fecha | Propuesta | Repos | Autor | Estado | Prioridad (impacto/esfuerzo) |
 |---|---|---|---|---|---|
-| 2026-12-11 | [El agente no avisa cuando un resultado depende casi todo de un dato](2026-12-11-peso-de-un-componente.md) | glm-excel | Claude (Opus 5.5) | en `agente/peso-del-componente`, falta medir contra la v0.12.0 (202 de 207) | 2/1 |
+| 2026-12-11 | [El agente no avisa cuando un resultado depende casi todo de un dato](2026-12-11-peso-de-un-componente.md) | glm-excel | Claude (Opus 5.5) | unida en v0.12.1: 203 de 207, valor terminal 3 de 3 | 2/1 |
 | 2026-12-11 | [El agente no contrasta el resultado con los datos](2026-12-11-sentido-del-resultado.md) | glm-excel | Claude (Opus 5.5) | unida en v0.12.0: criterio 50 de 54 (antes 48); falta `terminal-peso` | 3/1 |
 | 2026-12-11 | [El banco ya no distingue un buen criterio de uno flojo](2026-12-11-casos-de-criterio-exigentes.md) | glm-excel | Claude (Opus 5.5) | unida en v0.12.0; línea base con GLM real: criterio 47 de 54 (a11798e) | 3/1 |
 | 2026-12-11 | [El asistente casi no piensa, ni siquiera cuando tiene que decidir](2026-12-11-pensar-en-los-momentos-de-criterio.md) | glm-excel | Claude (Opus 5.5) | medida y descartada: 103 de 111 contra 108 de 111 en main, 17 % más tokens; PR #10 cerrado | 3/1 |
