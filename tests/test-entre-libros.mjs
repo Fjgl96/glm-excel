@@ -112,3 +112,52 @@ test("el prompt explica cuándo trabajar en otro libro y que no cree vínculos e
   assert.ok(A.herramientasPara("ejecutor").some((t) => t.function.name === "en_otro_libro"));
   assert.ok(!A.herramientasPara("verificador").some((t) => t.function.name === "en_otro_libro"));
 });
+
+// ---------- GLM para PowerPoint en el relevo (v0.11) ----------
+const PAQUETE = { version: 1, libro: "Costos.xlsx", corte: "Dic 2026", pendientes: [],
+  metricas: [{ id: "ingresos", nombre: "Ingresos", periodo: "2026", escenario: "Base", unidad: "S/", valor: 1200, fuente: "Modelo!B5" }] };
+
+test("un panel de PowerPoint en el relevo no se toma por libro", async () => {
+  const paneles = [{ id: "a", libro: "Costos.xlsx", app: "excel" }, { id: "p", libro: "Presentación", app: "powerpoint" }, { id: "b", libro: "Ventas.xlsx" }];
+  assert.equal(A.elegirPanel(paneles, "Ventas", "a").id, "b");
+  assert.match(A.elegirPanel(paneles, "Presentación", "a").error, /No encontré/);
+  assert.match(A.elegirPanel(paneles.slice(0, 2), "Presentación", "a").error, /No hay otros libros/);
+  const x = await dosPaneles();
+  try {
+    await fetch(x.base + "/api/paneles", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: "ppt1", libro: "Presentación de PowerPoint", app: "powerpoint" }) });
+    const r = await x.ejA("libros_abiertos", {});
+    assert.deepEqual(r.otros.map((o) => o.libro), ["Ventas 2027.xlsx"]);
+    assert.match(r.powerpoint, /No son libros/);
+  } finally { x.cerrar(); }
+});
+
+test("enviar el paquete a PowerPoint: llega como recibir_paquete y vuelve la respuesta del panel", async () => {
+  const { s, base } = await servidor({ esperaMs: 200 });
+  const post = (ruta, cuerpo) => fetch(base + ruta, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+  try {
+    // Sin PowerPoint abierto: dice qué hacer.
+    assert.match((await A.enviarPaqueteAPowerPoint(PAQUETE, { baseUrl: base, panelId: "pA" })).error, /No encontré PowerPoint/);
+    await post("/api/paneles", { id: "ppt1", libro: "Presentación de PowerPoint", app: "powerpoint" });
+    const envio = A.enviarPaqueteAPowerPoint(PAQUETE, { baseUrl: base, panelId: "pA", libro: () => "Costos.xlsx" });
+    let pedido = null;
+    for (let i = 0; i < 25 && !pedido; i++) pedido = (await (await fetch(base + "/api/paneles/ppt1/pedidos")).json()).pedido;
+    assert.equal(pedido.herramienta, "recibir_paquete");
+    assert.equal(pedido.libro_origen, "Costos.xlsx");
+    assert.deepEqual(pedido.argumentos.paquete, PAQUETE);
+    await post("/api/paneles/ppt1/respuesta", { pedido: pedido.id, resultado: { ok: true, estado: "en revisión" } });
+    const r = await envio;
+    assert.equal(r.ok, true);
+    assert.equal(r.presentacion, "Presentación de PowerPoint");
+    // Dos presentaciones: no adivina.
+    await post("/api/paneles", { id: "ppt2", libro: "Otra", app: "powerpoint" });
+    assert.match((await A.enviarPaqueteAPowerPoint(PAQUETE, { baseUrl: base })).error, /2 presentaciones/);
+    assert.match((await A.enviarPaqueteAPowerPoint({ version: 1, metricas: [] }, { baseUrl: base })).error, /No hay un paquete/);
+  } finally { s.closeAllConnections?.(); s.close(); }
+});
+
+test("el puente de un libro rechaza recibir_paquete: no es una herramienta de Excel", async () => {
+  const pedidos = [];
+  const puente = A.crearPuente({ id: "b", ejecutar: async () => ({ ok: true }), fetch: async (ruta, init) => { pedidos.push([ruta, init && init.body]); return { ok: true, json: async () => ({}) }; } });
+  const r = await puente.atender({ id: "p1", herramienta: "recibir_paquete", argumentos: { paquete: PAQUETE } });
+  assert.match(r.error, /no se puede usar desde otro libro/);
+});
