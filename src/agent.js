@@ -214,7 +214,7 @@
     fn("resumen_libro", "Mapa del libro: hojas, rangos usados, primeras filas, fórmulas de muestra, tablas, nombres definidos, gráficos y selección.", {}),
     fn("seleccion_actual", "Hoja, dirección, valores y fórmulas de la selección del usuario.", {}),
     fn("leer_rango", "Lee valores, fórmulas y formatos de número de un rango (máx. " + LIMITES.celdasLectura + " celdas).", { hoja: S, rango: { type: "string", description: "p. ej. A1:F50. Vacío = rango usado." } }, ["hoja"]),
-    fn("preparar_paquete_presentacion", "Prepara un JSON local para PowerPoint solo cuando el usuario pide una presentación o la exportación. Selecciona métricas verificadas y cita celdas numéricas del libro actual. El panel abre la revisión y la descarga; no envía ni inserta nada. Indica la fecha de corte o «Por confirmar», periodo, escenario y unidad. Para un porcentaje la celda debe tener formato %.", {
+    fn("preparar_paquete_presentacion", "Prepara un JSON local para PowerPoint solo cuando el usuario pide una presentación o la exportación. Selecciona métricas verificadas y cita celdas numéricas del libro actual. El panel muestra la revisión con «Descargar para PowerPoint» y, si GLM para PowerPoint está abierto, «Enviar a PowerPoint»; los dos los pulsa el usuario y nada se inserta solo. Indica la fecha de corte o «Por confirmar», periodo, escenario y unidad. Para un porcentaje la celda debe tener formato %.", {
       corte: S,
       metricas: { type: "array", minItems: 1, maxItems: 30, items: { type: "object", properties: {
         id: S, nombre: S, hoja: S, celda: S, periodo: S, escenario: S, unidad: S,
@@ -665,9 +665,11 @@
   function claveLibro(s) {
     return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\.(xlsx|xlsm|xlsb|xls|csv)$/, "").replace(/[^a-z0-9]+/g, " ").trim();
   }
+  // Los paneles de otras aplicaciones (GLM para PowerPoint) también se registran en el relevo: no son libros.
+  function esPanelExcel(p) { return !p.app || p.app === "excel"; }
   // Elige el panel destino por el nombre del libro (exacto, luego parcial). Nunca el propio panel.
   function elegirPanel(paneles, libro, propio) {
-    var otros = (paneles || []).filter(function (p) { return p.id !== propio; });
+    var otros = (paneles || []).filter(function (p) { return p.id !== propio && esPanelExcel(p); });
     var lista = otros.map(function (p) { return p.libro; });
     if (!otros.length) return { error: "No hay otros libros con el panel de GLM abierto. Pide al usuario que abra «" + (libro || "el libro") + "» y el panel de GLM en él." };
     var k = claveLibro(libro);
@@ -729,6 +731,33 @@
     };
   }
 
+  // Envía el paquete de cifras al panel de GLM para PowerPoint abierto, por el relevo. Solo lo llama un
+  // botón del panel (el usuario lo pide). PowerPoint lo deja para revisión: nunca inserta solo.
+  // o: { fetch, baseUrl, panelId, libro }
+  async function enviarPaqueteAPowerPoint(paquete, o) {
+    o = o || {};
+    var f = o.fetch || root.fetch;
+    function ir(ruta, init) { return f((o.baseUrl || "") + ruta, init || {}); }
+    if (!paquete || paquete.version !== 1 || !Array.isArray(paquete.metricas) || !paquete.metricas.length) return { error: "No hay un paquete de cifras para enviar." };
+    var r, j = {};
+    try { r = await ir("/api/paneles"); j = await r.json(); } catch (e) { return { error: "El servidor local no responde: ábrelo con el acceso directo." }; }
+    if (!r.ok) return { error: "El servidor local no tiene el trabajo entre paneles (versión anterior): reinicia «npm start»." };
+    var ppt = (j.paneles || []).filter(function (p) { return p.app === "powerpoint"; });
+    if (!ppt.length) return { error: "No encontré PowerPoint con el panel de GLM abierto. Abre la presentación y el panel de GLM para PowerPoint, o usa «Descargar para PowerPoint»." };
+    if (ppt.length > 1) return { error: "Hay " + ppt.length + " presentaciones con el panel de GLM abierto. Deja abierto el panel solo en la que vas a usar." };
+    var p, res = {};
+    try {
+      p = await ir("/api/paneles/" + encodeURIComponent(ppt[0].id) + "/pedidos", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ origen: o.panelId, libroOrigen: valorDe(o.libro) || paquete.libro, herramienta: "recibir_paquete", argumentos: { paquete: paquete } }),
+      });
+      res = await p.json();
+    } catch (e) { return { error: "No pude enviar el paquete: " + String((e && e.message) || e) }; }
+    if (!p.ok && !res.error) res = { error: "El servidor respondió " + p.status };
+    if (res && typeof res === "object" && !Array.isArray(res)) res.presentacion = ppt[0].libro;
+    return res;
+  }
+
   function textoPaquete(valor, maximo) {
     if (typeof valor !== "string") return "";
     var texto = valor.trim();
@@ -779,8 +808,10 @@
       libros_abiertos: async function () {
         var r = await fetchServidor("/api/paneles"), j = await jsonDe(r);
         if (!r.ok) return { error: "El servidor local no tiene el trabajo entre libros (versión anterior): cierra la ventana del servidor y vuelve a ejecutar «npm start»." };
-        var otros = (j.paneles || []).filter(function (p) { return p.id !== opcionesEj.panelId; }).map(function (p) { return { libro: p.libro, app: p.app }; });
+        var otros = (j.paneles || []).filter(function (p) { return p.id !== opcionesEj.panelId && esPanelExcel(p); }).map(function (p) { return { libro: p.libro, app: p.app }; });
         var o = { este_libro: valorDe(opcionesEj.libro) || undefined, otros: otros };
+        var presentaciones = (j.paneles || []).filter(function (p) { return p.app === "powerpoint"; }).length;
+        if (presentaciones) o.powerpoint = "Hay " + presentaciones + " panel(es) de GLM para PowerPoint abierto(s). No son libros: no uses en_otro_libro con ellos. Las cifras llegan allí con el paquete para PowerPoint, que el usuario envía desde su tarjeta.";
         if (!otros.length) o.nota = "No hay otros libros con el panel de GLM abierto. Pide al usuario que abra el libro y el panel de GLM en él.";
         return o;
       },
@@ -2174,7 +2205,9 @@
     caracteresAPixeles: caracteresAPixeles, caracteresAPuntos: caracteresAPuntos, puntosACaracteres: puntosACaracteres,
     revisarEscritura: revisarEscritura, FUNCIONES_ES_EN: FUNCIONES_ES_EN,
     // Trabajo entre libros (v0.8)
-    REMOTAS: REMOTAS, crearPuente: crearPuente, elegirPanel: elegirPanel, nombreLibro: nombreLibro,
+    REMOTAS: REMOTAS, crearPuente: crearPuente, elegirPanel: elegirPanel, nombreLibro: nombreLibro, esPanelExcel: esPanelExcel,
+    // Paquete de cifras a GLM para PowerPoint (v0.11)
+    enviarPaqueteAPowerPoint: enviarPaqueteAPowerPoint,
     pythonRiesgoso: pythonRiesgoso, valorSeguro: valorSeguro, matrizImportable: matrizImportable, filaCSV: filaCSV, esFormatoFecha: esFormatoFecha,
     // Fotos dentro del mensaje (v0.6.1)
     textoDe: textoDe, unirContenido: unirContenido, contenidoConFotos: contenidoConFotos,

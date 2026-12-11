@@ -431,6 +431,7 @@ Panel A (Costos.xlsx)                 server.mjs (relevo en memoria)            
   - El servidor aplica la misma regla de origen que al resto de las rutas.
 - **Deshacer.** La escritura queda registrada en el ejecutor del libro destino; si ese panel está libre, en un turno propio.
 - **Contexto.** Cada mensaje del usuario incluye «OTROS LIBROS ABIERTOS…», y la cabecera del panel muestra `↔ Ventas.xlsx`.
+- **PowerPoint (v0.11).** GLM para PowerPoint v0.3 registra su panel en el mismo relevo con `app: "powerpoint"`. Lo hace su servidor (puerto 3011), de servidor a servidor, así que la regla de origen no cambia. Ese panel no es un libro: `elegirPanel`, `en_otro_libro` y la lista de `libros_abiertos` lo dejan fuera. Solo recibe `recibir_paquete`, que envía el botón «Enviar a PowerPoint» de la tarjeta del paquete (`enviarPaqueteAPowerPoint`), nunca el modelo. El servidor de PowerPoint valida el paquete con `leerPaquete`, rechaza cualquier otra herramienta y deja las cifras en el panel para revisión, sin insertar.
 
 ## 17. Pruebas
 

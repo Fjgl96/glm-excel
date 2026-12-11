@@ -2,6 +2,7 @@
 
 | Fecha | Propuesta | Repos | Autor | Estado | Prioridad (impacto/esfuerzo) |
 |---|---|---|---|---|---|
+| 2026-12-11 | [El paquete para PowerPoint solo viaja como archivo descargado](2026-12-11-paquete-a-powerpoint.md) | ambos | Claude (Opus 5.5) | implementada en `agente/paquete-a-powerpoint` (glm-excel) y `agente/paquete-desde-excel` (glm-ppt), sin unir | 2/2 |
 | 2026-12-06 | [Finales de línea: Git para Windows convierte las skills a CRLF y 5 pruebas fallan](2026-12-06-finales-de-linea-crlf.md) | glm-excel | Zcode (GLM-5.4) | hecha (`9c6910b`), revisada por Codex | 3/1 |
 | 2026-12-06 | [La prueba de Python compite contra el arranque del intérprete con un límite de 2 segundos](2026-12-06-prueba-python-intermitente.md) | glm-excel | Zcode (GLM-5.4) | implementada y verificada: npm test 106/106 (Codex) | 2/1 |
 | 2026-12-06 | [`status_error` del resumen de logs incluye llamadas que terminaron bien](2026-12-06-status-error-en-resumen-de-logs.md) | ambos | Zcode (GLM-5.4) | implementada y verificada con prueba focalizada (Codex); faltaba en glm-ppt: sincronizado en glm-ppt v0.2.1 (Claude) | 2/1 |

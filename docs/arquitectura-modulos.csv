@@ -7,7 +7,7 @@
    las lee un modelo de visión), corre Python en la carpeta de trabajo y guarda el feedback.
 La API key se lee de .env y nunca llega al navegador, al libro de Excel ni a Python.
 Solo atiende al panel: rechaza pedidos de otras páginas web (Origin) y de otros nombres de host."
-002;Módulo;src/agent.js;src/agent.js;;Núcleo del agente (panel y pruebas) · 2185 líneas;277;"Núcleo del Asistente GLM: protocolo de operación, llamada al modelo con streaming,
+002;Módulo;src/agent.js;src/agent.js;;Núcleo del agente (panel y pruebas) · 2218 líneas;277;"Núcleo del Asistente GLM: protocolo de operación, llamada al modelo con streaming,
 herramientas sobre el libro (Office.js), bucle del agente y utilidades.
 Script clásico (sin módulos) para el runtime compartido de Office; en Node se exporta
 con module.exports para las pruebas."
@@ -17,7 +17,7 @@ secciones, ejes de tiempo, bloques de constantes, controles y patrones de fórmu
 agrupados por fila (notación R1C1), más señales de revisión con la celda exacta.
 También lee y resume la hoja «Backlog».
 Funciones puras (sin Office.js) para poder probarlas en Node."
-004;Módulo;src/taskpane.js;src/taskpane.js;;Panel de chat (interfaz) · 1480 líneas;199;"Panel de chat del Asistente GLM.
+004;Módulo;src/taskpane.js;src/taskpane.js;;Panel de chat (interfaz) · 1496 líneas;199;"Panel de chat del Asistente GLM.
 Muestra en vivo el razonamiento, el texto y cada acción sobre el libro; permite Detener,
 Deshacer, responder preguntas con opciones y confirmar los cambios riesgosos."
 005;Módulo;src/functions.js;src/functions.js;;Funciones de celda =GLM.* · 69 líneas;187;"Funciones personalizadas: =GLM.PREGUNTAR(), =GLM.CLASIFICAR(), =GLM.EXTRAER().
@@ -274,7 +274,7 @@ Parámetros:
   }
 }
 Obligatorios: hoja"
-027;Herramienta;preparar_paquete_presentacion;src/agent.js · HERRAMIENTAS;Chat, Ejecutor;Solo lectura / control;1266;"Prepara un JSON local para PowerPoint solo cuando el usuario pide una presentación o la exportación. Selecciona métricas verificadas y cita celdas numéricas del libro actual. El panel abre la revisión y la descarga; no envía ni inserta nada. Indica la fecha de corte o «Por confirmar», periodo, escenario y unidad. Para un porcentaje la celda debe tener formato %.
+027;Herramienta;preparar_paquete_presentacion;src/agent.js · HERRAMIENTAS;Chat, Ejecutor;Solo lectura / control;1376;"Prepara un JSON local para PowerPoint solo cuando el usuario pide una presentación o la exportación. Selecciona métricas verificadas y cita celdas numéricas del libro actual. El panel muestra la revisión con «Descargar para PowerPoint» y, si GLM para PowerPoint está abierto, «Enviar a PowerPoint»; los dos los pulsa el usuario y nada se inserta solo. Indica la fecha de corte o «Por confirmar», periodo, escenario y unidad. Para un porcentaje la celda debe tener formato %.
 
 Parámetros:
 {

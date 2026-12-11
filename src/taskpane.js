@@ -98,6 +98,18 @@
         setTimeout(function () { URL.revokeObjectURL(uri); }, 30000);
       } catch (e) { tarjeta.appendChild(el("p", "aviso-linea", "No pude descargar el paquete. Abre el panel en una versión de Excel compatible con descargas.")); }
     }));
+    var enviar = boton("Enviar a PowerPoint", "sec chico", async function () {
+      enviar.disabled = true;
+      var aviso = el("p", "muted", "Enviando a PowerPoint…");
+      tarjeta.appendChild(aviso);
+      var r = await A.enviarPaqueteAPowerPoint(paquete, { panelId: panelId, libro: function () { return libroActual; } });
+      aviso.className = r && r.error ? "aviso-linea" : "muted";
+      aviso.textContent = r && r.error ? r.error : "Listo: el paquete quedó en el panel de PowerPoint para que lo revises. Allí eliges las cifras y lo insertas.";
+      enviar.disabled = false;
+      bitacora("paquete_powerpoint", { nivel: r && r.error ? "aviso" : "info", ok: !(r && r.error), metricas: paquete.metricas.length, error: r && r.error ? String(r.error).slice(0, 300) : undefined });
+    });
+    enviar.title = "Lo manda al panel de GLM para PowerPoint abierto. PowerPoint no inserta nada hasta que lo revises.";
+    tarjeta.appendChild(enviar);
     agregar(tarjeta, padre);
   }
   function miles(n) { n = Number(n) || 0; return n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n); }
@@ -1384,10 +1396,14 @@
   function mostrarConectados(lista) {
     var c = $("conectados");
     if (!c) return;
-    var nombres = (lista || []).map(function (p) { return p.libro; });
-    c.hidden = !nombres.length;
-    c.textContent = nombres.length ? "↔ " + nombres.join(", ") : "";
-    c.title = nombres.length ? "Libros abiertos con el panel de GLM. Puedes pedir datos de ellos o escribir en ellos desde aquí." : "";
+    var libros = (lista || []).filter(A.esPanelExcel).map(function (p) { return p.libro; });
+    var ppt = (lista || []).filter(function (p) { return p.app === "powerpoint"; }).length;
+    var partes = libros.slice();
+    if (ppt) partes.push("PowerPoint");
+    c.hidden = !partes.length;
+    c.textContent = partes.length ? "↔ " + partes.join(", ") : "";
+    c.title = (libros.length ? "Libros abiertos con el panel de GLM. Puedes pedir datos de ellos o escribir en ellos desde aquí. " : "") +
+      (ppt ? "GLM para PowerPoint está abierto: puedes enviarle el paquete de cifras desde su tarjeta." : "");
   }
   // Pedido de otro panel: se ejecuta en ESTE libro y queda a la vista en este chat.
   async function ejecutarRemoto(nombre, args) {
