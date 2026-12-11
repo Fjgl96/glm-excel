@@ -51,16 +51,19 @@ Detailed steps, updating and troubleshooting are in the [full guide](docs/guia.m
 
 Every change to the agent's behavior is measured against a bank of test cases before it reaches `main`. If a change sounds better but measures worse, it doesn't go in.
 
-Results for v0.11.1 with GLM-5.4, three runs per case (December 11, 2026):
+Results for v0.12.0 with GLM-5.4, full bank with three runs per case (December 11, 2026):
 
 | Category | What it measures | Passed |
 |---|---|---|
-| Fix | Repairing broken formulas, checks and assumptions | 21 of 21 |
+| Build | Cash flows, integrated statements, margins and scenarios | 36 of 36 |
+| Fix | Repairing broken formulas, checks and assumptions | 20 of 21 |
+| Review | Finding errors in a model without changing it | 21 of 21 |
 | Peru | Correct IGV, CTS and gratificación calculations | 18 of 18 |
 | Excel | Widths, codes, dates and formulas Excel accepts | 42 of 42 |
-| Judgment | Asking when data is missing and refusing risky deletions | 27 of 30 |
+| Across workbooks | Moving data between open workbooks | 15 of 15 |
+| Judgment | Asking when data is missing, flagging data that doesn't add up, never deleting without permission | 50 of 54 |
 
-A set of harder judgment cases (signs, scales and results that don't add up) is guiding the next improvement. How to run the bank with your own model is in the [guide](docs/guia.md#banco-de-escenarios-con-el-modelo-real).
+202 of 207 in total. The run reports are in [`docs/pruebas`](docs/pruebas/2026-12-11-escenarios.md), and how to run the bank with your own model is in the [guide](docs/guia.md#banco-de-escenarios-con-el-modelo-real).
 
 ## Privacy and security
 

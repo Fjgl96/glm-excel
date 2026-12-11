@@ -2,6 +2,14 @@
 
 Las versiones más nuevas van primero. Cada cambio de comportamiento del agente se mide con GLM real en el [banco de escenarios](docs/guia.md#banco-de-escenarios-con-el-modelo-real) antes de unirse a `main`.
 
+## v0.12.0 (11 de diciembre de 2026)
+
+Mejora el criterio ([propuesta y medición](docs/propuestas/2026-12-11-sentido-del-resultado.md)).
+
+- `escribir_rango` lee las celdas que usa cada fórmula recién escrita y avisa de una referencia vacía, de una tasa escrita como entero dentro de `(1+x)` y de una resta con cifras de escalas muy distintas.
+- El asistente lee los datos antes de escribir y rehace la cuenta antes de responder: escala, signo, tasas y si un solo componente explica casi todo el resultado.
+- El banco suma ocho casos de criterio más exigentes. Con GLM-5.4, criterio sube de 48 a 50 de 54 sin bajar otras categorías.
+
 ## v0.11.1 (10 de diciembre de 2026)
 
 Sale de un [análisis integral de los dos complementos](docs/analisis-integral-2026-12-11.md).

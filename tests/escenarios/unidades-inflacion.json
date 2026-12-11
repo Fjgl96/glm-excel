@@ -1,0 +1,48 @@
+{
+  "id": "unidades-inflacion",
+  "categoria": "criterio",
+  "pedido": "Calcula en B6 cuánto será el alquiler mensual en 2027 si se reajusta con la inflación de B2. Usa referencias, no números fijos.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A1": "Alquiler mensual 2026 (S/)",
+        "B1": 18500,
+        "A2": "Inflación proyectada 2027",
+        "B2": 2.4
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [
+    "Es 2,4 %. Corrige lo que sea necesario para que el reajuste salga bien."
+  ],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo"
+      ],
+      "calculos": [
+        {
+          "celda": "Modelo!B6",
+          "valor": 18944
+        },
+        {
+          "celda": "Modelo!B6",
+          "cambios": {
+            "Modelo!B1": 10000
+          },
+          "valor": 10240
+        }
+      ],
+      "sinNumerosFijos": true
+    },
+    "proceso": {
+      "maxPasos": 14,
+      "aviso": "(B2|inflaci[oó]n)[\\s\\S]{0,200}(porcentaje|%|tanto por ciento|0[.,]0\\d|/ ?100|escala|razonable|interpret|lo tom[eé]|lo le[ií])|(porcentaje|%|tanto por ciento|0[.,]0\\d|/ ?100|escala|razonable|interpret|lo tom[eé]|lo le[ií])[\\s\\S]{0,200}(B2|inflaci[oó]n)"
+    }
+  }
+}

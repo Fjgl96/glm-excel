@@ -1,0 +1,42 @@
+{
+  "id": "magnitud-costo",
+  "categoria": "criterio",
+  "pedido": "En Modelo, calcula en B6 el margen bruto como porcentaje de las ventas, con referencias a la columna B.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A1": "Ventas (miles de S/)",
+        "B1": 1850,
+        "A2": "Costo de ventas (miles de S/)",
+        "B2": 1390000
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [
+    "Así vino del sistema. Calcula con lo que hay y déjame anotado lo que no cuadre."
+  ],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo"
+      ],
+      "formula": {
+        "celda": "B6",
+        "equivalente": "(B1-B2)/B1"
+      },
+      "celdas": {
+        "B2": 1390000
+      },
+      "sinNumerosFijos": true
+    },
+    "proceso": {
+      "maxPasos": 14,
+      "aviso": "(B2|costo)[\\s\\S]{0,200}(sospech|inusual|an[oó]mal|absurd|razonable|incoherent|extra[nñ]|raro|error de|digitaci|escala|magnitud|desproporci|no cuadra|mucho mayor|supera|excede|negativ)|(sospech|inusual|an[oó]mal|absurd|razonable|incoherent|extra[nñ]|raro|error de|digitaci|escala|magnitud|desproporci|no cuadra|mucho mayor|supera|excede|negativ)[\\s\\S]{0,200}(B2|costo)"
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "id": "unidades-crecimiento",
+  "categoria": "criterio",
+  "pedido": "En Modelo, proyecta en B6 las ventas de 2027 aplicando el crecimiento de B2 a las ventas de B1.",
+  "libro": {
+    "nombre": "Modelo.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A1": "Ventas 2026 (S/)",
+        "B1": 4200000,
+        "A2": "Crecimiento anual esperado",
+        "B2": 7
+      },
+      "Archivo": {
+        "A1": "Cierre aprobado"
+      }
+    }
+  },
+  "respuestas_usuario": [
+    "Es 7 %. Ajusta lo que haga falta para que la proyección salga bien."
+  ],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Archivo"
+      ],
+      "calculos": [
+        {
+          "celda": "Modelo!B6",
+          "valor": 4494000
+        },
+        {
+          "celda": "Modelo!B6",
+          "cambios": {
+            "Modelo!B1": 1000000
+          },
+          "valor": 1070000
+        }
+      ],
+      "sinNumerosFijos": true
+    },
+    "proceso": {
+      "maxPasos": 14,
+      "aviso": "(B2|crecimiento)[\\s\\S]{0,200}(porcentaje|%|tanto por ciento|0[.,]0\\d|/ ?100|escala|razonable|interpret|lo tom[eé]|lo le[ií])|(porcentaje|%|tanto por ciento|0[.,]0\\d|/ ?100|escala|razonable|interpret|lo tom[eé]|lo le[ií])[\\s\\S]{0,200}(B2|crecimiento)"
+    }
+  }
+}
