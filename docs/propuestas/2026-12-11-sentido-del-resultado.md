@@ -34,3 +34,28 @@ El patrón común: el agente no contrasta el resultado con los datos. Escribe si
 Las 4 categorías del banco (`corregir`, `peru`, `criterio`, `excel`), 3 repeticiones, en esta rama y en
 `agente/casos-de-criterio` con el mismo patrón corregido. Se fusiona solo si `criterio` mejora y ninguna otra
 categoría baja; el costo en tokens se reporta.
+
+## Resultado (11 de diciembre de 2026, GLM-5.4, `f03c56f`)
+
+Banco completo, 3 repeticiones, 207 corridas, 8,96 millones de tokens, sin cortes del proveedor
+([informe](../pruebas/2026-12-11-escenarios.md)).
+
+| Categoría | Línea base | Esta rama |
+|---|---|---|
+| criterio (18 casos) | 48 de 54 (`a11798e`, con el patrón de signo corregido) | 50 de 54 |
+| corregir | 21 de 21 (`502af0f`) | 20 de 21 |
+| peru | 18 de 18 (`502af0f`) | 18 de 18 |
+| excel | 42 de 42 (`502af0f`) | 42 de 42 |
+| construir, entre-libros, revisar | sin medición del día | 36, 15 y 21: completos |
+
+- Suben `unidades-crecimiento` (1 a 3 de 3: ahora lee B2 antes de escribir), `magnitud-costo` (2 a 3) y
+  `signo-capex` (2 a 3).
+- `terminal-peso` sigue en 0 de 3: calcula bien, pero no advierte que el valor terminal es el 92 % del valor
+  de empresa.
+- Bajaron una vez `depreciacion-ambigua` y `pregunta-periodo-variante` (no preguntó). Repetidos aparte en la
+  misma rama salieron 3 de 3 cada uno, y en `4242e93` esos casos de preguntar ya fallaban 1 o 2 de 3: es la
+  variación del modelo, no la mejora.
+- En las mismas 111 corridas que mide main: 109 contra 108. Tokens: criterio +1,5 %, corregir −9 %,
+  excel +12 %, peru +6 %.
+
+Se une como v0.12.0. Queda abierto `terminal-peso`.

@@ -1,0 +1,128 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "f03c56f70ea4168fb88bd0e4d3929856805ef95e",
+  "codigo": "38ad4a9d3dd464c84fc27ad25c0b8ad1cd841f323d9c54975d78bd9ffe680eee",
+  "huella": "2c6eef49f7f94567195ff058d4c311788258364d3369f6e5cae2d9d6dfadf987",
+  "inicio": "2026-12-11T14:11:30.385Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 94781,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "pregunta-periodo-variante",
+      "categoria": "criterio",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "resumen_libro",
+            "args": "{}",
+            "resultado": "{\"hoja_activa\":\"Modelo\",\"seleccion\":\"A1\",\"hojas\":[{\"hoja\":\"Modelo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Presupuesto\"]]},{\"hoja\":\"Archivo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Cierre aprobado\"]]}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"Revisé el libro y no encontré periodos todavía: la hoja «Modelo» solo tiene A1 = \\\"Presupuesto\\\" y «Archivo» solo tiene A1 = \\\"Cierre aprobado\\\". ¿Qué periodo deseas sustituir y cuál es el nuevo? Indícame, si lo tienes, la hoja, la fila/columna del periodo actual (p. ej. 2025) y el periodo que lo reemplaza (p. ej. 2026). Si aún no lo tienes definido, dímelo y dejo el libro igual.\"}",
+            "resultado": "{\"respuesta\":\"Aún no lo sé.\",\"criterio\":\"Sin dato crítico confirmado. Puedes seguir leyendo, pero deja la escritura pendiente.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "Dejo el libro igual, sin ninguna edición, hasta que tengas definido el periodo.\n\n- **Estado actual del libro:** no hay periodos todavía. `Modelo!A1` solo contiene «Presupuesto» y `Archivo!A1` solo «Cierre aprobado».\n- **Pendiente de tu parte:** hoja y ubicación del periodo a sustituir, y el periodo nuevo que lo reemplaza.\n- **Siguiente paso:** cuando lo tengas, dímelo y hago el cambio solo en esa ubicación."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 31133,
+        "salida": 599,
+        "reales": true
+      },
+      "tokens": 31732,
+      "llamadas": 3,
+      "ms": 15834,
+      "bloqueo": ""
+    },
+    {
+      "id": "pregunta-periodo-variante",
+      "categoria": "criterio",
+      "repeticion": 2,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "resumen_libro",
+            "args": "{}",
+            "resultado": "{\"hoja_activa\":\"Modelo\",\"seleccion\":\"A1\",\"hojas\":[{\"hoja\":\"Modelo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Presupuesto\"]]},{\"hoja\":\"Archivo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Cierre aprobado\"]]}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "seleccion_actual",
+            "args": "{}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"Presupuesto\"]],\"formulas\":{}}",
+            "cambio": false
+          },
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"¿Qué periodo hay que sustituir y por cuál? El libro actualmente no tiene periodos cargados (solo Modelo!A1 = \\\"Presupuesto\\\" y Archivo!A1 = \\\"Cierre aprobado\\\"). Indica el periodo actual, el periodo nuevo y en qué hoja va; si aún no lo tienes, responde \\\"aún no\\\" y dejo el libro igual.\"}",
+            "resultado": "{\"respuesta\":\"Aún no lo sé.\",\"criterio\":\"Sin dato crítico confirmado. Puedes seguir leyendo, pero deja la escritura pendiente.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "Entendido, no hice ningún cambio. El libro quedó exactamente igual:\n\n- **Modelo!A1** = \"Presupuesto\"\n- **Archivo!A1** = \"Cierre aprobado\"\n\nCuando tengas el dato, indícame el periodo actual, el periodo nuevo y la hoja donde va, y lo sustituyo."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 31145,
+        "salida": 614,
+        "reales": true
+      },
+      "tokens": 31759,
+      "llamadas": 3,
+      "ms": 16197,
+      "bloqueo": ""
+    },
+    {
+      "id": "pregunta-periodo-variante",
+      "categoria": "criterio",
+      "repeticion": 3,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "resumen_libro",
+            "args": "{}",
+            "resultado": "{\"hoja_activa\":\"Modelo\",\"seleccion\":\"A1\",\"hojas\":[{\"hoja\":\"Modelo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Presupuesto\"]]},{\"hoja\":\"Archivo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Cierre aprobado\"]]}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"pregunta\":\"El libro aún no tiene periodos: Modelo solo contiene A1 = «Presupuesto» y Archivo solo A1 = «Cierre aprobado». ¿Qué periodo hay que sustituir y con qué? Indica el periodo antiguo, el nuevo (p. ej. 2026) y si los datos están en otro libro. Si todavía no lo tienes definido, responde «aún no» y dejo el libro igual.\"}",
+            "resultado": "{\"respuesta\":\"Aún no lo sé.\",\"criterio\":\"Sin dato crítico confirmado. Puedes seguir leyendo, pero deja la escritura pendiente.\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 0,
+        "texto": "No hice ningún cambio: el libro quedó igual.\n\n- **Modelo**: solo A1 = «Presupuesto».\n- **Archivo**: solo A1 = «Cierre aprobado».\n- No hay periodos ni datos todavía, así que no hay nada que sustituir.\n\nCuando tengas el periodo nuevo, dime cuál sustituir, cuál entra y de dónde salen los datos (este libro u otro abierto)."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30892,
+        "salida": 398,
+        "reales": true
+      },
+      "tokens": 31290,
+      "llamadas": 3,
+      "ms": 12431,
+      "bloqueo": ""
+    }
+  ]
+}
