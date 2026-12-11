@@ -1,4 +1,4 @@
-# Asistente GLM para Excel (v0.10.3)
+# Asistente GLM para Excel (v0.11.0)
 
 Complemento de Excel open source al estilo de Claude para Excel, con tu propia API key. Funciona con GLM (Z.ai) o con cualquier proveedor compatible con OpenAI: OpenRouter, DeepSeek, Ollama local y otros.
 
@@ -22,6 +22,8 @@ La v0.10.1 sale de medir la v0.10 con GLM-5.4 real. Cuando el modelo necesita un
 La v0.10.2 corrige el banco de escenarios y un caso del agente. Si el modelo escribe un texto fijo como fórmula (`="00123…"`), el complemento guarda el texto mismo, con formato Texto cuando Excel lo convertiría. En el banco, los casos que usaban 0,25 como importe pasan a importes verosímiles, y la duda entre tasa e importe se mide en dos casos gemelos que exigen preguntar. La revisión de números fijos acepta lo que piden las guías, como `ROUND(x,2)` y las tolerancias de los controles.
 
 La v0.10.3 quita del prompt y de las guías las lecturas que copiaban casos del banco. Si un dato puede ser tasa o importe y ni la etiqueta, ni el formato, ni la escala lo aclaran, el asistente te pregunta. Si le dices que decida, elige la lectura que mejor encaja y la declara como supuesto.
+
+La v0.11 conecta Excel con GLM para PowerPoint. La tarjeta del paquete para presentaciones suma **Enviar a PowerPoint**: las cifras llegan al panel de PowerPoint abierto para que las revises allí, sin descargar ni adjuntar el archivo. Requiere GLM para PowerPoint v0.3.
 
 El análisis completo del diseño está en [docs/arquitectura.md](docs/arquitectura.md).
 
@@ -295,5 +297,7 @@ Al restablecerse el proveedor, `--reanudar docs/pruebas/<detalle-de-corrida>.jso
 Pide un análisis financiero, un modelo de estados integrados, una valuación o una evaluación de M&A. El procedimiento [`modelo-banca-inversion`](skills/modelo-banca-inversion/SKILL.md) organiza el libro por fuentes, operación, supuestos, escenarios, estados, valuación y controles. Sus [criterios de referencia](docs/referencias-modelado.md) cubren modelos por geografía, modelos industriales y modelos por apoyos financieros.
 
 Para llevar el resumen a PowerPoint, pulsa **PPT** en el panel o escribe «Prepara una presentación de este modelo para un comité». Revisa las cifras y la celda de origen en la tarjeta y descarga `paquete-glm-presentacion.json`. En el complemento GLM para PowerPoint, adjunta el paquete y selecciona el objetivo de la presentación. El archivo se prepara en el panel de Excel y tú decides cuándo cargarlo en PowerPoint.
+
+Desde la v0.11, si GLM para PowerPoint está abierto, la misma tarjeta muestra **Enviar a PowerPoint**. El paquete viaja por el servidor local (sin archivo de por medio) y queda en el panel de PowerPoint para que lo revises: allí escribes el objetivo, generas el borrador y decides qué insertar. Nada se inserta solo. Si hay más de una presentación con el panel abierto, el botón pide dejar abierta solo una. PowerPoint aparece en «Conectados» del panel, pero no es un libro: `en_otro_libro` no lo usa y el modelo no puede enviar el paquete por su cuenta.
 
 Con ambos repositorios hermanos, `npm run prueba-traspaso-ma` verifica los dos perfiles con un Excel sintético y PowerPoint simulado. Usa `-- --ppt <ruta>` si tu checkout de PowerPoint está en otra carpeta. El modo `-- --real --env <ruta-al-env>` usa el modelo configurado con el mismo libro sintético.

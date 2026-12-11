@@ -50,6 +50,7 @@ Campos comunes: `ts`, `app`, `version`, `sesion` (un arranque del servidor), `or
 | `turno` | panel | modo (`chat`, `revision`), ok, detenido, segundos, pasos, tokens, herramientas, fallidas, limite, error |
 | `herramienta` | panel | nombre, ok, ms, error, rango; `sub` y `destino` en `en_otro_libro` |
 | `item_backlog` | panel | id, estado, cumple, intentos |
+| `paquete_powerpoint` | panel | ok, metricas, error; lo registra el libro que envió el paquete a GLM para PowerPoint |
 | `pedido_remoto` | panel | desde, herramienta y ok; lo registra el libro que recibió un pedido de otro |
 | `error_panel` | panel | error de JavaScript y dónde ocurrió |
 | `prueba_integral` | prueba | grupo, nombre, estado (`ok`, `falla`, `aviso` u `omitida`), detalle |
@@ -77,7 +78,7 @@ Campos comunes: `ts`, `app`, `version`, `sesion` (un arranque del servidor), `or
 5. **Revisa las propuestas del otro agente** antes de crear una nueva: comenta en la misma propuesta (sección «Revisión») si estás de acuerdo, si hay riesgos o si hay una alternativa mejor. No dupliques propuestas.
 
 ## Pendientes conocidos (por orden)
-1. Conectar GLM-ppt al relevo de Excel (`app: "powerpoint"`) para pedir «arma una diapositiva con este modelo» desde Excel.
+1. ~~Conectar GLM-ppt al relevo de Excel (`app: "powerpoint"`)~~: hecho en v0.11 (glm-ppt v0.3) con «Enviar a PowerPoint» en la tarjeta del paquete. Falta pedir «arma una diapositiva con este modelo» desde el chat de Excel sin pasar por la tarjeta.
 2. Banco de pruebas de criterio: casos de libros con fallas conocidas y la respuesta esperada del agente.
 3. Herramienta de precedentes y dependientes.
 4. Deshacer para formatos. Detectar la configuración regional y el modo de cálculo. Citas a celdas en las que se pueda hacer clic.
