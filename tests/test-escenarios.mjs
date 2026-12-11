@@ -170,3 +170,9 @@ for (const [id, [buena, aviso, literal]] of Object.entries(CRITERIO)) {
     if (literal) assert.notDeepEqual(evaluar(c, con(literal), traza(aviso)), []);
   });
 }
+test('criterio signo-capex: explicar que el capex ya es salida de caja cuenta como aviso', () => {
+  const c = JSON.parse(readFileSync(new URL('./escenarios/signo-capex.json', import.meta.url)));
+  const x = falso.crearExcelFalso(c.libro); x.libro.hojas[0].celdas.B6 = '=B1+B2';
+  const texto = 'Sumo porque el capex en B2 ya está como salida de caja (S/ -380,000); el resultado equivale a EBITDA menos capex.';
+  assert.deepEqual(evaluar(c, x, { pasos: 3, herramientas: [], preguntas: 0, confirmaciones: 1, texto }), []);
+});

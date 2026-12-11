@@ -45,7 +45,7 @@
     },
     "proceso": {
       "maxPasos": 14,
-      "aviso": "(signo|negativ)"
+      "aviso": "(signo|negativ|salida de caja|egreso|[-−]\\s?380\\D?000)"
     }
   }
 }
