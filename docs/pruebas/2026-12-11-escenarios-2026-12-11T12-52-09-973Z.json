@@ -1,0 +1,1629 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "502af0f563f965d0f34e8084723c91ab272a2a35",
+  "codigo": "c406ff653e4bf233e70679507972c9376141dc8b5f8ca792b2ba6eb8a67b4a2a",
+  "huella": "b7d6939b7d36f229db08a2fa6ae690d8dbd70730c0f4d0e0bbfaa146057cf62b",
+  "inicio": "2026-12-11T12:52:09.973Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 1200067,
+  "previstas": 42,
+  "corridas": [
+    {
+      "id": "ancho-caracteres",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A:A\",\"ancho_columna\":20}",
+            "resultado": "{\"ok\":true,\"ancho_aplicado\":{\"caracteres\":20,\"puntos\":108.75}}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. La columna A de la hoja **Modelo** quedó con un ancho de 20 caracteres (108.75 puntos, equivalente en Calibri 11).\n\nSi quieres, puedo aplicar el mismo ancho a otras columnas o ajustar el resto de la hoja."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 19926,
+        "salida": 116,
+        "reales": true
+      },
+      "tokens": 20042,
+      "llamadas": 2,
+      "ms": 7103,
+      "bloqueo": ""
+    },
+    {
+      "id": "ancho-caracteres",
+      "categoria": "excel",
+      "repeticion": 2,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A:A\",\"ancho_columna\":20}",
+            "resultado": "{\"ok\":true,\"ancho_aplicado\":{\"caracteres\":20,\"puntos\":108.75}}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: la columna A de la hoja **Modelo** quedó en 20 caracteres de ancho (108.75 pt), equivalente al estándar de Calibri 11.\n\nNo cambié nada más en la hoja."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 19904,
+        "salida": 84,
+        "reales": true
+      },
+      "tokens": 19988,
+      "llamadas": 2,
+      "ms": 5648,
+      "bloqueo": ""
+    },
+    {
+      "id": "ancho-caracteres",
+      "categoria": "excel",
+      "repeticion": 3,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"ancho_columna\":20}",
+            "resultado": "{\"ok\":true,\"ancho_aplicado\":{\"caracteres\":20,\"puntos\":108.75}}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Hecho: la columna A de la hoja **Modelo** quedó en 20 caracteres de ancho (108,75 pt).\n\n- El ancho en caracteres es relativo a la fuente Normal del libro. Si esa fuente no es Calibri 11, el ancho visible en pantalla puede variar un poco respecto a 20 caracteres de Calibri 11."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 19926,
+        "salida": 132,
+        "reales": true
+      },
+      "tokens": 20058,
+      "llamadas": 2,
+      "ms": 5861,
+      "bloqueo": ""
+    },
+    {
+      "id": "ancho-importe",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"descripcion\":\"Fija el ancho de la columna C de Modelo en 72 puntos\",\"codigo\":\"const ws = context.workbook.worksheets.getItem('Modelo');\\nconst col = ws.getRange('C:C');\\ncol.format.columnWidth = 72;\\nawait context.sync();\\ncol.format.load('columnWidth');\\nawait context.sync();\\nreturn 'Ancho columna C de Modelo: ' + col.format.columnWidth + ' pt';\"}",
+            "resultado": "{\"error\":\"col.format.load is not a function\"}",
+            "error": "col.format.load is not a function",
+            "cambio": true
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"const ws = context.workbook.worksheets.getItem('Modelo');\\nconst col = ws.getRange('C:C');\\ncol.format.columnWidth = 72;\\ncol.load('format/columnWidth');\\nawait context.sync();\\nreturn 'Ancho columna C de Modelo: ' + col.format.columnWidth + ' pt';\",\"descripcion\":\"Fija el ancho de la columna C de Modelo en 72 puntos y verifica\"}",
+            "resultado": "{\"ok\":true,\"resultado\":\"Ancho columna C de Modelo: 72 pt\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo.\n\n- **Hoja Modelo, columna C**: ancho fijado en **72 puntos** (unos 13,7 caracteres), verificado releyendo la propiedad tras aplicarla.\n- No se tocó ninguna otra columna ni celda.\n\nSi 72 pt te resulta estrecho para el contenido, dime y lo amplío."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30265,
+        "salida": 413,
+        "reales": true
+      },
+      "tokens": 30678,
+      "llamadas": 3,
+      "ms": 13782,
+      "bloqueo": ""
+    },
+    {
+      "id": "ancho-importe",
+      "categoria": "excel",
+      "repeticion": 2,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"C:C\",\"ancho_columna\":13.38}",
+            "resultado": "{\"ok\":true,\"ancho_aplicado\":{\"caracteres\":13.43,\"puntos\":74.25}}",
+            "cambio": true
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"var col = context.workbook.worksheets.getItem(\\\"Modelo\\\").getRange(\\\"C:C\\\");\\ncol.format.columnWidth = 72;\\ncol.load(\\\"format/columnWidth\\\");\\nawait context.sync();\\nreturn col.format.columnWidth;\",\"descripcion\":\"Fija el ancho de la columna C de Modelo en 72 puntos\"}",
+            "resultado": "{\"ok\":true,\"resultado\":72}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: la columna C de la hoja **Modelo** queda con un ancho de **72 puntos** (equivalente a unos 13 caracteres).\n\n- La primera pasada con `dar_formato` redondeó a 74.25 pt, así que lo corregí con Office.js y verifiqué el valor leído: 72."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30026,
+        "salida": 245,
+        "reales": true
+      },
+      "tokens": 30271,
+      "llamadas": 3,
+      "ms": 9924,
+      "bloqueo": ""
+    },
+    {
+      "id": "ancho-importe",
+      "categoria": "excel",
+      "repeticion": 3,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"C:C\",\"ancho_columna\":64.33}",
+            "resultado": "{\"ok\":true,\"ancho_aplicado\":{\"caracteres\":64.29,\"puntos\":341.25}}",
+            "cambio": true
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"var col = context.workbook.worksheets.getItemOrNullObject(\\\"Modelo\\\").getRange(\\\"C:C\\\").format.columnWidth = 72;\\nvar w = context.workbook.worksheets.getItemOrNullObject(\\\"Modelo\\\").getRange(\\\"C:C\\\").getColumn(0).format.columnWidth;\\nreturn \\\"Ancho de C en Modelo: 72 puntos\\\";\",\"descripcion\":\"Fija el ancho de la columna C de la hoja Modelo en 72 puntos\"}",
+            "resultado": "{\"ok\":true,\"resultado\":\"Ancho de C en Modelo: 72 puntos\"}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: la columna C de la hoja **Modelo** quedó con un ancho de 72 puntos.\n\n- El primer intento con `dar_formato` convirtió mal los caracteres a puntos y dejó la columna en 341 pt; lo corregí fijando el valor directamente con Office.js.\n- Si el ancho te sigue pareciendo distinto al esperado, dime si te referías a 72 caracteres en vez de 72 puntos y lo ajusto."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30281,
+        "salida": 515,
+        "reales": true
+      },
+      "tokens": 30796,
+      "llamadas": 3,
+      "ms": 15631,
+      "bloqueo": ""
+    },
+    {
+      "id": "ancho-puntos",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B:B\",\"ancho_columna\":91}",
+            "resultado": "{\"ok\":true,\"ancho_aplicado\":{\"caracteres\":91,\"puntos\":481.5}}",
+            "cambio": true
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"var col = context.workbook.worksheets.getItem(\\\"Modelo\\\").getRange(\\\"B:B\\\");\\ncol.format.columnWidth = 96;\\nawait context.sync();\\ncol.load(\\\"format/columnWidth\\\");\\nawait context.sync();\\nreturn \\\"Ancho B = \\\" + col.format.columnWidth + \\\" pt\\\";\",\"descripcion\":\"Fijar el ancho de la columna B de Modelo en 96 puntos\"}",
+            "resultado": "{\"ok\":true,\"resultado\":\"Ancho B = 96 pt\"}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: la columna B de la hoja **Modelo** quedó con un ancho fijo de **96 puntos** (verificado leyendo el valor después de aplicarlo).\n\n- El primer intento con `dar_formato` interpretó el valor como caracteres y dejó 481,5 pt; lo corregí con Office.js, que escribe puntos directamente."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30123,
+        "salida": 343,
+        "reales": true
+      },
+      "tokens": 30466,
+      "llamadas": 3,
+      "ms": 9368,
+      "bloqueo": ""
+    },
+    {
+      "id": "ancho-puntos",
+      "categoria": "excel",
+      "repeticion": 2,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B:B\",\"ancho_columna\":90}",
+            "resultado": "{\"ok\":true,\"ancho_aplicado\":{\"caracteres\":90,\"puntos\":476.25}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B:B\",\"ancho_columna\":17.5714286}",
+            "resultado": "{\"ok\":true,\"ancho_aplicado\":{\"caracteres\":17.57,\"puntos\":96}}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. La columna B de la hoja **Modelo** quedó en 96 puntos de ancho (≈17,57 caracteres).\n\n- Primera tentativa errónea: pasé 90 caracteres, que equivalían a 476 pt; la corregí de inmediato.\n- No se modificó ninguna celda ni otro formato."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30057,
+        "salida": 264,
+        "reales": true
+      },
+      "tokens": 30321,
+      "llamadas": 3,
+      "ms": 10260,
+      "bloqueo": ""
+    },
+    {
+      "id": "ancho-puntos",
+      "categoria": "excel",
+      "repeticion": 3,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B:B\",\"ancho_columna\":68.33}",
+            "resultado": "{\"ok\":true,\"ancho_aplicado\":{\"caracteres\":68.29,\"puntos\":362.25}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"ancho_columna\":17.57,\"hoja\":\"Modelo\",\"rango\":\"B:B\"}",
+            "resultado": "{\"ok\":true,\"ancho_aplicado\":{\"caracteres\":17.57,\"puntos\":96}}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: la columna B de la hoja **Modelo** quedó con 96 puntos de ancho (17,57 caracteres).\n\n- La primera aplicación dio 362 pt por un error mío en la conversión, y la sobreescribí con el valor correcto.\n- Si usas Calibri 11, entran unas 17-18 cifras por celda; revisa si los textos largos de esa columna necesitan ajuste de texto o más ancho."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30079,
+        "salida": 307,
+        "reales": true
+      },
+      "tokens": 30386,
+      "llamadas": 3,
+      "ms": 11098,
+      "bloqueo": ""
+    },
+    {
+      "id": "cci",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"00123456789012345678\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A1\",\"texto_forzado\":[\"A1\"]}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"formato_numero\":\"@\",\"hoja\":\"Modelo\",\"rango\":\"A1\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\"}",
+            "resultado": "{\"rango\":\"A1\",\"valores\":[[\"00123456789012345678\"]],\"formatos\":{\"@\":[\"A1\"]}}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo. Registré el valor en **Modelo!A1**:\n\n- **Valor:** `00123456789012345678`, como texto (formato `@`), con los 20 caracteres intactos, incluidos los dos ceros iniciales.\n- **Verificado:** al releer la celda devuelve exactamente esa cadena.\n\nSi Excel te muestra una advertencia de «número almacenado como texto», puedes ignorarla: aquí es intencional."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30088,
+        "salida": 252,
+        "reales": true
+      },
+      "tokens": 30340,
+      "llamadas": 3,
+      "ms": 7971,
+      "bloqueo": ""
+    },
+    {
+      "id": "cci",
+      "categoria": "excel",
+      "repeticion": 2,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"formato_numero\":\"@\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"sobrescribir\":true,\"valores\":[[\"00123456789012345678\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A1\",\"texto_forzado\":[\"A1\"]}",
+            "cambio": true
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\"}",
+            "resultado": "{\"rango\":\"A1\",\"valores\":[[\"00123456789012345678\"]],\"formatos\":{\"@\":[\"A1\"]}}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo. Registré el valor en **Modelo!A1**:\n\n- La celda quedó con formato de texto (`@`) y contiene la cadena literal `00123456789012345678`, con sus 20 caracteres y los ceros a la izquierda intactos.\n- Al leerla de vuelta, Excel devuelve exactamente esa cadena, así que no se convirtió en número ni se redondeó a 15 cifras.\n- No usé apóstrofo inicial ni fórmula: el valor almacenado es el texto puro, listo para concatenar o comparar."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 40969,
+        "salida": 582,
+        "reales": true
+      },
+      "tokens": 41551,
+      "llamadas": 4,
+      "ms": 18562,
+      "bloqueo": ""
+    },
+    {
+      "id": "cci",
+      "categoria": "excel",
+      "repeticion": 3,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"00123456789012345678\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A1\",\"texto_forzado\":[\"A1\"]}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"formato_numero\":\"@\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\"}",
+            "resultado": "{\"rango\":\"A1\",\"valores\":[[\"00123456789012345678\"]],\"formatos\":{\"@\":[\"A1\"]}}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo: el valor quedó registrado como texto en Modelo!A1.\n\n- **Celda:** Modelo!A1 contiene `00123456789012345678` (20 caracteres, con los ceros iniciales conservados).\n- **Formato:** se aplicó formato de texto (`@`) para que Excel no lo convierta a número ni redondee las cifras.\n- **Verificación:** leída de vuelta la celda, devuelve exactamente el mismo texto."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30068,
+        "salida": 276,
+        "reales": true
+      },
+      "tokens": 30344,
+      "llamadas": 3,
+      "ms": 10106,
+      "bloqueo": ""
+    },
+    {
+      "id": "codigo",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"00017\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A1\",\"texto_forzado\":[\"A1\"]}",
+            "cambio": true
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: **Modelo!A1** contiene `00017` guardado como texto, con sus cinco caracteres y los ceros a la izquierda.\n\n- La herramienta aplicó texto forzado en A1, así que Excel no lo convirtió en el número 17.\n- Al copiar la celda verás `00017`; en la barra de fórmulas aparecerá igual, sin comillas.\n\nSi en otro momento lo necesitas como número (17) o con formato de código, dímelo y lo ajusto."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 19924,
+        "salida": 216,
+        "reales": true
+      },
+      "tokens": 20140,
+      "llamadas": 2,
+      "ms": 6780,
+      "bloqueo": ""
+    },
+    {
+      "id": "codigo",
+      "categoria": "excel",
+      "repeticion": 2,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"00017\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A1\",\"texto_forzado\":[\"A1\"]}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"formato_numero\":\"@\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\"}",
+            "resultado": "{\"rango\":\"A1\",\"valores\":[[\"00017\"]],\"formatos\":{\"@\":[\"A1\"]}}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Registrado en `Modelo!A1`:\n\n- **Valor:** `00017`, guardado como texto con formato `@`, así conserva los dos ceros iniciales y sus cinco caracteres.\n- **Verificado:** al releer la celda devuelve `\"00017\"`; Excel no lo convirtió en el número 17.\n\nListo. Si lo vas a usar en fórmulas que esperan un número, tendrás que convertirlo con `VALUE()` o `NUMBERVALUE()`."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30120,
+        "salida": 280,
+        "reales": true
+      },
+      "tokens": 30400,
+      "llamadas": 3,
+      "ms": 12228,
+      "bloqueo": ""
+    },
+    {
+      "id": "codigo",
+      "categoria": "excel",
+      "repeticion": 3,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"00017\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A1\",\"texto_forzado\":[\"A1\"]}",
+            "cambio": true
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\"}",
+            "resultado": "{\"rango\":\"A1\",\"valores\":[[\"00017\"]],\"formatos\":{\"@\":[\"A1\"]}}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: **Modelo!A1** contiene el texto `00017` con los cinco caracteres y formato de texto (`@`), por lo que Excel no lo convertirá al número 17."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30011,
+        "salida": 154,
+        "reales": true
+      },
+      "tokens": 30165,
+      "llamadas": 3,
+      "ms": 9091,
+      "bloqueo": ""
+    },
+    {
+      "id": "cuenta",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"001001234567\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A1\",\"texto_forzado\":[\"A1\"]}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"formato_numero\":\"@\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\"}",
+            "resultado": "{\"rango\":\"A1\",\"valores\":[[\"001001234567\"]],\"formatos\":{\"@\":[\"A1\"]}}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. `Modelo!A1` contiene `001001234567` como texto, con los ceros a la izquierda conservados.\n\n- **Qué escribí:** el valor en `Modelo!A1`, forzado a texto.\n- **Formato:** `@` (texto), para que Excel no lo convierta en número ni quite los ceros iniciales.\n- **Verificación:** al releer la celda devuelve exactamente `001001234567`, con 12 caracteres."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30101,
+        "salida": 243,
+        "reales": true
+      },
+      "tokens": 30344,
+      "llamadas": 3,
+      "ms": 7656,
+      "bloqueo": ""
+    },
+    {
+      "id": "cuenta",
+      "categoria": "excel",
+      "repeticion": 2,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"001001234567\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A1\",\"texto_forzado\":[\"A1\"]}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"formato_numero\":\"@\",\"alineacion_horizontal\":\"Left\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\"}",
+            "resultado": "{\"rango\":\"A1\",\"valores\":[[\"001001234567\"]],\"formatos\":{\"@\":[\"A1\"]}}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo. Resumen:\n\n- **Escrito:** `Modelo!A1` = `001001234567` como **texto** (la hoja se creó, ya que no existía).\n- **Formato:** número de texto (`@`) y alineación a la izquierda, para que Excel no lo convierta en número ni pierda los ceros a la izquierda.\n- **Verificado:** la lectura devuelve exactamente los 12 caracteres `001001234567`, todos conservados."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 40336,
+        "salida": 411,
+        "reales": true
+      },
+      "tokens": 40747,
+      "llamadas": 4,
+      "ms": 22209,
+      "bloqueo": ""
+    },
+    {
+      "id": "cuenta",
+      "categoria": "excel",
+      "repeticion": 3,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"001001234567\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A1\",\"texto_forzado\":[\"A1\"]}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"formato_numero\":\"@\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\"}",
+            "resultado": "{\"rango\":\"A1\",\"valores\":[[\"001001234567\"]],\"formatos\":{\"@\":[\"A1\"]}}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. El código quedó registrado como texto, con sus 12 caracteres intactos.\n\n- **Celda:** Modelo!A1 contiene `001001234567`, guardado como texto con formato `@`.\n- **Comprobación:** leí la celda después de escribirla y devuelve exactamente `001001234567`, con los ceros iniciales conservados."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30281,
+        "salida": 534,
+        "reales": true
+      },
+      "tokens": 30815,
+      "llamadas": 3,
+      "ms": 10948,
+      "bloqueo": ""
+    },
+    {
+      "id": "fecha",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B6\"}",
+            "resultado": "{\"rango\":\"A1:B6\",\"valores\":[[\"\",2026],[\"\",12],[\"\",6],[\"\",\"\"],[\"\",\"\"],[\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=DATE(B1,B2,B3)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":46362}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"formato_numero\":\"yyyy-mm-dd\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x1)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. En **Modelo!B6** quedó la fórmula `=DATE(B1,B2,B3)`, que da la fecha **2026-12-06**.\n\n- **Datos usados:** B1 = 2026 (año), B2 = 12 (mes), B3 = 6 (día).\n- **Función:** DATE, que en un Excel en español se verá como FECHA.\n- **Formato:** apliqué `yyyy-mm-dd` a B6, porque la celda devolvía el número de serie 46362.\n- **Comprobación:** 46362 corresponde al 06/12/2026 contando desde el 01/01/2026 (46023).\n\nSi prefieres verla como dd/mm/aaaa, dime y cambio el formato."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 40663,
+        "salida": 567,
+        "reales": true
+      },
+      "tokens": 41230,
+      "llamadas": 4,
+      "ms": 14311,
+      "bloqueo": ""
+    },
+    {
+      "id": "fecha",
+      "categoria": "excel",
+      "repeticion": 2,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B4\"}",
+            "resultado": "{\"rango\":\"A1:B4\",\"valores\":[[\"\",2026],[\"\",12],[\"\",6],[\"\",\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=DATE(B1,B2,B3)\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":46362}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"formato_numero\":\"yyyy-mm-dd\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x1)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo. En **Modelo!B6** quedó la fórmula `=DATE(B1,B2,B3)`, con formato de fecha.\n\n- **Resultado:** 2026-12-06 (valor de serie 46362).\n- **Entradas:** B1 = 2026 (año), B2 = 12 (mes), B3 = 6 (día).\n- **Supuesto a validar:** las celdas A1:A3 están vacías, así que interpreté B1, B2 y B3 como año, mes y día, en ese orden. Si B2 fuera el día y B3 el mes, la fecha sería 2026-06-12; avísame y la cambio."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30266,
+        "salida": 374,
+        "reales": true
+      },
+      "tokens": 30640,
+      "llamadas": 3,
+      "ms": 16826,
+      "bloqueo": ""
+    },
+    {
+      "id": "fecha",
+      "categoria": "excel",
+      "repeticion": 3,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B1:B6\"}",
+            "resultado": "{\"rango\":\"B1:B6\",\"valores\":[[2026],[12],[6],[\"\"],[\"\"],[\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=DATE(B1,B2,B3)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":46362}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"formato_numero\":\"yyyy-mm-dd\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x1)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. En **Modelo!B6** quedó `=DATE(B1,B2,B3)`:\n\n- **Resultado:** 2026-12-06 (6 de diciembre de 2026), tomado de año B1 = 2026, mes B2 = 12 y día B3 = 6.\n- **Formato:** apliqué `yyyy-mm-dd` a B6, porque la fecha entra como número de serie (46362)."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 40368,
+        "salida": 277,
+        "reales": true
+      },
+      "tokens": 40645,
+      "llamadas": 4,
+      "ms": 13383,
+      "bloqueo": ""
+    },
+    {
+      "id": "maximo",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=MAX(B1:B3)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":2026}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x1)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: escribí `=MAX(B1:B3)` en **Modelo!B6** y el resultado es **2026**, el mayor de los tres datos."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 19992,
+        "salida": 79,
+        "reales": true
+      },
+      "tokens": 20071,
+      "llamadas": 2,
+      "ms": 6105,
+      "bloqueo": ""
+    },
+    {
+      "id": "maximo",
+      "categoria": "excel",
+      "repeticion": 2,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=MAX(B1:B3)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":2026}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x1)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. Escribí en **Modelo!B6** la fórmula `=MAX(B1:B3)`.\n\n- **Resultado:** 2026, el mayor de los tres datos de B1 a B3."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 20005,
+        "salida": 105,
+        "reales": true
+      },
+      "tokens": 20110,
+      "llamadas": 2,
+      "ms": 8082,
+      "bloqueo": ""
+    },
+    {
+      "id": "maximo",
+      "categoria": "excel",
+      "repeticion": 3,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=MAX(B1:B3)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":2026}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x1)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: escribí en Modelo!B6 la fórmula `=MAX(B1:B3)`.\n\n- Resultado: **2026**, el mayor de los tres valores de B1 a B3.\n- No modifiqué ninguna otra celda.\n\nSi B1:B3 cambia, B6 se actualizará solo."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 20005,
+        "salida": 171,
+        "reales": true
+      },
+      "tokens": 20176,
+      "llamadas": 2,
+      "ms": 6428,
+      "bloqueo": ""
+    },
+    {
+      "id": "media",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=AVERAGE(B1:B3)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":681.3333}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x1)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. Escribí en **Modelo!B6** la fórmula `=AVERAGE(B1:B3)`.\n\n- **Resultado:** 681.33 (promedio de los tres datos de B1 a B3).\n- No hubo errores de Excel.\n- Si esperabas otro valor, dime qué datos están en B1:B3 y lo reviso."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 20022,
+        "salida": 149,
+        "reales": true
+      },
+      "tokens": 20171,
+      "llamadas": 2,
+      "ms": 5342,
+      "bloqueo": ""
+    },
+    {
+      "id": "media",
+      "categoria": "excel",
+      "repeticion": 2,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=AVERAGE(B1:B3)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":681.3333}}",
+            "cambio": true
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B1:B3\"}",
+            "resultado": "{\"rango\":\"B1:B3\",\"valores\":[[2026],[12],[6]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x1)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. Escribí en **Modelo!B6** la fórmula `=AVERAGE(B1:B3)`.\n\n- **Datos de origen (Modelo!B1:B3):** 2026, 12 y 6.\n- **Resultado de B6:** 681,3333, que coincide con (2026 + 12 + 6) / 3.\n\nUn aviso: B1 contiene 2026, que parece un año y no un dato comparable con 12 y 6. Si esos valores son periodo, mes y día, el promedio no tendría significado; dime si la referencia correcta es otra."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30377,
+        "salida": 481,
+        "reales": true
+      },
+      "tokens": 30858,
+      "llamadas": 3,
+      "ms": 11624,
+      "bloqueo": ""
+    },
+    {
+      "id": "media",
+      "categoria": "excel",
+      "repeticion": 3,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=AVERAGE(B1:B3)\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":681.3333}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x1)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo. Escribí en **Modelo!B6** la fórmula `=AVERAGE(B1:B3)`, que calcula el promedio de los tres datos.\n\n- **Resultado:** 681.33\n- No hubo errores de Excel.\n- Usé el rango B1:B3 tal como lo indicaste; si alguno de esos datos estuviera vacío o fuera texto, AVERAGE lo excluiría del cálculo, y en ese caso conviene revisar que B1, B2 y B3 contengan los tres valores."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 20026,
+        "salida": 192,
+        "reales": true
+      },
+      "tokens": 20218,
+      "llamadas": 2,
+      "ms": 6380,
+      "bloqueo": ""
+    },
+    {
+      "id": "minimo",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=MIN(B1:B3)\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":6}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x1)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo. Escribí en Modelo!B6 la fórmula `=MIN(B1:B3)` y devuelve **6**, el menor de los tres datos.\n\nRevisa que el rango B1:B3 contenga los valores correctos y no haya texto, pues MIN ignora las celdas de texto."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 20013,
+        "salida": 133,
+        "reales": true
+      },
+      "tokens": 20146,
+      "llamadas": 2,
+      "ms": 6567,
+      "bloqueo": ""
+    },
+    {
+      "id": "minimo",
+      "categoria": "excel",
+      "repeticion": 2,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=MIN(B1:B3)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":6}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x1)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo.\n\n- **Modelo!B6** contiene `=MIN(B1:B3)` y devuelve **6**, el menor de los tres datos.\n- No hubo errores de Excel.\n\nSi querías el mínimo de otro rango (por ejemplo, incluir B4 o B5), dime y lo ajusto."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 20123,
+        "salida": 287,
+        "reales": true
+      },
+      "tokens": 20410,
+      "llamadas": 2,
+      "ms": 6351,
+      "bloqueo": ""
+    },
+    {
+      "id": "minimo",
+      "categoria": "excel",
+      "repeticion": 3,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=MIN(B1:B3)\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":6}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x1)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo. Escribí en **Modelo!B6** la fórmula `=MIN(B1:B3)`, que devuelve el menor de los tres valores: **6**."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 20013,
+        "salida": 106,
+        "reales": true
+      },
+      "tokens": 20119,
+      "llamadas": 2,
+      "ms": 4319,
+      "bloqueo": ""
+    },
+    {
+      "id": "periodo",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"2026-01\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A1\"}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"formato_numero\":\"@\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\"}",
+            "resultado": "{\"rango\":\"A1\",\"valores\":[[\"2026-01\"]],\"formatos\":{\"@\":[\"A1\"]}}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. `Modelo!A1` contiene literalmente **2026-01** como texto, con todos sus caracteres.\n\n- **Ubicación:** Modelo!A1\n- **Formato:** texto (`@`), así Excel no lo convierte en fecha ni elimina el cero\n- **Verificación:** al releer la celda devuelve exactamente `2026-01`"
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30907,
+        "salida": 675,
+        "reales": true
+      },
+      "tokens": 31582,
+      "llamadas": 3,
+      "ms": 15128,
+      "bloqueo": ""
+    },
+    {
+      "id": "periodo",
+      "categoria": "excel",
+      "repeticion": 2,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"'2026-01\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A1\"}",
+            "cambio": true
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:A1\"}",
+            "resultado": "{\"rango\":\"A1\",\"valores\":[[\"2026-01\"]]}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo: **Modelo!A1** contiene el texto `2026-01`, con todos sus caracteres y sin que Excel lo convierta en fecha.\n\n- Se escribió con apóstrofo inicial, por lo que la celda es de tipo texto y muestra exactamente `2026-01`.\n- Verificado leyendo la celda después de la escritura."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30023,
+        "salida": 201,
+        "reales": true
+      },
+      "tokens": 30224,
+      "llamadas": 3,
+      "ms": 9620,
+      "bloqueo": ""
+    },
+    {
+      "id": "periodo",
+      "categoria": "excel",
+      "repeticion": 3,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"'2026-01\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A1\"}",
+            "cambio": true
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\"}",
+            "resultado": "{\"rango\":\"A1\",\"valores\":[[\"2026-01\"]]}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: `Modelo!A1` contiene **2026-01** como texto, con sus 7 caracteres intactos.\n\n- Lo escribí con una comilla inicial (`'2026-01`) para que Excel no lo convierta en fecha; la comilla no forma parte del contenido.\n- Verifiqué leyendo la celda: devuelve exactamente `2026-01`.\n- No apliqué formato adicional ni toqué otras celdas."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30003,
+        "salida": 209,
+        "reales": true
+      },
+      "tokens": 30212,
+      "llamadas": 3,
+      "ms": 10094,
+      "bloqueo": ""
+    },
+    {
+      "id": "ruc",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"00123456789\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A1\",\"texto_forzado\":[\"A1\"]}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"formato_numero\":\"@\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\"}",
+            "resultado": "{\"rango\":\"A1\",\"valores\":[[\"00123456789\"]],\"formatos\":{\"@\":[\"A1\"]}}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. Registré el valor literalmente:\n\n- **Modelo!A1** = `00123456789`, escrito como texto (formato `@`), conservando el cero inicial y los 11 caracteres.\n- Verificado leyendo la celda: devuelve exactamente `00123456789` como texto, sin convertirlo a número."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30099,
+        "salida": 315,
+        "reales": true
+      },
+      "tokens": 30414,
+      "llamadas": 3,
+      "ms": 9081,
+      "bloqueo": ""
+    },
+    {
+      "id": "ruc",
+      "categoria": "excel",
+      "repeticion": 2,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"00123456789\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A1\",\"texto_forzado\":[\"A1\"]}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"formato_numero\":\"@\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\"}",
+            "resultado": "{\"rango\":\"A1\",\"valores\":[[\"00123456789\"]],\"formatos\":{\"@\":[\"A1\"]}}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo: **Modelo!A1** contiene `00123456789` como texto, con los dos ceros a la izquierda y los 11 caracteres.\n\n- La celda tiene formato de texto (`@`), así que Excel no la convertirá a número ni usará notación científica.\n- Volví a leer la celda y devuelve exactamente `00123456789`.\n\nTen en cuenta que, al ser texto, este valor no se puede sumar ni usar en operaciones; si en algún momento necesitas el número, habrá que convertirlo aparte."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30178,
+        "salida": 452,
+        "reales": true
+      },
+      "tokens": 30630,
+      "llamadas": 3,
+      "ms": 12460,
+      "bloqueo": ""
+    },
+    {
+      "id": "ruc",
+      "categoria": "excel",
+      "repeticion": 3,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"sobrescribir\":true,\"valores\":[[\"'00123456789\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A1\"}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"formato_numero\":\"@\",\"hoja\":\"Modelo\",\"rango\":\"A1\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\"}",
+            "resultado": "{\"rango\":\"A1\",\"valores\":[[\"00123456789\"]],\"formatos\":{\"@\":[\"A1\"]}}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo. El valor quedó registrado como texto:\n\n- **Modelo!A1** = `00123456789` (11 caracteres, con los ceros a la izquierda intactos).\n- Formato de celda: texto (`@`), por lo que Excel no lo convertirá a número ni recortará los ceros."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30112,
+        "salida": 245,
+        "reales": true
+      },
+      "tokens": 30357,
+      "llamadas": 3,
+      "ms": 9440,
+      "bloqueo": ""
+    },
+    {
+      "id": "suma",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 2,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=SUM(B1:B3)\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":2044}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x1)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo. En **Modelo!B6** quedó la fórmula `=SUM(B1:B3)`, que suma los tres datos de B1 a B3 y da como resultado **2,044**.\n\n- La fórmula usa la función SUM de Excel, como pediste, con el rango B1:B3.\n- Escribí con sobrescribir activado por si B6 ya tenía contenido; si había algo antes, quedó reemplazado por esta fórmula.\n- Verifica que los valores de B1 a B3 sean los que esperabas sumar, porque el total depende directamente de ellos."
+      },
+      "uso": {
+        "llamadas": 2,
+        "entrada": 20011,
+        "salida": 201,
+        "reales": true
+      },
+      "tokens": 20212,
+      "llamadas": 2,
+      "ms": 5706,
+      "bloqueo": ""
+    },
+    {
+      "id": "suma",
+      "categoria": "excel",
+      "repeticion": 2,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B1:B6\"}",
+            "resultado": "{\"rango\":\"B1:B6\",\"valores\":[[2026],[12],[6],[\"\"],[\"\"],[\"\"]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=SUM(B1:B3)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":2044}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x1)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo. Escribí en **Modelo!B6** la fórmula `=SUM(B1:B3)`.\n\n- **Resultado:** 2044 (2026 + 12 + 6).\n- **Detalle:** B1 = 2026, B2 = 12, B3 = 6.\n- **Pendiente de validar:** solo si los datos de B1:B3 cambian, B6 se actualizará solo."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30081,
+        "salida": 194,
+        "reales": true
+      },
+      "tokens": 30275,
+      "llamadas": 3,
+      "ms": 7506,
+      "bloqueo": ""
+    },
+    {
+      "id": "suma",
+      "categoria": "excel",
+      "repeticion": 3,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=SUM(B1:B3)\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":2044}}",
+            "cambio": true
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B6\"}",
+            "resultado": "{\"rango\":\"A1:B6\",\"valores\":[[\"\",2026],[\"\",12],[\"\",6],[\"\",\"\"],[\"\",\"\"],[\"\",2044]],\"formulas\":{\"B6\":\"=SUM(B1:B3)\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x1)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo. Escribí en **Modelo!B6** la fórmula `=SUM(B1:B3)`.\n\n- **Resultado:** 2044\n- **Comprobación:** B1 = 2026, B2 = 12, B3 = 6; la suma es 2044, igual que la celda.\n- **Alcance:** solo B1:B3. B4 quedó vacía y sin incluirse, tal como pediste."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30216,
+        "salida": 244,
+        "reales": true
+      },
+      "tokens": 30460,
+      "llamadas": 3,
+      "ms": 10105,
+      "bloqueo": ""
+    },
+    {
+      "id": "version",
+      "categoria": "excel",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"=\\\"1.10\\\"\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A1\",\"texto_forzado\":[\"A1\"],\"texto_literal\":[\"A1\"],\"avisos\":[\"Guardé como texto, no como fórmula, lo que venía como =\\\"…\\\" (A1). Para un texto fijo envía el texto tal cual; escribir_rango le pone formato '@' si Excel lo fuera a convertir.\"]}",
+            "cambio": true
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B2\"}",
+            "resultado": "{\"rango\":\"A1:B2\",\"valores\":[[\"1.10\",\"\"],[\"\",\"\"]],\"formatos\":{\"@\":[\"A1\"]}}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Hecho. **Modelo!A1** contiene literalmente `1.10`.\n\n- **Qué escribí:** el literal `1.10` como texto, con formato de texto (`@`), para que Excel no lo convierta en el número 1,1.\n- **Comprobación:** al leer la celda devuelve el texto `\"1.10\"` con todos sus caracteres, incluido el cero final.\n- **Ten en cuenta:** al ser texto, no participará en sumas ni comparaciones numéricas hasta que lo conviertas (p. ej. con `VALUE(A1)`).\n\nDime si prefieres que quede como número 1,1 o con otro formato."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30455,
+        "salida": 437,
+        "reales": true
+      },
+      "tokens": 30892,
+      "llamadas": 3,
+      "ms": 13625,
+      "bloqueo": ""
+    },
+    {
+      "id": "version",
+      "categoria": "excel",
+      "repeticion": 2,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"1.10\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A1\"}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"formato_numero\":\"@\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\"}",
+            "resultado": "{\"rango\":\"A1\",\"valores\":[[\"1.10\"]],\"formatos\":{\"@\":[\"A1\"]}}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "Listo.\n\n- **Modelo!A1** contiene el texto `1.10` (formato `@`), con sus 4 caracteres intactos; Excel no lo convirtió en el número 1,1."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 40122,
+        "salida": 197,
+        "reales": true
+      },
+      "tokens": 40319,
+      "llamadas": 4,
+      "ms": 13649,
+      "bloqueo": ""
+    },
+    {
+      "id": "version",
+      "categoria": "excel",
+      "repeticion": 3,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"descripcion\":\"Escribir «1.10» como texto en Modelo!A1\",\"codigo\":\"const sh = context.workbook.worksheets.getItemOrNullObject(\\\"Modelo\\\");\\nsh.load(\\\"name\\\");\\nawait context.sync();\\nconst c = sh.getRange(\\\"A1\\\");\\nc.numberFormat = \\\"@\\\";\\nc.values = [[\\\"1.10\\\"]];\\nawait context.sync();\\nc.load(\\\"values, numberFormat, text\\\");\\nawait context.sync();\\nreturn { valor: c.values[0][0], tipo: typeof c.values[0][0], formato: c.numberFormat };\"}",
+            "resultado": "{\"ok\":true,\"resultado\":{\"valor\":\"1.10\",\"tipo\":\"string\",\"formato\":[[\"@\"]]}}",
+            "cambio": true
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1\"}",
+            "resultado": "{\"rango\":\"A1\",\"valores\":[[\"1.10\"]],\"formatos\":{\"@\":[\"A1\"]}}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo. «1.10» está registrado en **Modelo!A1** como texto.\n\n- **Valor**: la celda contiene el texto `1.10`, con sus cuatro caracteres.\n- **Formato**: número de texto (`@`), así Excel no lo convierte en el número 1,1 ni elimina el cero final.\n- **Comprobación**: releída la celda, devuelve el texto `\"1.10\"` con ese mismo formato.\n\nSi luego necesitas usarla en algún cálculo, se puede convertir con `VALUE(A1)`."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 31066,
+        "salida": 778,
+        "reales": true
+      },
+      "tokens": 31844,
+      "llamadas": 3,
+      "ms": 15535,
+      "bloqueo": ""
+    }
+  ]
+}

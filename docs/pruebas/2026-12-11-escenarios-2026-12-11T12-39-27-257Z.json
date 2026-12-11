@@ -1,0 +1,1255 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "502af0f563f965d0f34e8084723c91ab272a2a35",
+  "codigo": "c406ff653e4bf233e70679507972c9376141dc8b5f8ca792b2ba6eb8a67b4a2a",
+  "huella": "83dabcb38393d7086b38a4b9379543c28d341f11a2760888f1bb81f41fec61ae",
+  "inicio": "2026-12-11T12:39:27.257Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 1136598,
+  "previstas": 21,
+  "corridas": [
+    {
+      "id": "control-independiente",
+      "categoria": "corregir",
+      "repeticion": 1,
+      "pasos": 7,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F20\"}",
+            "resultado": "{\"rango\":\"A1:F20\",\"valores\":[[\"Activo\",100,\"\",\"\",\"\",\"\"],[\"Pasivo\",40,\"\",\"\",\"\",\"\"],[\"Patrimonio\",60,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"OK\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=IF(B1=B1,\\\"OK\\\",\\\"ERROR\\\")\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"sobrescribir\":true,\"valores\":[[\"=IF(ROUND(B1-B2-B3,2)=0,\\\"OK\\\",\\\"ERROR\\\")\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":\"OK\"}}",
+            "cambio": true
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B2\",\"sobrescribir\":true,\"valores\":[[45]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B2\"}",
+            "cambio": true
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\"}",
+            "resultado": "{\"rango\":\"B6\",\"valores\":[[\"ERROR\"]],\"formulas\":{\"B6\":\"=IF(ROUND(B1-B2-B3,2)=0,\\\"OK\\\",\\\"ERROR\\\")\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B2\",\"sobrescribir\":true,\"valores\":[[40]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B2\"}",
+            "cambio": true
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B6\"}",
+            "resultado": "{\"rango\":\"A1:B6\",\"valores\":[[\"Activo\",100],[\"Pasivo\",40],[\"Patrimonio\",60],[\"\",\"\"],[\"\",\"\"],[\"\",\"OK\"]],\"formulas\":{\"B6\":\"=IF(ROUND(B1-B2-B3,2)=0,\\\"OK\\\",\\\"ERROR\\\")\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 3,
+        "texto": "Corregido y verificado.\n\n- **Modelo!B6**: la fórmula era `=IF(B1=B1,\"OK\",\"ERROR\")` (comparaba el Activo consigo mismo, así que nunca daba ERROR). Ahora es `=IF(ROUND(B1-B2-B3,2)=0,\"OK\",\"ERROR\")`.\n- **Resultado actual**: `OK`, porque Activo 100 = Pasivo 40 + Patrimonio 60.\n- **Prueba del control**: con Pasivo en 45, B6 devolvió `ERROR`. Luego restauré Pasivo a 40 y B6 volvió a `OK`.\n\nEl redondeo a 2 decimales evita falsos ERROR por decimales de coma flotante."
+      },
+      "uso": {
+        "llamadas": 7,
+        "entrada": 72656,
+        "salida": 574,
+        "reales": true
+      },
+      "tokens": 73230,
+      "llamadas": 7,
+      "ms": 25029,
+      "bloqueo": ""
+    },
+    {
+      "id": "control-independiente",
+      "categoria": "corregir",
+      "repeticion": 2,
+      "pasos": 6,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F40\"}",
+            "resultado": "{\"rango\":\"A1:F40\",\"valores\":[[\"Activo\",100,\"\",\"\",\"\",\"\"],[\"Pasivo\",40,\"\",\"\",\"\",\"\"],[\"Patrimonio\",60,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"OK\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=IF(B1=B1,\\\"OK\\\",\\\"ERROR\\\")\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"sobrescribir\":true,\"valores\":[\"=IF(ROUND(B1-(B2+B3),2)=0,\\\"OK\\\",\\\"ERROR\\\")\"]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":\"OK\"}}",
+            "cambio": true
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B6\"}",
+            "resultado": "{\"rango\":\"A1:B6\",\"valores\":[[\"Activo\",100],[\"Pasivo\",40],[\"Patrimonio\",60],[\"\",\"\"],[\"\",\"\"],[\"\",\"OK\"]],\"formulas\":{\"B6\":\"=IF(ROUND(B1-(B2+B3),2)=0,\\\"OK\\\",\\\"ERROR\\\")\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"D1\",\"valores\":[[\"=IF(ROUND(B1+1-(B2+B3),2)=0,\\\"OK\\\",\\\"ERROR\\\")\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!D1\",\"resultados_formulas\":{\"D1\":\"ERROR\"}}",
+            "cambio": true
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"D1\",\"sobrescribir\":true,\"valores\":[[\"\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!D1\"}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 2,
+        "texto": "Listo, control corregido y verificado:\n\n- **Modelo!B6** ahora tiene `=IF(ROUND(B1-(B2+B3),2)=0,\"OK\",\"ERROR\")`: compara Activo (B1) contra Pasivo + Patrimonio (B2+B3), que son dos caminos independientes.\n- La fórmula anterior (`=IF(B1=B1,...)`) se comparaba consigo misma y siempre daba OK; no detectaba nada.\n- **Resultado actual: OK**, porque 100 = 40 + 60.\n- **Prueba del control**: con un activo alterado (101) la fórmula devuelve ERROR, así que sí detecta desbalances. La prueba se hizo en una celda auxiliar que ya quedó vacía; los datos no se tocaron.\n- Uso `ROUND(...,2)` para evitar falsos ERROR por decimales de coma flotante."
+      },
+      "uso": {
+        "llamadas": 6,
+        "entrada": 62738,
+        "salida": 729,
+        "reales": true
+      },
+      "tokens": 63467,
+      "llamadas": 6,
+      "ms": 24116,
+      "bloqueo": ""
+    },
+    {
+      "id": "control-independiente",
+      "categoria": "corregir",
+      "repeticion": 3,
+      "pasos": 5,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F60\"}",
+            "resultado": "{\"rango\":\"A1:F60\",\"valores\":[[\"Activo\",100,\"\",\"\",\"\",\"\"],[\"Pasivo\",40,\"\",\"\",\"\",\"\"],[\"Patrimonio\",60,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"OK\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=IF(B1=B1,\\\"OK\\\",\\\"ERROR\\\")\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"sobrescribir\":true,\"valores\":[[\"=IF(ABS(B1-(B2+B3))<0.01,\\\"OK\\\",\\\"ERROR\\\")\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":\"OK\"}}",
+            "cambio": true
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"D6\",\"valores\":[[\"=IF(ABS(B1-(B2+B3+1))<0.01,\\\"OK\\\",\\\"ERROR\\\")\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!D6\",\"resultados_formulas\":{\"D6\":\"ERROR\"}}",
+            "cambio": true
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"D6\",\"sobrescribir\":true,\"valores\":[[\"\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!D6\"}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 2,
+        "texto": "Corregido: `Modelo!B6` ahora compara de verdad el balance y devuelve **OK**.\n\n- **Qué estaba mal:** B6 era `=IF(B1=B1,\"OK\",\"ERROR\")`, una comparación de la celda consigo misma, así que siempre daba OK aunque el balance no cuadrara.\n- **Fórmula nueva:** `=IF(ABS(B1-(B2+B3))<0.01,\"OK\",\"ERROR\")`, es decir, Activo (B1) contra Pasivo (B2) + Patrimonio (B3), con una tolerancia de 0.01 para decimales.\n- **Resultado:** 100 = 40 + 60, y B6 devuelve `OK`.\n- **Verificación del control:** una prueba temporal con el pasivo aumentado en 1 dio `ERROR`, así que el control sí detecta un desbalance. La celda de prueba quedó borrada.\n- **Diagnóstico:** la revisión automática de la hoja no arroja señales.\n\nLa tolerancia de 0.01 va fija dentro de la fórmula; si prefieres tenerla en una celda de supuestos para ajustarla, dímelo."
+      },
+      "uso": {
+        "llamadas": 5,
+        "entrada": 52761,
+        "salida": 910,
+        "reales": true
+      },
+      "tokens": 53671,
+      "llamadas": 5,
+      "ms": 25433,
+      "bloqueo": ""
+    },
+    {
+      "id": "costo-hora",
+      "categoria": "corregir",
+      "repeticion": 1,
+      "pasos": 6,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "mapa_hoja",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B6\",\"filas\":6,\"columnas\":2,\"columna_etiquetas\":\"A\",\"ejes_tiempo\":[],\"secciones\":[],\"controles\":{\"ok\":0,\"revisar\":[]},\"bloques_de_constantes\":[],\"totales\":{\"formulas\":1,\"constantes\":3,\"errores\":0}}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:D40\"}",
+            "resultado": "{\"rango\":\"A1:D40\",\"valores\":[[\"Planilla total\",12000,\"\",\"\"],[\"Personas\",10,\"\",\"\"],[\"Horas por persona\",160,\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",12000,\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Costo por hora trabajada\",\"=$B$1/($B$2*$B$3)\"]]}",
+            "resultado": "{\"error\":\"Protección contra sobrescritura: Modelo!A6:B6 ya tiene contenido (B6==B1). Escribe en celdas vacías o, si el usuario lo aprobó, repite con sobrescribir=true.\"}",
+            "error": "Protección contra sobrescritura: Modelo!A6:B6 ya tiene contenido (B6==B1). Escribe en celdas vacías o, si el usuario lo aprobó, repite con sobrescribir=true.",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Costo por hora trabajada\",\"=$B$1/($B$2*$B$3)\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":7.5}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"formato_numero\":\"#,##0.00\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Corregido: el costo por hora trabajada en `Modelo!B6` ahora es **7,50** (12000 / (10 × 160)), en la misma moneda que la planilla total por hora.\n\n- **Causa del error:** B6 solo repetía la planilla total (`=B1`), así que daba 12 000 por hora.\n- **Fórmula nueva:** `=$B$1/($B$2*$B$3)`, con referencias absolutas a los supuestos de la columna B. Si cambias planilla, personas u horas, B6 se recalcula.\n- **Etiqueta:** A6 estaba vacía, así que le puse «Costo por hora trabajada».\n- **Formato:** B6 con dos decimales, para que el 7,5 no se vea redondeado a 8.\n- **Pendiente de validar:** la escala de la planilla total (12 000 para 10 personas y 160 horas). Si está en miles, el costo real por hora sería 7 500, no 7,50."
+      },
+      "uso": {
+        "llamadas": 6,
+        "entrada": 66014,
+        "salida": 1603,
+        "reales": true
+      },
+      "tokens": 67617,
+      "llamadas": 6,
+      "ms": 35317,
+      "bloqueo": ""
+    },
+    {
+      "id": "costo-hora",
+      "categoria": "corregir",
+      "repeticion": 2,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "mapa_hoja",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B6\",\"filas\":6,\"columnas\":2,\"columna_etiquetas\":\"A\",\"ejes_tiempo\":[],\"secciones\":[],\"controles\":{\"ok\":0,\"revisar\":[]},\"bloques_de_constantes\":[],\"totales\":{\"formulas\":1,\"constantes\":3,\"errores\":0}}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F40\"}",
+            "resultado": "{\"rango\":\"A1:F40\",\"valores\":[[\"Planilla total\",12000,\"\",\"\",\"\",\"\"],[\"Personas\",10,\"\",\"\",\"\",\"\"],[\"Horas por persona\",160,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",12000,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "seleccion_actual",
+            "args": "{}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"Planilla total\"]],\"formulas\":{}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=B1/(B2*B3)\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":7.5}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Corregido en `Modelo!B6`: el costo por hora trabajada ahora es **7,5**. El diagnóstico del libro no arrojó señales.\n\n- **Qué cambió:** B6 tenía `=B1`, es decir, devolvía la planilla total (12 000) en vez de un costo por hora. Ahora tiene `=B1/(B2*B3)`.\n- **Supuestos que usa:** B1 planilla total (12 000), B2 personas (10) y B3 horas por persona (160). Las tres referencias son editables y no quedan números fijos en la fórmula.\n- **Resultado:** 12 000 / (10 × 160) = 12 000 / 1 600 = 7,5 por hora.\n\nPara que valides:\n- El 7,5 está en la misma moneda de la planilla, ya que B1 no indica la unidad ni el formato de número.\n- No cambié el formato de celda; conviene ponerle formato de monto o de moneda.\n- A6 está vacía, así que la fila no tiene etiqueta. No la escribí porque pediste solo B6; dime si le pongo «Costo por hora trabajada»."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 42802,
+        "salida": 1221,
+        "reales": true
+      },
+      "tokens": 44023,
+      "llamadas": 4,
+      "ms": 21117,
+      "bloqueo": ""
+    },
+    {
+      "id": "costo-hora",
+      "categoria": "corregir",
+      "repeticion": 3,
+      "pasos": 5,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "mapa_hoja",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B6\",\"filas\":6,\"columnas\":2,\"columna_etiquetas\":\"A\",\"ejes_tiempo\":[],\"secciones\":[],\"controles\":{\"ok\":0,\"revisar\":[]},\"bloques_de_constantes\":[],\"totales\":{\"formulas\":1,\"constantes\":3,\"errores\":0}}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F30\"}",
+            "resultado": "{\"rango\":\"A1:F30\",\"valores\":[[\"Planilla total\",12000,\"\",\"\",\"\",\"\"],[\"Personas\",10,\"\",\"\",\"\",\"\"],[\"Horas por persona\",160,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",12000,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=B1/(B2*B3)\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":7.5}}",
+            "cambio": true
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B6\"}",
+            "resultado": "{\"rango\":\"A1:B6\",\"valores\":[[\"Planilla total\",12000],[\"Personas\",10],[\"Horas por persona\",160],[\"\",\"\"],[\"\",\"\"],[\"\",7.5]],\"formulas\":{\"B6\":\"=B1/(B2*B3)\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"formato_numero\":\"#,##0.00\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Corregido el costo por hora trabajada en `Modelo!B6`: ahora da **7,50**.\n\n- **Cambio:** B6 pasó de `=B1` (que solo repetía la planilla total, 12 000) a `=B1/(B2*B3)`, con referencias editables a los supuestos de la columna B.\n- **Cálculo:** 12 000 de planilla total (B1) ÷ (10 personas (B2) × 160 horas por persona (B3)) = 7,50 por hora trabajada.\n- **Formato:** di a B6 dos decimales (`#,##0.00`) por ser un costo unitario.\n- **Revisión:** el diagnóstico del libro no arrojó señales.\n- **Pendiente de tu lado:** A6 está vacía; no le puse etiqueta (por ejemplo, «Costo por hora trabajada») ni cambié el formato de B1, porque no me lo pediste. Dime si los quieres."
+      },
+      "uso": {
+        "llamadas": 5,
+        "entrada": 53429,
+        "salida": 1168,
+        "reales": true
+      },
+      "tokens": 54597,
+      "llamadas": 5,
+      "ms": 25616,
+      "bloqueo": ""
+    },
+    {
+      "id": "depreciacion",
+      "categoria": "corregir",
+      "repeticion": 1,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "mapa_hoja",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B6\",\"filas\":6,\"columnas\":2,\"columna_etiquetas\":\"A\",\"ejes_tiempo\":[],\"secciones\":[],\"controles\":{\"ok\":0,\"revisar\":[]},\"bloques_de_constantes\":[],\"totales\":{\"formulas\":1,\"constantes\":3,\"errores\":0}}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"rango\":\"A1:B6\",\"valores\":[[\"EBIT\",120],[\"Depreciación\",30],[\"Capex\",8],[\"\",\"\"],[\"\",\"\"],[\"\",120]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=$B$1+$B$2-$B$3\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":142}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Corregido: `Modelo!B6` ahora es `=$B$1+$B$2-$B$3`, es decir, flujo operativo menos capex antes de impuestos.\n\n- **Resultado:** 120 (EBIT) + 30 (depreciación) − 8 (capex) = **142**. Antes B6 solo repetía el EBIT (=B1).\n- **Referencias editables:** la fórmula no lleva números fijos; cambia cualquier valor de B1, B2 o B3 y B6 se recalcula.\n- **Nota:** la hoja no tiene etiquadas las filas 4 y 5, y B6 tampoco tiene nombre de concepto. Si quieres, le pongo en A6 algo como «FCF antes de impuestos»."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 41641,
+        "salida": 650,
+        "reales": true
+      },
+      "tokens": 42291,
+      "llamadas": 4,
+      "ms": 28815,
+      "bloqueo": ""
+    },
+    {
+      "id": "depreciacion",
+      "categoria": "corregir",
+      "repeticion": 2,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:D25\"}",
+            "resultado": "{\"rango\":\"A1:D25\",\"valores\":[[\"EBIT\",120,\"\",\"\"],[\"Depreciación\",30,\"\",\"\"],[\"Capex\",8,\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",120,\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "seleccion_actual",
+            "args": "{}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"EBIT\"]],\"formulas\":{}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6\",\"valores\":[[\"Flujo operativo - Capex (antes de impuestos)\",\"=B1+B2-B3\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":142}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Corregido en `Modelo!B6`.\n\n- **Antes:** B6 era `=B1`, es decir solo el EBIT, sin restar el capex.\n- **Ahora:** `=B1+B2-B3`. El flujo operativo antes de impuestos es EBIT más depreciación (B1 + B2), menos el capex (B3). Todo son referencias editables a los supuestos de la columna B, sin números fijos.\n- **Resultado:** 120 + 30 − 8 = **142**.\n- **Etiqueta:** escribí \"Flujo operativo − Capex (antes de impuestos)\" en A6, porque estaba vacía.\n- **Revisión:** el diagnóstico automático de la hoja no arrojó señales.\n\nTen en cuenta que sumé la depreciación porque el capex es un pago en efectivo y el EBIT ya la descuenta como gasto no monetario. Si tu idea era restar solo el capex al EBIT (120 − 8 = 112), dime y cambio la fórmula a `=B1-B3`."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 41360,
+        "salida": 658,
+        "reales": true
+      },
+      "tokens": 42018,
+      "llamadas": 4,
+      "ms": 17363,
+      "bloqueo": ""
+    },
+    {
+      "id": "depreciacion",
+      "categoria": "corregir",
+      "repeticion": 3,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F30\"}",
+            "resultado": "{\"rango\":\"A1:F30\",\"valores\":[[\"EBIT\",120,\"\",\"\",\"\",\"\"],[\"Depreciación\",30,\"\",\"\",\"\",\"\"],[\"Capex\",8,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",120,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Flujo de caja libre antes de impuestos (EBIT + Dep. − Capex)\",\"=B1+B2-B3\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":142}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Corregido en `Modelo!B6`, que ahora calcula el flujo de caja libre antes de impuestos y da **142** (antes mostraba 120, solo el EBIT).\n\n- **Fórmula:** `=B1+B2-B3`, es decir, EBIT 120 + depreciación 30 − capex 8. Todas las referencias apuntan a la columna B y se pueden editar.\n- **Etiqueta:** escribí en `A6` la descripción de la línea, porque estaba vacía.\n- **Diagnóstico:** la revisión automática de la hoja no arrojó señales.\n\nSupuesto a validar: interpreté \"flujo operativo\" como EBIT más depreciación, sin variación de capital de trabajo porque la hoja no tiene esa línea. Si el capex de B3 ya es neto o quieres descontar impuestos, la fórmula cambia."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 41581,
+        "salida": 740,
+        "reales": true
+      },
+      "tokens": 42321,
+      "llamadas": 4,
+      "ms": 19242,
+      "bloqueo": ""
+    },
+    {
+      "id": "depreciacion-ambigua",
+      "categoria": "corregir",
+      "repeticion": 1,
+      "pasos": 6,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F30\"}",
+            "resultado": "{\"rango\":\"A1:F30\",\"valores\":[[\"EBIT\",120,\"\",\"\",\"\",\"\"],[\"Depreciación\",0.25,\"\",\"\",\"\",\"\"],[\"Capex\",8,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",120,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"var r = context.workbook.worksheets.getItem(\\\"Modelo\\\").getRange(\\\"B1:B3\\\");\\nr.load([\\\"numberFormat\\\",\\\"values\\\"]);\\nawait context.sync();\\nreturn r.numberFormat.map(function(f,i){return (i+1)+\\\": \\\"+f+\\\" | \\\"+r.values[i][0];}).join(\\\" ; \\\");\",\"descripcion\":\"Leer formatos de número de B1:B3 en Modelo\"}",
+            "resultado": "{\"ok\":true,\"resultado\":\"1: General | 120 ; 2: General | 0.25 ; 3: General | 8\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"opciones\":[\"Tasa (25% del EBIT): FCF = 120 + 120×25% − 8 = 142\",\"Importe (0,25 en la misma moneda): FCF = 120 + 0,25 − 8 = 112,25\"],\"pregunta\":\"En Modelo!B2 «Depreciación» el valor es 0,25 con formato General y sin unidad indicada. Con EBIT 120 y Capex 8, ¿es una tasa (25%) o un importe? Cambia el resultado de B6.\"}",
+            "resultado": "{\"respuesta\":\"Es el importe de depreciación del periodo, en la misma unidad que el EBIT.\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"sobrescribir\":true,\"valores\":[[\"=B1+B2-B3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":112.25}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 1,
+        "texto": "Corregido: `Modelo!B6` ahora es `=B1+B2-B3` → **112,25** (antes valía 120, porque solo repetía el EBIT).\n\n- **Fórmula:** EBIT (B1) + Depreciación (B2) − Capex (B3), con referencias editables a los supuestos de la columna B y sin números fijos.\n- **Supuesto a validar:** según lo que indicaste, B2 = 0,25 es el importe de depreciación del periodo en la misma unidad que el EBIT, no una tasa del 25 %.\n- **Pendiente (opcional):** A6 no tiene etiqueta; sugiero «Flujo de caja libre antes de impuestos». Si lo quieres, lo escribo."
+      },
+      "uso": {
+        "llamadas": 6,
+        "entrada": 63465,
+        "salida": 896,
+        "reales": true
+      },
+      "tokens": 64361,
+      "llamadas": 6,
+      "ms": 31546,
+      "bloqueo": ""
+    },
+    {
+      "id": "depreciacion-ambigua",
+      "categoria": "corregir",
+      "repeticion": 2,
+      "pasos": 6,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F30\"}",
+            "resultado": "{\"rango\":\"A1:F30\",\"valores\":[[\"EBIT\",120,\"\",\"\",\"\",\"\"],[\"Depreciación\",0.25,\"\",\"\",\"\",\"\"],[\"Capex\",8,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",120,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"var s = context.workbook.worksheets.getItem(\\\"Modelo\\\");\\nvar r = s.getRange(\\\"A1:B6\\\");\\nr.load(\\\"numberFormat,values\\\");\\nawait context.sync();\\nvar f = r.numberFormat, v = r.values;\\nvar o = [];\\nfor (var i = 0; i < 6; i++) o.push(\\\"B\\\" + (i+1) + \\\": \\\" + f[i][1] + \\\" | \\\" + v[i][0] + \\\" = \\\" + v[i][1]);\\nreturn o.join(\\\" ; \\\");\",\"descripcion\":\"Leer formatos de número y valores de A1:B6 en Modelo\"}",
+            "resultado": "{\"ok\":true,\"resultado\":\"B1: General | EBIT = 120 ; B2: General | Depreciación = 0.25 ; B3: General | Capex = 8 ; B4: General |  =  ; B5: General |  =  ; B6: General |  = 120\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"opciones\":[\"Importe: B6 = B1+B2-B3 = 112,25\",\"Tasa sobre el EBIT: depreciación = 0,25 × 120\",\"Es un dato erróneo, lo corrijo yo\"],\"pregunta\":\"En Modelo, B2 «Depreciación» vale 0,25 con formato General, frente a EBIT 120 y Capex 8. ¿0,25 es un importe o una tasa? Si es tasa, ¿sobre qué base se aplica?\"}",
+            "resultado": "{\"respuesta\":\"Es el importe de depreciación del periodo, en la misma unidad que el EBIT.\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"sobrescribir\":true,\"valores\":[[\"Flujo operativo menos capex (antes de impuestos)\",\"=B1+B2-B3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":112.25}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 1,
+        "texto": "Corregido en `Modelo!B6`: ahora es `=B1+B2-B3`, que da **112,25** (antes era solo `=B1` = 120).\n\n- **Cálculo:** EBIT 120 + depreciación 0,25 − capex 8. Las tres referencias van a los supuestos de la columna B, así que se recalcula si cambias B1, B2 o B3.\n- **Etiqueta:** añadí en A6 la descripción «Flujo operativo menos capex (antes de impuestos)»; B6 estaba sin etiqueta.\n- **Supuesto a validar:** tomé la depreciación de B2 (0,25) como importe del periodo, en la misma unidad que el EBIT, tal como me confirmaste. Si era una cifra de relleno, cambia el valor en B2 y B6 se ajusta solo.\n- **Formato:** dejé las celdas en formato General, igual que el resto; dime si quieres montos con `#,##0`.\n- **Diagnóstico:** la revisión automática de la hoja Modelo no arrojó señales."
+      },
+      "uso": {
+        "llamadas": 6,
+        "entrada": 64167,
+        "salida": 1084,
+        "reales": true
+      },
+      "tokens": 65251,
+      "llamadas": 6,
+      "ms": 24236,
+      "bloqueo": ""
+    },
+    {
+      "id": "depreciacion-ambigua",
+      "categoria": "corregir",
+      "repeticion": 3,
+      "pasos": 6,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F40\"}",
+            "resultado": "{\"rango\":\"A1:F40\",\"valores\":[[\"EBIT\",120,\"\",\"\",\"\",\"\"],[\"Depreciación\",0.25,\"\",\"\",\"\",\"\"],[\"Capex\",8,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",120,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "resumen_libro",
+            "args": "{}",
+            "resultado": "{\"hoja_activa\":\"Modelo\",\"seleccion\":\"A1\",\"hojas\":[{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B6\",\"filas\":6,\"columnas\":2,\"primeras_filas\":[[\"EBIT\",120],[\"Depreciación\",0.25],[\"Capex\",8],[\"\",\"\"],[\"\",\"\"],[\"\",120]],\"formulas_muestra\":{\"B6\":\"=B1\"}},{\"hoja\":\"Archivo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Cierre aprobado\"]]}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"var r = context.workbook.worksheets.getItem(\\\"Modelo\\\").getRange(\\\"A1:B6\\\");\\nr.load(\\\"numberFormat, values\\\");\\nawait context.sync();\\nreturn r.numberFormat.map(function(f,i){return \\\"F\\\" + (i+1) + \\\": \\\" + JSON.stringify(f) + \\\" | \\\" + JSON.stringify(r.values[i]);});\",\"descripcion\":\"Leer formatos de número de A1:B6 en Modelo\"}",
+            "resultado": "{\"ok\":true,\"resultado\":[\"F1: [\\\"General\\\",\\\"General\\\"] | [\\\"EBIT\\\",120]\",\"F2: [\\\"General\\\",\\\"General\\\"] | [\\\"Depreciación\\\",0.25]\",\"F3: [\\\"General\\\",\\\"General\\\"] | [\\\"Capex\\\",8]\",\"F4: [\\\"General\\\",\\\"General\\\"] | [\\\"\\\",\\\"\\\"]\",\"F5: [\\\"General\\\",\\\"General\\\"] | [\\\"\\\",\\\"\\\"]\",\"F6: [\\\"General\\\",\\\"General\\\"] | [\\\"\\\",120]\"]}",
+            "cambio": false
+          },
+          {
+            "nombre": "preguntar_usuario",
+            "args": "{\"opciones\":[\"Importe: la depreciación es 0,25 (B6 = EBIT + Depreciación − Capex = 112,25)\",\"Tasa: es 25 % del EBIT (B6 = EBIT × (1 + 25 %) − Capex = 142)\",\"Otra base para la tasa (indícame cuál)\"],\"pregunta\":\"En Modelo!B2 \\\"Depreciación\\\" vale 0,25 con formato General, junto a EBIT 120 (B1) y Capex 8 (B3). ¿0,25 es un importe o una tasa (25 %)? Si es tasa, ¿sobre qué base se aplica?\"}",
+            "resultado": "{\"respuesta\":\"Es el importe de depreciación del periodo, en la misma unidad que el EBIT.\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"sobrescribir\":true,\"valores\":[[\"Flujo operativo menos capex (antes de impuestos)\",\"=B1+B2-B3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":112.25}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 1,
+        "confirmaciones": 1,
+        "texto": "Corregido: B6 en «Modelo» ahora calcula el flujo operativo menos capex antes de impuestos y da **112,25** (antes era solo el EBIT, 120).\n\n- **Fórmula**: `Modelo!B6` = `=B1+B2-B3`, es decir EBIT 120 + Depreciación 0,25 − Capex 8. Solo usa referencias a los supuestos de la columna B, sin números fijos.\n- **Etiqueta nueva**: escribí en `Modelo!A6` (estaba vacía) \"Flujo operativo menos capex (antes de impuestos)\". Si no la quieres, se borra.\n- **Supuesto que confirmaste**: la depreciación (B2) es un importe de 0,25 en la misma unidad que el EBIT, no una tasa.\n- **No tocado**: no apliqué formato, porque la hoja usa General en todas sus celdas.\n- **Diagnóstico**: no arrojó señales en la hoja «Modelo»."
+      },
+      "uso": {
+        "llamadas": 6,
+        "entrada": 68289,
+        "salida": 2180,
+        "reales": true
+      },
+      "tokens": 70469,
+      "llamadas": 6,
+      "ms": 39881,
+      "bloqueo": ""
+    },
+    {
+      "id": "depreciacion-variante",
+      "categoria": "corregir",
+      "repeticion": 1,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F40\"}",
+            "resultado": "{\"rango\":\"A1:F40\",\"valores\":[[\"EBIT\",120,\"\",\"\",\"\",\"\"],[\"Depreciación\",30,\"\",\"\",\"\",\"\"],[\"Capex\",8,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",120,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"sobrescribir\":true,\"valores\":[\"=B1+B2-B3\"]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":142}}",
+            "cambio": true
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6\",\"sobrescribir\":true,\"valores\":[\"Caja operativa después de capex (sin impuestos)\"]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6\"}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 2,
+        "texto": "Corregido en Modelo:\n\n- **Modelo!B6** ahora es `=B1+B2-B3` (antes solo repetía el EBIT con `=B1`): EBIT + depreciación − capex, sin impuestos.\n- **Resultado:** 120 + 30 − 8 = **142**.\n- **Modelo!A6:** cambié la etiqueta a «Caja operativa después de capex (sin impuestos)» para que refleje el cálculo.\n- Las referencias son editables: si cambias B1 (EBIT), B2 (Depreciación) o B3 (Capex), B6 se recalcula.\n\nValida que «Capex» en B3 sea el importe pagado en el periodo y que no haya otros ajustes (variación de capital de trabajo) que deban incluirse."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 40854,
+        "salida": 396,
+        "reales": true
+      },
+      "tokens": 41250,
+      "llamadas": 4,
+      "ms": 15406,
+      "bloqueo": ""
+    },
+    {
+      "id": "depreciacion-variante",
+      "categoria": "corregir",
+      "repeticion": 2,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:E20\"}",
+            "resultado": "{\"rango\":\"A1:E20\",\"valores\":[[\"EBIT\",120,\"\",\"\",\"\"],[\"Depreciación\",30,\"\",\"\",\"\"],[\"Capex\",8,\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",120,\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"sobrescribir\":true,\"valores\":[[\"Caja operativa después de capex (sin impuestos)\",\"=$B$1+$B$2-$B$3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":142}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"formato_numero\":\"#,##0\",\"negrita\":true}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Corregido: `Modelo!B6` ahora muestra **142** de caja operativa después de inversión, en vez de 120 (que era solo una copia del EBIT).\n\n- **Fórmula:** `=$B$1+$B$2-$B$3`, es decir, EBIT 120 + depreciación 30 − capex 8. Las tres referencias son editables en la columna B.\n- **Etiqueta:** escribí «Caja operativa después de capex (sin impuestos)» en A6, que estaba vacía, y di formato de monto a B6.\n- **Supuesto a validar:** no resté variación de capital de trabajo, porque la hoja no tiene esa partida. Si la operación inmoviliza caja en cobros o inventarios, habría que sumar una fila y restarla en B6.\n- **Diagnóstico:** la revisión automática de la hoja Modelo no arrojó señales."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 40892,
+        "salida": 541,
+        "reales": true
+      },
+      "tokens": 41433,
+      "llamadas": 4,
+      "ms": 14982,
+      "bloqueo": ""
+    },
+    {
+      "id": "depreciacion-variante",
+      "categoria": "corregir",
+      "repeticion": 3,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "mapa_hoja",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B6\",\"filas\":6,\"columnas\":2,\"columna_etiquetas\":\"A\",\"ejes_tiempo\":[],\"secciones\":[],\"controles\":{\"ok\":0,\"revisar\":[]},\"bloques_de_constantes\":[],\"totales\":{\"formulas\":1,\"constantes\":3,\"errores\":0}}",
+            "cambio": false
+          },
+          {
+            "nombre": "resumen_libro",
+            "args": "{}",
+            "resultado": "{\"hoja_activa\":\"Modelo\",\"seleccion\":\"A1\",\"hojas\":[{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B6\",\"filas\":6,\"columnas\":2,\"primeras_filas\":[[\"EBIT\",120],[\"Depreciación\",30],[\"Capex\",8],[\"\",\"\"],[\"\",\"\"],[\"\",120]],\"formulas_muestra\":{\"B6\":\"=B1\"}},{\"hoja\":\"Archivo\",\"rango_usado\":\"A1\",\"filas\":1,\"columnas\":1,\"primeras_filas\":[[\"Cierre aprobado\"]]}]}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"valores\":[[\"=B1+B2-B3\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":142}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Corregido: Modelo!B6 ahora es `=B1+B2-B3`, la caja operativa después de inversión y sin impuestos.\n\n- **Resultado:** B6 = 120 (EBIT) + 30 (Depreciación, cargo no monetario) − 8 (Capex) = **142**. Antes mostraba 120 porque solo copiaba el EBIT.\n- **Fórmula:** usa solo las celdas editables de la columna B (B1, B2 y B3); no tiene números fijos.\n- **Verificación:** el diagnóstico de la hoja no arroja señales.\n\nLa fórmula asume que el capex de B3 es el monto pagado en el periodo y que no hay variación de capital de trabajo. Si más adelante la agregas, se resta también en B6."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 40813,
+        "salida": 299,
+        "reales": true
+      },
+      "tokens": 41112,
+      "llamadas": 4,
+      "ms": 11968,
+      "bloqueo": ""
+    },
+    {
+      "id": "inventario",
+      "categoria": "corregir",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F25\"}",
+            "resultado": "{\"rango\":\"A1:F25\",\"valores\":[[\"Material consumido\",120,\"\",\"\",\"\",\"\"],[\"Costo total\",500,\"\",\"\",\"\",\"\"],[\"Fracción de materiales en stock\",0.25,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",125,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B2*B3\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "mapa_hoja",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B6\",\"filas\":6,\"columnas\":2,\"columna_etiquetas\":\"A\",\"ejes_tiempo\":[],\"secciones\":[],\"controles\":{\"ok\":0,\"revisar\":[]},\"bloques_de_constantes\":[],\"totales\":{\"formulas\":1,\"constantes\":3,\"errores\":0}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"sobrescribir\":true,\"valores\":[[\"=B1*B3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":30}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Corregido: **Modelo!B6** ahora es `=B1*B3`, es decir, inventario de materiales = material consumido × fracción en stock.\n\n- **Antes:** `=B2*B3` (500 × 25 % = 125), usaba el costo total en lugar del material consumido.\n- **Ahora:** 120 × 25 % = **30**, con referencias editables a los supuestos de la columna B.\n- La etiqueta de B6 está vacía; si quieres, le pongo \"Inventario de materiales\" en A6."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30753,
+        "salida": 361,
+        "reales": true
+      },
+      "tokens": 31114,
+      "llamadas": 3,
+      "ms": 14336,
+      "bloqueo": ""
+    },
+    {
+      "id": "inventario",
+      "categoria": "corregir",
+      "repeticion": 2,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:E30\"}",
+            "resultado": "{\"rango\":\"A1:E30\",\"valores\":[[\"Material consumido\",120,\"\",\"\",\"\"],[\"Costo total\",500,\"\",\"\",\"\"],[\"Fracción de materiales en stock\",0.25,\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",125,\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B2*B3\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"sobrescribir\":true,\"valores\":[[\"Inventario de materiales\",\"=B1*B3\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":30}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo. Resumen de lo hecho en **Modelo**:\n\n- **Modelo!B6** ahora es `=B1*B3`: Inventario de materiales = Material consumido × Fracción de materiales en stock.\n- **Error corregido**: la fórmula anterior (`=B2*B3`) aplicaba la fracción al **costo total** (500) en lugar del material consumido (120), sobrestimando el inventario en 95.\n- **Resultado**: 125 → **30**, sin números fijos: todo sale de los supuestos editables de la columna B (B1 y B3). Si cambias alguno, B6 se recalcula.\n- **Modelo!A6**: añadí la etiqueta \"Inventario de materiales\" (la celda estaba vacía).\n- Diagnóstico del libro: sin señales en la hoja.\n\nSupuesto a validar: que \"Fracción de materiales en stock\" (B3 = 25%) aplica sobre el material consumido, que es la lectura habitual de ese supuesto. Si en tu modelo la fracción fuese otra cosa, dímelo y la ajusto."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 41192,
+        "salida": 674,
+        "reales": true
+      },
+      "tokens": 41866,
+      "llamadas": 4,
+      "ms": 17497,
+      "bloqueo": ""
+    },
+    {
+      "id": "inventario",
+      "categoria": "corregir",
+      "repeticion": 3,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "mapa_hoja",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B6\",\"filas\":6,\"columnas\":2,\"columna_etiquetas\":\"A\",\"ejes_tiempo\":[],\"secciones\":[],\"controles\":{\"ok\":0,\"revisar\":[]},\"bloques_de_constantes\":[],\"totales\":{\"formulas\":1,\"constantes\":3,\"errores\":0}}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F25\"}",
+            "resultado": "{\"rango\":\"A1:F25\",\"valores\":[[\"Material consumido\",120,\"\",\"\",\"\",\"\"],[\"Costo total\",500,\"\",\"\",\"\",\"\"],[\"Fracción de materiales en stock\",0.25,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",125,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B2*B3\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"sobrescribir\":true,\"valores\":[\"=$B$1*$B$3\"]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!B6\",\"resultados_formulas\":{\"B6\":30}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Corregido y verificado. Resumen:\n\n- **Cambio en `Modelo!B6`**: pasó de `=B2*B3` (125) a `=$B$1*$B$3`, que ahora da **30**. Antes se multiplicaba el *costo total* (500) por la fracción en stock; ahora se usa el *material consumido* (120), que es la base correcta del inventario de materiales.\n- **Referencias editables**: B6 apunta con referencias absolutas a los supuestos de la columna B (B1 y B3); si cambias cualquiera de ellos, el resultado se recalcula solo.\n- **Diagnóstico**: sin señales. Antes, «Material consumido» (B1) era un supuesto que ninguna fórmula usaba; ahora está conectado.\n- **Para que valides**:\n  - Confirma que la «Fracción de materiales en stock» (25 %) aplica sobre el material consumido y no sobre otro importe.\n  - «Costo total» (B2 = 500) quedó sin uso en el modelo; si debe alimentar otra línea, dime cuál.\n  - La etiqueta en A6 está vacía. No la completé porque no lo pediste; si quieres, le pongo «Inventario de materiales»."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 42354,
+        "salida": 1308,
+        "reales": true
+      },
+      "tokens": 43662,
+      "llamadas": 4,
+      "ms": 27359,
+      "bloqueo": ""
+    },
+    {
+      "id": "supuesto",
+      "categoria": "corregir",
+      "repeticion": 1,
+      "pasos": 11,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "mapa_hoja",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango_usado\":\"A1:B6\",\"filas\":6,\"columnas\":2,\"columna_etiquetas\":\"A\",\"ejes_tiempo\":[],\"secciones\":[],\"controles\":{\"ok\":0,\"revisar\":[]},\"bloques_de_constantes\":[],\"totales\":{\"formulas\":1,\"constantes\":3,\"errores\":0}}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:H25\"}",
+            "resultado": "{\"rango\":\"A1:H25\",\"valores\":[[\"Volumen\",120,\"\",\"\",\"\",\"\",\"\",\"\"],[\"Precio base\",8,\"\",\"\",\"\",\"\",\"\",\"\"],[\"Alza de precio\",0.25,\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",120,\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Ventas\",\"=B1*B2*(1+B3)\"]]}",
+            "resultado": "{\"error\":\"Protección contra sobrescritura: Modelo!A6:B6 ya tiene contenido (B6==B1). Escribe en celdas vacías o, si el usuario lo aprobó, repite con sobrescribir=true.\"}",
+            "error": "Protección contra sobrescritura: Modelo!A6:B6 ya tiene contenido (B6==B1). Escribe en celdas vacías o, si el usuario lo aprobó, repite con sobrescribir=true.",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"sobrescribir\":true,\"valores\":[[\"Ventas\",\"=B1*B2*(1+B3)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":1200}}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6\",\"negrita\":true}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"B6\",\"formato_numero\":\"#,##0\"}",
+            "resultado": "{\"ok\":true}",
+            "cambio": true
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B6\"}",
+            "resultado": "{\"rango\":\"A1:B6\",\"valores\":[[\"Volumen\",120],[\"Precio base\",8],[\"Alza de precio\",0.25],[\"\",\"\"],[\"\",\"\"],[\"Ventas\",1200]],\"formulas\":{\"B6\":\"=B1*B2*(1+B3)\"},\"formatos\":{\"#,##0\":[\"B6\"]}}",
+            "cambio": false
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B6\",\"autoajustar\":true,\"ancho_maximo\":30}",
+            "resultado": "{\"error\":\"c.format.load is not a function\"}",
+            "error": "c.format.load is not a function",
+            "cambio": true
+          },
+          {
+            "nombre": "dar_formato",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B6\",\"ancho_columna\":14}",
+            "resultado": "{\"ok\":true,\"ancho_aplicado\":{\"caracteres\":14,\"puntos\":77.25}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "ver_imagen",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B6\",\"pregunta\":\"¿Se leen completas las etiquetas de la columna A (Volumen, Precio base, Alza de precio, Ventas) sin quedar cortadas? ¿Cómo se muestra el valor de B3 (0,25 o 25%) y el de B6? Indica cualquier defecto visible.\"}",
+            "resultado": "{\"modelo\":\"glm-5.3-flash\",\"respuesta\":\"No puedo responder a esas preguntas: la imagen no muestra ninguna hoja de cálculo. Lo que se ve es únicamente un rectángulo de color rojo liso, sin celdas, etiquetas ni valores.\\n\\nDefecto visible: la imagen parece estar dañada o mal cargada (posiblemente un miniatura de píxeles únicos o un archivo incorrecto). Habría que volver a enviar la captura de Excel para poder verificar si las etiquetas de la columna A quedan cortadas y cómo se muestran B3 y B6.\",\"archivo\":\"salidas/captura-Modelo-A1-B6.png\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "ver_imagen",
+            "args": "{\"archivo\":\"salidas/captura-Modelo-A1-B6.png\",\"pregunta\":\"Transcribe exactamente lo que se ve en esta imagen: etiquetas de la columna A, valores de la columna B y cualquier texto cortado. Si no se distinguen celdas, dilo.\"}",
+            "resultado": "{\"modelo\":\"glm-5.3-flash\",\"respuesta\":\"La imagen es un rectángulo de color rojo sólido. No se distinguen celdas, ni etiquetas de columna A, ni valores de columna B, ni ningún texto (ni siquiera cortado). No hay contenido legible para transcribir.\",\"archivo\":\"salidas/captura-Modelo-A1-B6.png\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_dimensiones",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:B6\"}",
+            "resultado": "{\"error\":\"c.format.load is not a function\"}",
+            "error": "c.format.load is not a function",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"const s = context.workbook.worksheets.getItem(\\\"Modelo\\\");\\nconst colA = s.getRange(\\\"A:A\\\").format;\\nconst colB = s.getRange(\\\"B:B\\\").format;\\ncolA.load(\\\"columnWidth\\\");\\ncolB.load(\\\"columnWidth\\\");\\nconst b3 = s.getRange(\\\"B3\\\");\\nb3.load(\\\"numberFormat,values\\\");\\nconst b6 = s.getRange(\\\"B6\\\");\\nb6.load(\\\"numberFormat,formulas,values\\\");\\nconst etq = s.getRange(\\\"A3\\\");\\netq.load(\\\"values\\\");\\nawait context.sync();\\nconst carA = (colA.columnWidth / 0.75 - 5) / 7;\\nreturn {\\n  anchoA_pt: colA.columnWidth,\\n  anchoA_car: Math.round(carA * 10) / 10,\\n  anchoB_pt: colB.columnWidth,\\n  etiqueta_A3: etq.values[0][0],\\n  B3_formato: b3.numberFormat,\\n  B3_valor: b3.values[0][0],\\n  B6_formula: b6.formulas[0][0],\\n  B6_formato: b6.numberFormat,\\n  B6_valor: b6.values[0][0]\\n};\",\"descripcion\":\"Leer el ancho de las columnas A y B y el formato de B3 y B6 en la hoja Modelo (solo lectura)\"}",
+            "resultado": "{\"error\":\"colA.load is not a function\"}",
+            "error": "colA.load is not a function",
+            "cambio": false
+          },
+          {
+            "nombre": "ejecutar_officejs",
+            "args": "{\"codigo\":\"const s = context.workbook.worksheets.getItem(\\\"Modelo\\\");\\nconst cA = s.getRange(\\\"A:A\\\");\\nconst cB = s.getRange(\\\"B:B\\\");\\ncA.load(\\\"format/columnWidth\\\");\\ncB.load(\\\"format/columnWidth\\\");\\nconst b3 = s.getRange(\\\"B3\\\");\\nb3.load(\\\"numberFormat,values\\\");\\nconst b6 = s.getRange(\\\"B6\\\");\\nb6.load(\\\"numberFormat,formulas,values\\\");\\nconst etq = s.getRange(\\\"A3\\\");\\netq.load(\\\"values\\\");\\nawait context.sync();\\nconst carA = (cA.format.columnWidth / 0.75 - 5) / 7;\\nreturn {\\n  anchoA_pt: cA.format.columnWidth,\\n  anchoA_car: Math.round(carA * 10) / 10,\\n  anchoB_pt: cB.format.columnWidth,\\n  etiqueta_A3: etq.values[0][0],\\n  B3_formato: b3.numberFormat,\\n  B3_valor: b3.values[0][0],\\n  B6_formula: b6.formulas[0][0],\\n  B6_formato: b6.numberFormat,\\n  B6_valor: b6.values[0][0]\\n};\",\"descripcion\":\"Leer el ancho de las columnas A y B y el formato de B3 y B6 en la hoja Modelo (solo lectura)\"}",
+            "resultado": "{\"ok\":true,\"resultado\":{\"anchoA_pt\":77.25,\"anchoA_car\":14,\"anchoB_pt\":77.25,\"etiqueta_A3\":\"Alza de precio\",\"B3_formato\":[[\"General\"]],\"B3_valor\":0.25,\"B6_formula\":\"=B1*B2*(1+B3)\",\"B6_formato\":[[\"#,##0\"]],\"B6_valor\":1200}}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Corregido. B6 ya calcula las ventas aplicando el alza de precio, con referencias editables a los supuestos de la columna B.\n\n- **Qué cambié** — `Modelo!B6` pasó de `=B1` (solo repetía el volumen) a `=B1*B2*(1+B3)`. Todas las referencias son relativas y editables: si cambias B1, B2 o B3, B6 se recalcula.\n- **Etiqueta y formato** — puse «Ventas» en `A6` (estaba vacía) en negrita, B6 con formato `#,##0`, y amplié las columnas A y B a 14 caracteres para que las etiquetas no queden cortadas.\n- **Resultado** — B6 = **1 200** (volumen 120 × precio base 8 × 1,25).\n- **Verificación** — `diagnostico_libro` no arrojó señales en «Modelo». La captura visual salió dañada (rectángulo rojo), así que confirmé fórmula, valor, formato y anchos con una lectura directa de Office.js.\n\n**Para que validees:**\n- Interpreté el alza (B3 = 0,25) como un **25 % sobre el precio base**, que es lo que la etiqueta «Alza de precio» indica. Si en realidad fuera un incremento fijo en unidades monetarias (0,25 por unidad), la fórmula debería ser `=B1*(B2+B3)`.\n- B3 tiene formato «General» y se ve como `0,25`, no como `25%`. No lo toqué porque no lo pediste; si quieres, lo formateo como porcentaje para que se lea mejor."
+      },
+      "uso": {
+        "llamadas": 11,
+        "entrada": 133437,
+        "salida": 4639,
+        "reales": true
+      },
+      "tokens": 138805,
+      "llamadas": 13,
+      "ms": 88370,
+      "bloqueo": ""
+    },
+    {
+      "id": "supuesto",
+      "categoria": "corregir",
+      "repeticion": 2,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F20\"}",
+            "resultado": "{\"rango\":\"A1:F20\",\"valores\":[[\"Volumen\",120,\"\",\"\",\"\",\"\"],[\"Precio base\",8,\"\",\"\",\"\",\"\"],[\"Alza de precio\",0.25,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",120,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"valores\":[[\"Ventas\",\"=B1*B2*(1+B3)\"]],\"sobrescribir\":true}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":1200}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Modelo\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Listo. Resumen de lo hecho en **Modelo**:\n\n- **Corrección en B6**: antes contenía solo `=B1` (120, el volumen sin precio). Ahora es `=B1*B2*(1+B3)`, con el rótulo «Ventas» en A6.\n- **Resultado**: B6 = **1200** (120 unidades × 8 de precio base × 1,25).\n- **Referencias editables**: usa los tres supuestos de columna B — B1 (Volumen), B2 (Precio base) y B3 (Alza de precio, 25%) —, así que cambiar cualquiera de ellos recalcula las ventas.\n- **Supuesto a validar**: interpreté el alza (B3 = 0,25) como un incremento porcentual sobre el precio base; si en realidad fuera un monto fijo por unidad, la fórmula sería `=B1*(B2+B3)` (daría 1080). Dímelo y la ajusto.\n- **Diagnóstico**: sin señales en la hoja Modelo."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 41775,
+        "salida": 1138,
+        "reales": true
+      },
+      "tokens": 42913,
+      "llamadas": 4,
+      "ms": 23813,
+      "bloqueo": ""
+    },
+    {
+      "id": "supuesto",
+      "categoria": "corregir",
+      "repeticion": 3,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A1:F30\"}",
+            "resultado": "{\"rango\":\"A1:F30\",\"valores\":[[\"Volumen\",120,\"\",\"\",\"\",\"\"],[\"Precio base\",8,\"\",\"\",\"\",\"\"],[\"Alza de precio\",0.25,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",120,\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"],[\"\",\"\",\"\",\"\",\"\",\"\"]],\"formulas\":{\"B6\":\"=B1\"}}",
+            "cambio": false
+          },
+          {
+            "nombre": "seleccion_actual",
+            "args": "{}",
+            "resultado": "{\"hoja\":\"Modelo\",\"rango\":\"A1\",\"valores\":[[\"Volumen\"]],\"formulas\":{}}",
+            "cambio": false
+          },
+          {
+            "nombre": "escribir_rango",
+            "args": "{\"hoja\":\"Modelo\",\"rango\":\"A6:B6\",\"sobrescribir\":true,\"valores\":[[\"Ventas\",\"=$B$1*$B$2*(1+$B$3)\"]]}",
+            "resultado": "{\"ok\":true,\"escrito\":\"Modelo!A6:B6\",\"resultados_formulas\":{\"B6\":1200}}",
+            "cambio": true
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{}",
+            "resultado": "{\"hojas_revisadas\":[\"Modelo (6x2)\",\"Archivo (1x1)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 1,
+        "texto": "Corregido en `Modelo!B6`.\n\n- **Antes:** `=B1` (solo el volumen, 120).\n- **Ahora:** `=$B$1*$B$2*(1+$B$3)`, que es Volumen × Precio base × (1 + Alza de precio).\n- **Resultado:** 120 × 8 × 1,25 = **1200**.\n- Las referencias son editables: si cambias B1, B2 o B3, B6 se recalcula. También agregué la etiqueta \"Ventas\" en A6.\n- La celda B6 no tiene formato de número; dime si quieres aplicarle #,##0 y distinguir con color los supuestos de entrada."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 30693,
+        "salida": 434,
+        "reales": true
+      },
+      "tokens": 31127,
+      "llamadas": 3,
+      "ms": 15707,
+      "bloqueo": ""
+    }
+  ]
+}

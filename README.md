@@ -1,4 +1,4 @@
-# Asistente GLM para Excel (v0.11.1)
+# Asistente GLM para Excel (v0.12.0)
 
 Complemento de Excel open source al estilo de Claude para Excel, con tu propia API key. Funciona con GLM (Z.ai) o con cualquier proveedor compatible con OpenAI: OpenRouter, DeepSeek, Ollama local y otros.
 
@@ -26,6 +26,8 @@ La v0.10.3 quita del prompt y de las guías las lecturas que copiaban casos del 
 La v0.11 conecta Excel con GLM para PowerPoint. La tarjeta del paquete para presentaciones suma **Enviar a PowerPoint**: las cifras llegan al panel de PowerPoint abierto para que las revises allí, sin descargar ni adjuntar el archivo. Requiere GLM para PowerPoint v0.3.
 
 La v0.11.1 sale de un [análisis integral de los dos complementos](docs/analisis-integral-2026-12-11.md). Un pedido que no es JSON recibe 400 y no un error del servidor. El CI de GitHub corre también las pruebas de Python y la prueba del panel en el navegador. Con GLM para PowerPoint v0.4 basta el `.env` de esta carpeta: no hace falta una segunda key.
+
+La v0.12 mejora el criterio. `escribir_rango` lee las celdas que usa cada fórmula recién escrita y avisa de una referencia vacía, de una tasa escrita como entero dentro de `(1+x)` y de una resta con cifras de escalas muy distintas. El asistente lee los datos antes de escribir y rehace la cuenta antes de responder. En el banco, criterio sube de 48 a 50 de 54 sin bajar otras categorías.
 
 El análisis completo del diseño está en [docs/arquitectura.md](docs/arquitectura.md).
 

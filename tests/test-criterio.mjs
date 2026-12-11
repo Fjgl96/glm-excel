@@ -293,3 +293,28 @@ test("el protocolo y las skills piden no autovalidarse", () => {
   assert.match(A.SYSTEM_PROMPT, /No te valides solo/);
   assert.match(A.SYSTEM_PROMPT, /control_tautologico/);
 });
+
+// Avisos de sentido al escribir: miran números y la forma de la fórmula, no los rótulos.
+test("avisosFormula: celda vacía, tasa escrita como entero y resta desproporcionada", () => {
+  const vals = { C3: 640, C4: 5, C5: 0.05, C7: 2_000_000, D1: "" };
+  const v = (r) => vals[r];
+  assert.match(AN.avisosFormula("E1", "=C3+C4-D1", v)[0], /usa D1, que está vacía/);
+  assert.match(AN.avisosFormula("E1", "=C3*(1+C4)", v)[0], /factor de 6.*0\.05/);
+  assert.match(AN.avisosFormula("E1", "=C3*(1-C4)", v)[0], /factor de -4/);
+  assert.match(AN.avisosFormula("E1", "=(C3-C7)/C3", v)[0], /C7 \(2000000\), más de 100 veces mayor/);
+  for (const f of ["=C3*(1+C5)", "=C3*(1+C4/100)", "=SUM(C3:D1)", "=Otra!D1+C3", "=C7-C3", "=C3-C4", "123"]) {
+    assert.deepEqual(AN.avisosFormula("E1", f, v), [], f);
+  }
+});
+
+test("escribir_rango devuelve avisos de sentido sin dejar de escribir", async () => {
+  const x = crearExcelFalso({ hojas: { Plan: { A1: "Base", B1: 500, A2: "Tasa", B2: 9 } } });
+  const ej = A.crearEjecutor(x.Excel);
+  const r = await ej("escribir_rango", { hoja: "Plan", rango: "B4", valores: [["=B1*(1+B2)"]] });
+  assert.equal(r.ok, true);
+  assert.match(r.avisos.join(" "), /B2 \(= 9\) como tasa/);
+  const bien = await ej("escribir_rango", { hoja: "Plan", rango: "B5", valores: [["=B1*(1+B2/100)"]] });
+  assert.equal(bien.avisos, undefined);
+  const corrida = await ej("escribir_rango", { hoja: "Plan", rango: "B6", valores: [["=B2+B3"]] });
+  assert.match(corrida.avisos.join(" "), /B3, que está vacía/);
+});
