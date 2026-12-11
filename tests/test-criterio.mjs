@@ -307,6 +307,19 @@ test("avisosFormula: celda vacía, tasa escrita como entero y resta desproporcio
   }
 });
 
+test("avisosFormula: un solo sumando que pesa el 85 % o más de lo que se suma", () => {
+  const vals = { B1: 2_100_000, B2: 23_800_000, B3: 3_400_000, C1: 400, C2: 350, C3: -50, D1: "texto" };
+  const v = (r) => vals[r];
+  for (const f of ["=B1+B2-B3", "=(B1+B2)-B3", "= $B$1 + $B$2 - $B$3"]) {
+    const av = AN.avisosFormula("B6", f, v);
+    assert.equal(av.length, 1, f);
+    assert.match(av[0], /B2 \(23800000\) aporta el 92 % \(25900000\)/, f);
+  }
+  for (const f of ["=C1+C2", "=B2-B1", "=B2-(B1+B3)", "=SUM(B1:B2)", "=B1+B2*2", "=B1+B2+C3", "=B2+D1", "=B2+1000"]) {
+    assert.deepEqual(AN.avisosFormula("E1", f, v), [], f);
+  }
+});
+
 test("escribir_rango devuelve avisos de sentido sin dejar de escribir", async () => {
   const x = crearExcelFalso({ hojas: { Plan: { A1: "Base", B1: 500, A2: "Tasa", B2: 9 } } });
   const ej = A.crearEjecutor(x.Excel);

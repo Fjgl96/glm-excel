@@ -1,6 +1,6 @@
 {
   "name": "glm-excel",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "description": "Complemento de Excel open source: chat, archivos, fotos y Python con tu propia API key (GLM u otro proveedor compatible con OpenAI).",
   "license": "MIT",
   "private": true,

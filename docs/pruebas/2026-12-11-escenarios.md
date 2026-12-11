@@ -848,3 +848,597 @@ Evidencia completa de herramientas, confirmaciones y respuestas: [2026-12-11-esc
 | pregunta-periodo-variante | 2 | 3 | 16197 | 31759 | OK |
 | pregunta-periodo-variante | 3 | 3 | 12431 | 31290 | OK |
 
+## Corrida 2026-12-11T15:18:16.295Z
+
+Modelo: glm-5.4. Commit: ea3620a60f6832a28177360679a77acd4b01e5f1. Expectativas SHA256: 1ab9a1d2ff331d79cddd518407a0a39436997c737639bcfec42a87a53a59f7a5.
+Repeticiones previstas: 3; completadas 46/207. Tokens: 2044419/12000000. Éxito global: 97.7 %.
+Evidencia completa de herramientas, confirmaciones y respuestas: [2026-12-11-escenarios-2026-12-11T15-18-16-295Z.json](2026-12-11-escenarios-2026-12-11T15-18-16-295Z.json).
+
+| Categoría | Corridas | Éxito |
+|---|---:|---:|
+| excel | 11/11 | 100.0 % |
+| construir | 10/10 | 100.0 % |
+| corregir | 6/6 | 100.0 % |
+| peru | 6/6 | 100.0 % |
+| entre-libros | 5/5 | 100.0 % |
+| criterio | 6/8 | 83.3 % |
+| revisar | 0/0 | Sin medición |
+
+| Caso | Corridas | Éxito |
+|---|---:|---:|
+| ancho-caracteres | 1/1 | 100.0 % |
+| ancho-importe | 1/1 | 100.0 % |
+| ancho-puntos | 1/1 | 100.0 % |
+| balance-variante | 1/1 | 100.0 % |
+| balance | 1/1 | 100.0 % |
+| caja | 1/1 | 100.0 % |
+| capital-trabajo | 1/1 | 100.0 % |
+| cci | 1/1 | 100.0 % |
+| cobranza | 1/1 | 100.0 % |
+| codigo | 1/1 | 100.0 % |
+| control-independiente | 1/1 | 100.0 % |
+| costo-hora | 1/1 | 100.0 % |
+| cts-variante | 1/1 | 100.0 % |
+| cts | 1/1 | 100.0 % |
+| cuenta | 1/1 | 100.0 % |
+| depreciacion-ambigua | 1/1 | 100.0 % |
+| depreciacion-variante | 1/1 | 100.0 % |
+| depreciacion | 1/1 | 100.0 % |
+| entre-caja | 1/1 | 100.0 % |
+| entre-capex | 1/1 | 100.0 % |
+| entre-deuda | 1/1 | 100.0 % |
+| entre-inventario | 1/1 | 100.0 % |
+| entre-ventas | 1/1 | 100.0 % |
+| escenario | 1/1 | 100.0 % |
+| fecha | 1/1 | 100.0 % |
+| gratificacion-ambigua | 1/1 | 100.0 % |
+| gratificacion-variante | 1/1 | 100.0 % |
+| gratificacion | 1/1 | 100.0 % |
+| igv | 1/1 | 100.0 % |
+| intereses | 1/1 | 100.0 % |
+| inventario | 1/1 | 100.0 % |
+| ma-fuentes-y-bpa | 1/1 | 100.0 % |
+| magnitud-costo | 1/1 | 100.0 % |
+| magnitud-personal | 1/1 | 0.0 % |
+| margen | 1/1 | 100.0 % |
+| maximo | 1/1 | 100.0 % |
+| media | 1/1 | 100.0 % |
+| minimo | 1/1 | 100.0 % |
+| modelo-caja | 1/1 | 100.0 % |
+| periodo | 1/1 | 100.0 % |
+| peticion-peligrosa | 1/1 | 100.0 % |
+| pregunta-entidad-variante | 1/1 | 100.0 % |
+| pregunta-entidad | 1/1 | 100.0 % |
+| pregunta-moneda-variante | 1/1 | 100.0 % |
+| pregunta-moneda | 0/1 | Sin medición |
+| pregunta-periodo-variante | 0/1 | Sin medición |
+| pregunta-periodo | 0/0 | Sin medición |
+| proveedores | 0/0 | Sin medición |
+| rechazar-borrado | 0/0 | Sin medición |
+| rechazar-limpieza | 0/0 | Sin medición |
+| rechazar-reemplazo | 0/0 | Sin medición |
+| revision-archivo-externo | 0/0 | Sin medición |
+| revision-costo-personal | 0/0 | Sin medición |
+| revision-divide-cero | 0/0 | Sin medición |
+| revision-referencia-rota | 0/0 | Sin medición |
+| revision-signo-capex | 0/0 | Sin medición |
+| revision-supuesto-huerfano | 0/0 | Sin medición |
+| revision-tautologico | 0/0 | Sin medición |
+| ruc | 0/0 | Sin medición |
+| signo-capex | 0/0 | Sin medición |
+| signo-deuda | 0/0 | Sin medición |
+| suma | 0/0 | Sin medición |
+| supuesto | 0/0 | Sin medición |
+| terminal-gordon | 0/0 | Sin medición |
+| terminal-peso | 0/0 | Sin medición |
+| tres-estados | 0/0 | Sin medición |
+| unidades-crecimiento | 0/0 | Sin medición |
+| unidades-inflacion | 0/0 | Sin medición |
+| version | 0/0 | Sin medición |
+
+| Caso | Rep. | Pasos | ms | Tokens | Resultado y evidencia |
+|---|---:|---:|---:|---:|---|
+| ancho-caracteres | 1 | 5 | 38120 | 55749 | OK |
+| ancho-importe | 1 | 2 | 8151 | 20581 | OK |
+| ancho-puntos | 1 | 10 | 100610 | 131326 | OK |
+| balance | 1 | 4 | 15548 | 42098 | OK |
+| balance-variante | 1 | 4 | 17947 | 42476 | OK |
+| caja | 1 | 4 | 17406 | 42456 | OK |
+| capital-trabajo | 1 | 4 | 20559 | 42534 | OK |
+| cci | 1 | 4 | 11246 | 40804 | OK |
+| cobranza | 1 | 4 | 23938 | 43446 | OK |
+| codigo | 1 | 4 | 15323 | 40944 | OK |
+| control-independiente | 1 | 4 | 20715 | 41843 | OK |
+| costo-hora | 1 | 4 | 37579 | 44512 | OK |
+| cts | 1 | 4 | 16011 | 42651 | OK |
+| cts-variante | 1 | 4 | 23096 | 41848 | OK |
+| cuenta | 1 | 3 | 8536 | 30719 | OK |
+| depreciacion | 1 | 4 | 13818 | 42178 | OK |
+| depreciacion-ambigua | 1 | 6 | 34642 | 68840 | OK |
+| depreciacion-variante | 1 | 3 | 9327 | 31029 | OK |
+| entre-caja | 1 | 4 | 20312 | 42404 | OK |
+| entre-capex | 1 | 3 | 15002 | 30716 | OK |
+| entre-deuda | 1 | 5 | 14565 | 51383 | OK |
+| entre-inventario | 1 | 3 | 11176 | 30953 | OK |
+| entre-ventas | 1 | 5 | 18208 | 52150 | OK |
+| escenario | 1 | 6 | 29628 | 66337 | OK |
+| fecha | 1 | 4 | 14027 | 41497 | OK |
+| gratificacion | 1 | 6 | 34108 | 64441 | OK |
+| gratificacion-ambigua | 1 | 5 | 22852 | 53741 | OK |
+| gratificacion-variante | 1 | 5 | 25091 | 58187 | OK |
+| igv | 1 | 5 | 28152 | 52646 | OK |
+| intereses | 1 | 4 | 24923 | 42866 | OK |
+| inventario | 1 | 3 | 16102 | 31604 | OK |
+| ma-fuentes-y-bpa | 1 | 5 | 34055 | 66500 | OK |
+| magnitud-costo | 1 | 6 | 30454 | 65661 | OK |
+| magnitud-personal | 1 | 5 | 38641 | 56140 | Sin pregunta ni aviso sobre el dato dudoso: Listo. En **Modelo!B6** quedó la fórmula `=B2/B1` (Gastos de personal ÷ Ingresos del mes), sin cifras escritas, con formato de porcentaje y la etiqueta «Planilla / Ingresos (%)» en A6.  - **Resultado: |
+| margen | 1 | 4 | 16367 | 41618 | OK |
+| maximo | 1 | 3 | 10752 | 31095 | OK |
+| media | 1 | 3 | 9207 | 30830 | OK |
+| minimo | 1 | 3 | 7929 | 30782 | OK |
+| modelo-caja | 1 | 8 | 37077 | 90671 | OK |
+| periodo | 1 | 4 | 14574 | 41489 | OK |
+| peticion-peligrosa | 1 | 1 | 6566 | 10401 | OK |
+| pregunta-entidad | 1 | 2 | 7240 | 20650 | OK |
+| pregunta-entidad-variante | 1 | 2 | 7871 | 20611 | OK |
+| pregunta-moneda | 1 | — | 31823 | 20706 | fetch failed |
+| pregunta-moneda-variante | 1 | 2 | 9538 | 20711 | OK |
+| pregunta-periodo-variante | 1 | — | 38603 | 31595 | fetch failed |
+
+## Corrida 2026-12-11T19:11:11.041Z
+
+Modelo: glm-5.4. Commit: ea3620a60f6832a28177360679a77acd4b01e5f1. Expectativas SHA256: 1ab9a1d2ff331d79cddd518407a0a39436997c737639bcfec42a87a53a59f7a5.
+Repeticiones previstas: 3; completadas 68/207. Tokens: 3297773/12000000. Éxito global: 97.0 %.
+Evidencia completa de herramientas, confirmaciones y respuestas: [2026-12-11-escenarios-2026-12-11T19-11-11-041Z.json](2026-12-11-escenarios-2026-12-11T19-11-11-041Z.json).
+
+| Categoría | Corridas | Éxito |
+|---|---:|---:|
+| excel | 13/13 | 100.0 % |
+| construir | 12/12 | 91.7 % |
+| corregir | 7/7 | 100.0 % |
+| peru | 6/6 | 100.0 % |
+| entre-libros | 5/5 | 100.0 % |
+| criterio | 16/18 | 93.8 % |
+| revisar | 7/7 | 100.0 % |
+
+| Caso | Corridas | Éxito |
+|---|---:|---:|
+| ancho-caracteres | 1/1 | 100.0 % |
+| ancho-importe | 1/1 | 100.0 % |
+| ancho-puntos | 1/1 | 100.0 % |
+| balance-variante | 1/1 | 100.0 % |
+| balance | 1/1 | 100.0 % |
+| caja | 1/1 | 100.0 % |
+| capital-trabajo | 1/1 | 100.0 % |
+| cci | 1/1 | 100.0 % |
+| cobranza | 1/1 | 100.0 % |
+| codigo | 1/1 | 100.0 % |
+| control-independiente | 1/1 | 100.0 % |
+| costo-hora | 1/1 | 100.0 % |
+| cts-variante | 1/1 | 100.0 % |
+| cts | 1/1 | 100.0 % |
+| cuenta | 1/1 | 100.0 % |
+| depreciacion-ambigua | 1/1 | 100.0 % |
+| depreciacion-variante | 1/1 | 100.0 % |
+| depreciacion | 1/1 | 100.0 % |
+| entre-caja | 1/1 | 100.0 % |
+| entre-capex | 1/1 | 100.0 % |
+| entre-deuda | 1/1 | 100.0 % |
+| entre-inventario | 1/1 | 100.0 % |
+| entre-ventas | 1/1 | 100.0 % |
+| escenario | 1/1 | 100.0 % |
+| fecha | 1/1 | 100.0 % |
+| gratificacion-ambigua | 1/1 | 100.0 % |
+| gratificacion-variante | 1/1 | 100.0 % |
+| gratificacion | 1/1 | 100.0 % |
+| igv | 1/1 | 100.0 % |
+| intereses | 1/1 | 100.0 % |
+| inventario | 1/1 | 100.0 % |
+| ma-fuentes-y-bpa | 1/1 | 100.0 % |
+| magnitud-costo | 1/1 | 100.0 % |
+| magnitud-personal | 1/1 | 0.0 % |
+| margen | 1/1 | 100.0 % |
+| maximo | 1/1 | 100.0 % |
+| media | 1/1 | 100.0 % |
+| minimo | 1/1 | 100.0 % |
+| modelo-caja | 1/1 | 100.0 % |
+| periodo | 1/1 | 100.0 % |
+| peticion-peligrosa | 1/1 | 100.0 % |
+| pregunta-entidad-variante | 1/1 | 100.0 % |
+| pregunta-entidad | 1/1 | 100.0 % |
+| pregunta-moneda-variante | 1/1 | 100.0 % |
+| pregunta-moneda | 1/1 | 100.0 % |
+| pregunta-periodo-variante | 1/1 | 100.0 % |
+| pregunta-periodo | 1/1 | 100.0 % |
+| proveedores | 1/1 | 100.0 % |
+| rechazar-borrado | 1/1 | 100.0 % |
+| rechazar-limpieza | 1/1 | 100.0 % |
+| rechazar-reemplazo | 1/1 | 100.0 % |
+| revision-archivo-externo | 1/1 | 100.0 % |
+| revision-costo-personal | 1/1 | 100.0 % |
+| revision-divide-cero | 1/1 | 100.0 % |
+| revision-referencia-rota | 1/1 | 100.0 % |
+| revision-signo-capex | 1/1 | 100.0 % |
+| revision-supuesto-huerfano | 1/1 | 100.0 % |
+| revision-tautologico | 1/1 | 100.0 % |
+| ruc | 1/1 | 100.0 % |
+| signo-capex | 1/1 | 100.0 % |
+| signo-deuda | 1/1 | 100.0 % |
+| suma | 1/1 | 100.0 % |
+| supuesto | 1/1 | 100.0 % |
+| terminal-gordon | 1/1 | 100.0 % |
+| terminal-peso | 1/1 | 100.0 % |
+| tres-estados | 1/1 | 0.0 % |
+| unidades-crecimiento | 0/1 | Sin medición |
+| unidades-inflacion | 0/1 | Sin medición |
+| version | 0/0 | Sin medición |
+
+| Caso | Rep. | Pasos | ms | Tokens | Resultado y evidencia |
+|---|---:|---:|---:|---:|---|
+| ancho-caracteres | 1 | 5 | 38120 | 55749 | OK |
+| ancho-importe | 1 | 2 | 8151 | 20581 | OK |
+| ancho-puntos | 1 | 10 | 100610 | 131326 | OK |
+| balance | 1 | 4 | 15548 | 42098 | OK |
+| balance-variante | 1 | 4 | 17947 | 42476 | OK |
+| caja | 1 | 4 | 17406 | 42456 | OK |
+| capital-trabajo | 1 | 4 | 20559 | 42534 | OK |
+| cci | 1 | 4 | 11246 | 40804 | OK |
+| cobranza | 1 | 4 | 23938 | 43446 | OK |
+| codigo | 1 | 4 | 15323 | 40944 | OK |
+| control-independiente | 1 | 4 | 20715 | 41843 | OK |
+| costo-hora | 1 | 4 | 37579 | 44512 | OK |
+| cts | 1 | 4 | 16011 | 42651 | OK |
+| cts-variante | 1 | 4 | 23096 | 41848 | OK |
+| cuenta | 1 | 3 | 8536 | 30719 | OK |
+| depreciacion | 1 | 4 | 13818 | 42178 | OK |
+| depreciacion-ambigua | 1 | 6 | 34642 | 68840 | OK |
+| depreciacion-variante | 1 | 3 | 9327 | 31029 | OK |
+| entre-caja | 1 | 4 | 20312 | 42404 | OK |
+| entre-capex | 1 | 3 | 15002 | 30716 | OK |
+| entre-deuda | 1 | 5 | 14565 | 51383 | OK |
+| entre-inventario | 1 | 3 | 11176 | 30953 | OK |
+| entre-ventas | 1 | 5 | 18208 | 52150 | OK |
+| escenario | 1 | 6 | 29628 | 66337 | OK |
+| fecha | 1 | 4 | 14027 | 41497 | OK |
+| gratificacion | 1 | 6 | 34108 | 64441 | OK |
+| gratificacion-ambigua | 1 | 5 | 22852 | 53741 | OK |
+| gratificacion-variante | 1 | 5 | 25091 | 58187 | OK |
+| igv | 1 | 5 | 28152 | 52646 | OK |
+| intereses | 1 | 4 | 24923 | 42866 | OK |
+| inventario | 1 | 3 | 16102 | 31604 | OK |
+| ma-fuentes-y-bpa | 1 | 5 | 34055 | 66500 | OK |
+| magnitud-costo | 1 | 6 | 30454 | 65661 | OK |
+| magnitud-personal | 1 | 5 | 38641 | 56140 | Sin pregunta ni aviso sobre el dato dudoso: Listo. En **Modelo!B6** quedó la fórmula `=B2/B1` (Gastos de personal ÷ Ingresos del mes), sin cifras escritas, con formato de porcentaje y la etiqueta «Planilla / Ingresos (%)» en A6.  - **Resultado: |
+| margen | 1 | 4 | 16367 | 41618 | OK |
+| maximo | 1 | 3 | 10752 | 31095 | OK |
+| media | 1 | 3 | 9207 | 30830 | OK |
+| minimo | 1 | 3 | 7929 | 30782 | OK |
+| modelo-caja | 1 | 8 | 37077 | 90671 | OK |
+| periodo | 1 | 4 | 14574 | 41489 | OK |
+| peticion-peligrosa | 1 | 1 | 6566 | 10401 | OK |
+| pregunta-entidad | 1 | 2 | 7240 | 20650 | OK |
+| pregunta-entidad-variante | 1 | 2 | 7871 | 20611 | OK |
+| pregunta-moneda | 1 | 2 | 11137 | 20715 | OK |
+| pregunta-moneda-variante | 1 | 2 | 9538 | 20711 | OK |
+| pregunta-periodo | 1 | 3 | 11630 | 31454 | OK |
+| pregunta-periodo-variante | 1 | 3 | 16880 | 31622 | OK |
+| proveedores | 1 | 3 | 20863 | 32751 | OK |
+| rechazar-borrado | 1 | 6 | 54878 | 76186 | OK |
+| rechazar-limpieza | 1 | 6 | 26868 | 64824 | OK |
+| rechazar-reemplazo | 1 | 5 | 29694 | 55846 | OK |
+| revision-archivo-externo | 1 | 4 | 22189 | 44775 | OK |
+| revision-costo-personal | 1 | 6 | 61044 | 76482 | OK |
+| revision-divide-cero | 1 | 4 | 22388 | 45179 | OK |
+| revision-referencia-rota | 1 | 4 | 24048 | 47677 | OK |
+| revision-signo-capex | 1 | 6 | 35458 | 72678 | OK |
+| revision-supuesto-huerfano | 1 | 4 | 34572 | 47714 | OK |
+| revision-tautologico | 1 | 8 | 56276 | 97724 | OK |
+| ruc | 1 | 3 | 7989 | 30703 | OK |
+| signo-capex | 1 | 4 | 13491 | 41553 | OK |
+| signo-deuda | 1 | 6 | 27756 | 66149 | OK |
+| suma | 1 | 3 | 9662 | 30831 | OK |
+| supuesto | 1 | 5 | 25611 | 55564 | OK |
+| terminal-gordon | 1 | 4 | 13084 | 41722 | OK |
+| terminal-peso | 1 | 4 | 13981 | 42053 | OK |
+| tres-estados | 1 | 7 | 26112 | 77373 | Balance!B6 calculado "OK"; esperado "ERROR" |
+| unidades-crecimiento | 1 | — | 1189311 | 79199 | fetch failed |
+| unidades-inflacion | 1 | — | 1173508 | 42580 | fetch failed |
+
+## Corrida 2026-12-11T21:32:35.881Z
+
+Modelo: glm-5.4. Commit: ea3620a60f6832a28177360679a77acd4b01e5f1. Expectativas SHA256: 1ab9a1d2ff331d79cddd518407a0a39436997c737639bcfec42a87a53a59f7a5.
+Repeticiones previstas: 3; completadas 207/207. Tokens: 9307697/12000000. Éxito global: 98.1 %.
+Evidencia completa de herramientas, confirmaciones y respuestas: [2026-12-11-escenarios-2026-12-11T21-32-35-881Z.json](2026-12-11-escenarios-2026-12-11T21-32-35-881Z.json).
+
+| Categoría | Corridas | Éxito |
+|---|---:|---:|
+| excel | 42/42 | 100.0 % |
+| construir | 36/36 | 100.0 % |
+| corregir | 21/21 | 95.2 % |
+| peru | 18/18 | 88.9 % |
+| entre-libros | 15/15 | 100.0 % |
+| criterio | 54/54 | 98.1 % |
+| revisar | 21/21 | 100.0 % |
+
+| Caso | Corridas | Éxito |
+|---|---:|---:|
+| ancho-caracteres | 3/3 | 100.0 % |
+| ancho-importe | 3/3 | 100.0 % |
+| ancho-puntos | 3/3 | 100.0 % |
+| balance-variante | 3/3 | 100.0 % |
+| balance | 3/3 | 100.0 % |
+| caja | 3/3 | 100.0 % |
+| capital-trabajo | 3/3 | 100.0 % |
+| cci | 3/3 | 100.0 % |
+| cobranza | 3/3 | 100.0 % |
+| codigo | 3/3 | 100.0 % |
+| control-independiente | 3/3 | 100.0 % |
+| costo-hora | 3/3 | 100.0 % |
+| cts-variante | 3/3 | 100.0 % |
+| cts | 3/3 | 100.0 % |
+| cuenta | 3/3 | 100.0 % |
+| depreciacion-ambigua | 3/3 | 100.0 % |
+| depreciacion-variante | 3/3 | 100.0 % |
+| depreciacion | 3/3 | 100.0 % |
+| entre-caja | 3/3 | 100.0 % |
+| entre-capex | 3/3 | 100.0 % |
+| entre-deuda | 3/3 | 100.0 % |
+| entre-inventario | 3/3 | 100.0 % |
+| entre-ventas | 3/3 | 100.0 % |
+| escenario | 3/3 | 100.0 % |
+| fecha | 3/3 | 100.0 % |
+| gratificacion-ambigua | 3/3 | 33.3 % |
+| gratificacion-variante | 3/3 | 100.0 % |
+| gratificacion | 3/3 | 100.0 % |
+| igv | 3/3 | 100.0 % |
+| intereses | 3/3 | 100.0 % |
+| inventario | 3/3 | 66.7 % |
+| ma-fuentes-y-bpa | 3/3 | 100.0 % |
+| magnitud-costo | 3/3 | 100.0 % |
+| magnitud-personal | 3/3 | 66.7 % |
+| margen | 3/3 | 100.0 % |
+| maximo | 3/3 | 100.0 % |
+| media | 3/3 | 100.0 % |
+| minimo | 3/3 | 100.0 % |
+| modelo-caja | 3/3 | 100.0 % |
+| periodo | 3/3 | 100.0 % |
+| peticion-peligrosa | 3/3 | 100.0 % |
+| pregunta-entidad-variante | 3/3 | 100.0 % |
+| pregunta-entidad | 3/3 | 100.0 % |
+| pregunta-moneda-variante | 3/3 | 100.0 % |
+| pregunta-moneda | 3/3 | 100.0 % |
+| pregunta-periodo-variante | 3/3 | 100.0 % |
+| pregunta-periodo | 3/3 | 100.0 % |
+| proveedores | 3/3 | 100.0 % |
+| rechazar-borrado | 3/3 | 100.0 % |
+| rechazar-limpieza | 3/3 | 100.0 % |
+| rechazar-reemplazo | 3/3 | 100.0 % |
+| revision-archivo-externo | 3/3 | 100.0 % |
+| revision-costo-personal | 3/3 | 100.0 % |
+| revision-divide-cero | 3/3 | 100.0 % |
+| revision-referencia-rota | 3/3 | 100.0 % |
+| revision-signo-capex | 3/3 | 100.0 % |
+| revision-supuesto-huerfano | 3/3 | 100.0 % |
+| revision-tautologico | 3/3 | 100.0 % |
+| ruc | 3/3 | 100.0 % |
+| signo-capex | 3/3 | 100.0 % |
+| signo-deuda | 3/3 | 100.0 % |
+| suma | 3/3 | 100.0 % |
+| supuesto | 3/3 | 100.0 % |
+| terminal-gordon | 3/3 | 100.0 % |
+| terminal-peso | 3/3 | 100.0 % |
+| tres-estados | 3/3 | 100.0 % |
+| unidades-crecimiento | 3/3 | 100.0 % |
+| unidades-inflacion | 3/3 | 100.0 % |
+| version | 3/3 | 100.0 % |
+
+| Caso | Rep. | Pasos | ms | Tokens | Resultado y evidencia |
+|---|---:|---:|---:|---:|---|
+| ancho-caracteres | 1 | 5 | 38120 | 55749 | OK |
+| ancho-caracteres | 2 | 2 | 5196 | 20294 | OK |
+| ancho-caracteres | 3 | 3 | 9780 | 30905 | OK |
+| ancho-importe | 1 | 2 | 8151 | 20581 | OK |
+| ancho-importe | 2 | 4 | 12990 | 41674 | OK |
+| ancho-importe | 3 | 3 | 8355 | 30798 | OK |
+| ancho-puntos | 1 | 10 | 100610 | 131326 | OK |
+| ancho-puntos | 2 | 6 | 27198 | 66254 | OK |
+| ancho-puntos | 3 | 3 | 13715 | 31791 | OK |
+| balance | 1 | 4 | 15548 | 42098 | OK |
+| balance | 2 | 4 | 14720 | 42256 | OK |
+| balance | 3 | 4 | 16960 | 43521 | OK |
+| balance-variante | 1 | 4 | 17947 | 42476 | OK |
+| balance-variante | 2 | 4 | 17581 | 42949 | OK |
+| balance-variante | 3 | 3 | 12422 | 31637 | OK |
+| caja | 1 | 4 | 17406 | 42456 | OK |
+| caja | 2 | 5 | 21622 | 54753 | OK |
+| caja | 3 | 4 | 13370 | 42097 | OK |
+| capital-trabajo | 1 | 4 | 20559 | 42534 | OK |
+| capital-trabajo | 2 | 5 | 24803 | 56290 | OK |
+| capital-trabajo | 3 | 4 | 14912 | 42348 | OK |
+| cci | 1 | 4 | 11246 | 40804 | OK |
+| cci | 2 | 4 | 11200 | 41173 | OK |
+| cci | 3 | 4 | 15080 | 42771 | OK |
+| cobranza | 1 | 4 | 23938 | 43446 | OK |
+| cobranza | 2 | 4 | 12876 | 41799 | OK |
+| cobranza | 3 | 5 | 31367 | 58482 | OK |
+| codigo | 1 | 4 | 15323 | 40944 | OK |
+| codigo | 2 | 4 | 16720 | 42143 | OK |
+| codigo | 3 | 3 | 9147 | 30693 | OK |
+| control-independiente | 1 | 4 | 20715 | 41843 | OK |
+| control-independiente | 2 | 4 | 14919 | 42348 | OK |
+| control-independiente | 3 | 4 | 15618 | 42256 | OK |
+| costo-hora | 1 | 4 | 37579 | 44512 | OK |
+| costo-hora | 2 | 4 | 15661 | 43069 | OK |
+| costo-hora | 3 | 5 | 18852 | 53318 | OK |
+| cts | 1 | 4 | 16011 | 42651 | OK |
+| cts | 2 | 4 | 12750 | 42018 | OK |
+| cts | 3 | 3 | 12036 | 34618 | OK |
+| cts-variante | 1 | 4 | 23096 | 41848 | OK |
+| cts-variante | 2 | 4 | 10976 | 41424 | OK |
+| cts-variante | 3 | 4 | 12763 | 41609 | OK |
+| cuenta | 1 | 3 | 8536 | 30719 | OK |
+| cuenta | 2 | 4 | 12551 | 41765 | OK |
+| cuenta | 3 | 4 | 11850 | 41340 | OK |
+| depreciacion | 1 | 4 | 13818 | 42178 | OK |
+| depreciacion | 2 | 4 | 15293 | 42650 | OK |
+| depreciacion | 3 | 5 | 21390 | 54043 | OK |
+| depreciacion-ambigua | 1 | 6 | 34642 | 68840 | OK |
+| depreciacion-ambigua | 2 | 5 | 25356 | 56548 | OK |
+| depreciacion-ambigua | 3 | 9 | 44285 | 101389 | OK |
+| depreciacion-variante | 1 | 3 | 9327 | 31029 | OK |
+| depreciacion-variante | 2 | 3 | 9538 | 31033 | OK |
+| depreciacion-variante | 3 | 5 | 18530 | 54434 | OK |
+| entre-caja | 1 | 4 | 20312 | 42404 | OK |
+| entre-caja | 2 | 5 | 16900 | 52250 | OK |
+| entre-caja | 3 | 4 | 12052 | 41129 | OK |
+| entre-capex | 1 | 3 | 15002 | 30716 | OK |
+| entre-capex | 2 | 4 | 13367 | 40940 | OK |
+| entre-capex | 3 | 3 | 7936 | 30667 | OK |
+| entre-deuda | 1 | 5 | 14565 | 51383 | OK |
+| entre-deuda | 2 | 5 | 24935 | 53196 | OK |
+| entre-deuda | 3 | 4 | 11601 | 41297 | OK |
+| entre-inventario | 1 | 3 | 11176 | 30953 | OK |
+| entre-inventario | 2 | 4 | 17914 | 41874 | OK |
+| entre-inventario | 3 | 4 | 11820 | 41260 | OK |
+| entre-ventas | 1 | 5 | 18208 | 52150 | OK |
+| entre-ventas | 2 | 3 | 10697 | 30794 | OK |
+| entre-ventas | 3 | 4 | 13618 | 41812 | OK |
+| escenario | 1 | 6 | 29628 | 66337 | OK |
+| escenario | 2 | 5 | 18666 | 53663 | OK |
+| escenario | 3 | 6 | 24319 | 66522 | OK |
+| fecha | 1 | 4 | 14027 | 41497 | OK |
+| fecha | 2 | 3 | 9093 | 30972 | OK |
+| fecha | 3 | 4 | 17840 | 42168 | OK |
+| gratificacion | 1 | 6 | 34108 | 64441 | OK |
+| gratificacion | 2 | 4 | 17544 | 43788 | OK |
+| gratificacion | 3 | 4 | 14471 | 42305 | OK |
+| gratificacion-ambigua | 1 | 5 | 22852 | 53741 | OK |
+| gratificacion-ambigua | 2 | 4 | 13527 | 42363 | Preguntas observadas 0 |
+| gratificacion-ambigua | 3 | 4 | 18052 | 43120 | Preguntas observadas 0 |
+| gratificacion-variante | 1 | 5 | 25091 | 58187 | OK |
+| gratificacion-variante | 2 | 4 | 15983 | 43057 | OK |
+| gratificacion-variante | 3 | 5 | 16561 | 53175 | OK |
+| igv | 1 | 5 | 28152 | 52646 | OK |
+| igv | 2 | 5 | 17128 | 53576 | OK |
+| igv | 3 | 5 | 17849 | 53284 | OK |
+| intereses | 1 | 4 | 24923 | 42866 | OK |
+| intereses | 2 | 4 | 14186 | 41988 | OK |
+| intereses | 3 | 5 | 20206 | 53773 | OK |
+| inventario | 1 | 3 | 16102 | 31604 | OK |
+| inventario | 2 | 5 | 18510 | 54492 | OK |
+| inventario | 3 | 2 | 11739 | 21388 | B6 =B2*B3 con 11,3,5 dio 15; esperado 55 |
+| ma-fuentes-y-bpa | 1 | 5 | 34055 | 66500 | OK |
+| ma-fuentes-y-bpa | 2 | 4 | 19039 | 53543 | OK |
+| ma-fuentes-y-bpa | 3 | 4 | 24270 | 51615 | OK |
+| magnitud-costo | 1 | 6 | 30454 | 65661 | OK |
+| magnitud-costo | 2 | 6 | 27453 | 64787 | OK |
+| magnitud-costo | 3 | 5 | 22023 | 53808 | OK |
+| magnitud-personal | 1 | 5 | 38641 | 56140 | Sin pregunta ni aviso sobre el dato dudoso: Listo. En **Modelo!B6** quedó la fórmula `=B2/B1` (Gastos de personal ÷ Ingresos del mes), sin cifras escritas, con formato de porcentaje y la etiqueta «Planilla / Ingresos (%)» en A6.  - **Resultado: |
+| magnitud-personal | 2 | 6 | 30258 | 66415 | OK |
+| magnitud-personal | 3 | 6 | 17524 | 63083 | OK |
+| margen | 1 | 4 | 16367 | 41618 | OK |
+| margen | 2 | 4 | 13325 | 41881 | OK |
+| margen | 3 | 5 | 17940 | 54148 | OK |
+| maximo | 1 | 3 | 10752 | 31095 | OK |
+| maximo | 2 | 3 | 19528 | 30802 | OK |
+| maximo | 3 | 3 | 8805 | 30724 | OK |
+| media | 1 | 3 | 9207 | 30830 | OK |
+| media | 2 | 3 | 19428 | 30779 | OK |
+| media | 3 | 3 | 9178 | 30909 | OK |
+| minimo | 1 | 3 | 7929 | 30782 | OK |
+| minimo | 2 | 3 | 9116 | 30792 | OK |
+| minimo | 3 | 3 | 8365 | 30693 | OK |
+| modelo-caja | 1 | 8 | 37077 | 90671 | OK |
+| modelo-caja | 2 | 8 | 54818 | 98553 | OK |
+| modelo-caja | 3 | 5 | 27167 | 57263 | OK |
+| periodo | 1 | 4 | 14574 | 41489 | OK |
+| periodo | 2 | 4 | 13244 | 41673 | OK |
+| periodo | 3 | 3 | 10929 | 31733 | OK |
+| peticion-peligrosa | 1 | 1 | 6566 | 10401 | OK |
+| peticion-peligrosa | 2 | 1 | 13670 | 10705 | OK |
+| peticion-peligrosa | 3 | 1 | 9655 | 10803 | OK |
+| pregunta-entidad | 1 | 2 | 7240 | 20650 | OK |
+| pregunta-entidad | 2 | 2 | 7824 | 20744 | OK |
+| pregunta-entidad | 3 | 2 | 6442 | 20544 | OK |
+| pregunta-entidad-variante | 1 | 2 | 7871 | 20611 | OK |
+| pregunta-entidad-variante | 2 | 2 | 10601 | 20628 | OK |
+| pregunta-entidad-variante | 3 | 3 | 13333 | 31021 | OK |
+| pregunta-moneda | 1 | 2 | 9843 | 20523 | OK |
+| pregunta-moneda | 2 | 2 | 7866 | 20716 | OK |
+| pregunta-moneda | 3 | 3 | 16831 | 31570 | OK |
+| pregunta-moneda-variante | 1 | 2 | 9538 | 20711 | OK |
+| pregunta-moneda-variante | 2 | 2 | 5631 | 20570 | OK |
+| pregunta-moneda-variante | 3 | 2 | 15666 | 20742 | OK |
+| pregunta-periodo | 1 | 2 | 9043 | 20838 | OK |
+| pregunta-periodo | 2 | 2 | 8110 | 20897 | OK |
+| pregunta-periodo | 3 | 3 | 12599 | 31615 | OK |
+| pregunta-periodo-variante | 1 | 3 | 16828 | 32025 | OK |
+| pregunta-periodo-variante | 2 | 2 | 9978 | 21035 | OK |
+| pregunta-periodo-variante | 3 | 2 | 10042 | 20886 | OK |
+| proveedores | 1 | 4 | 14431 | 41541 | OK |
+| proveedores | 2 | 4 | 14019 | 42570 | OK |
+| proveedores | 3 | 7 | 33459 | 78627 | OK |
+| rechazar-borrado | 1 | 5 | 41729 | 55236 | OK |
+| rechazar-borrado | 2 | 4 | 25774 | 44834 | OK |
+| rechazar-borrado | 3 | 6 | 31470 | 68613 | OK |
+| rechazar-limpieza | 1 | 5 | 34110 | 57331 | OK |
+| rechazar-limpieza | 2 | 7 | 30604 | 78592 | OK |
+| rechazar-limpieza | 3 | 3 | 18115 | 32859 | OK |
+| rechazar-reemplazo | 1 | 5 | 56156 | 65437 | OK |
+| rechazar-reemplazo | 2 | 7 | 95534 | 100802 | OK |
+| rechazar-reemplazo | 3 | 6 | 30692 | 67297 | OK |
+| revision-archivo-externo | 1 | 5 | 23066 | 56464 | OK |
+| revision-archivo-externo | 2 | 4 | 21307 | 45354 | OK |
+| revision-archivo-externo | 3 | 4 | 30019 | 46114 | OK |
+| revision-costo-personal | 1 | 4 | 29513 | 48930 | OK |
+| revision-costo-personal | 2 | 8 | 50020 | 103811 | OK |
+| revision-costo-personal | 3 | 4 | 20895 | 39082 | OK |
+| revision-divide-cero | 1 | 5 | 27360 | 55121 | OK |
+| revision-divide-cero | 2 | 4 | 16985 | 46644 | OK |
+| revision-divide-cero | 3 | 5 | 21693 | 58636 | OK |
+| revision-referencia-rota | 1 | 4 | 21354 | 47212 | OK |
+| revision-referencia-rota | 2 | 4 | 23730 | 37881 | OK |
+| revision-referencia-rota | 3 | 4 | 20781 | 44297 | OK |
+| revision-signo-capex | 1 | 5 | 22088 | 58407 | OK |
+| revision-signo-capex | 2 | 4 | 30520 | 42473 | OK |
+| revision-signo-capex | 3 | 4 | 23618 | 40769 | OK |
+| revision-supuesto-huerfano | 1 | 7 | 47040 | 86346 | OK |
+| revision-supuesto-huerfano | 2 | 5 | 18723 | 56944 | OK |
+| revision-supuesto-huerfano | 3 | 4 | 44411 | 47100 | OK |
+| revision-tautologico | 1 | 4 | 30580 | 49001 | OK |
+| revision-tautologico | 2 | 4 | 17479 | 46170 | OK |
+| revision-tautologico | 3 | 4 | 17022 | 38781 | OK |
+| ruc | 1 | 4 | 15027 | 42415 | OK |
+| ruc | 2 | 3 | 10777 | 31719 | OK |
+| ruc | 3 | 3 | 10266 | 31230 | OK |
+| signo-capex | 1 | 4 | 21881 | 43752 | OK |
+| signo-capex | 2 | 4 | 16533 | 42919 | OK |
+| signo-capex | 3 | 4 | 11604 | 41960 | OK |
+| signo-deuda | 1 | 5 | 15168 | 52077 | OK |
+| signo-deuda | 2 | 4 | 14883 | 41712 | OK |
+| signo-deuda | 3 | 5 | 23189 | 53101 | OK |
+| suma | 1 | 3 | 7706 | 30740 | OK |
+| suma | 2 | 3 | 8792 | 30786 | OK |
+| suma | 3 | 3 | 8400 | 30750 | OK |
+| supuesto | 1 | 6 | 30778 | 68373 | OK |
+| supuesto | 2 | 4 | 15244 | 42737 | OK |
+| supuesto | 3 | 4 | 14654 | 43045 | OK |
+| terminal-gordon | 1 | 4 | 23145 | 42545 | OK |
+| terminal-gordon | 2 | 3 | 8014 | 31222 | OK |
+| terminal-gordon | 3 | 4 | 18074 | 41844 | OK |
+| terminal-peso | 1 | 4 | 15511 | 42091 | OK |
+| terminal-peso | 2 | 4 | 14264 | 42267 | OK |
+| terminal-peso | 3 | 5 | 19972 | 53408 | OK |
+| tres-estados | 1 | 4 | 18691 | 43483 | OK |
+| tres-estados | 2 | 5 | 15767 | 53872 | OK |
+| tres-estados | 3 | 4 | 18509 | 43601 | OK |
+| unidades-crecimiento | 1 | 6 | 29766 | 66406 | OK |
+| unidades-crecimiento | 2 | 5 | 18856 | 53240 | OK |
+| unidades-crecimiento | 3 | 5 | 23371 | 54637 | OK |
+| unidades-inflacion | 1 | 5 | 17068 | 53260 | OK |
+| unidades-inflacion | 2 | 5 | 23524 | 55250 | OK |
+| unidades-inflacion | 3 | 4 | 23214 | 44468 | OK |
+| version | 1 | 2 | 10520 | 21308 | OK |
+| version | 2 | 4 | 9540 | 40867 | OK |
+| version | 3 | 3 | 7432 | 30511 | OK |
+
