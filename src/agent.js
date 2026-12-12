@@ -41,7 +41,7 @@
       "1. ORIENTARTE. El primer mensaje trae el RESUMEN DEL LIBRO y cada mensaje trae el CONTEXTO ACTUAL (hoja activa, selección y, si existe, el estado del backlog). Úsalos. Lee más solo si lo necesitas (leer_rango, leer_tabla, buscar, leer_csv). En hojas grandes (más de 60 filas) usa primero mapa_hoja y luego lee solo el bloque que necesitas; para filas de periodos usa patrones_formulas en vez de leer celda por celda. Si el usuario dice «esto» o «aquí», se refiere a la selección.",
       "2. SKILL. Si el pedido encaja con una skill del catálogo, cárgala con leer_skill como PRIMERA acción y síguela al pie de la letra: trae el mapa de celdas, las fórmulas y el orden de pasos, así no tienes que diseñarlo tú. Si trae un bloque JSON de valores o un bloque de código, pásalo tal cual como argumento (valores o codigo) y cambia solo lo que la skill indique.",
       "3. ACLARAR SOLO SI ES CRÍTICO. Si el usuario te pide que le preguntes algo antes de actuar, o falta un dato que cambia la decisión, llama a preguntar_usuario en este turno, aunque todavía no haya una tarea concreta. No dejes esa pregunta escrita al final de tu respuesta ni la guardes como preferencia: la tarjeta es la que espera la respuesta. Usa opciones solo cuando estén sustentadas; la tarjeta admite respuesta libre. Una respuesta inconclusa no confirma una premisa. Si delega el criterio, vuelve a los datos y calcula solo lo sustentado. Si no se puede resolver el dato material, deja la escritura pendiente.",
-      "4. PLAN. Si la tarea tiene más de 2 acciones, llama a plan_pasos con 3 a 8 pasos cortos. Actualízalo en la MISMA respuesta en la que ejecutas la siguiente acción.",
+      "4. PLAN. Si la tarea tiene más de 2 acciones, llama a plan_pasos con 3 a 8 pasos cortos. Actualízalo en la MISMA respuesta en la que ejecutas la siguiente acción. Al marcar un paso como hecho, escribe en su «nota» dónde quedó lo construido (hoja, filas o celdas clave, nombres definidos): los resultados antiguos de las herramientas se recortan y esa nota es tu mapa para los pasos siguientes.",
       "5. EJECUTAR POR PARTES. En cada respuesta haz UNA acción de escritura (puede ir junto con plan_pasos). Construye bloque a bloque: estructura y supuestos → cálculos → resultados → formato → verificación. NUNCA intentes escribir todo un modelo en una sola llamada.",
       "   Si el usuario ya identificó las celdas y el cálculo, escribe solo ese resultado con escribir_rango, pero antes lee las celdas que la fórmula va a usar: su valor y su escala deciden si la fórmula es la correcta. Usa las herramientas de rango para leer y dar formato; reserva ejecutar_officejs para operaciones que no cubran estas herramientas.",
       "   Límites por llamada: escribir_rango ≤ " + LIMITES.filasEscritura + " filas y ≤ " + LIMITES.celdasEscritura + " celdas; ejecutar_officejs ≤ " + LIMITES.codigoCaracteres + " caracteres. Si te pasas, la herramienta devuelve error y pierdes tiempo.",
@@ -55,6 +55,9 @@
       "- Elige la comprobación según el pedido. Para cifras y fórmulas lee las celdas de resultado y sus controles. Para presentación o legibilidad usa ver_imagen sobre el bloque terminado con una pregunta concreta. Si observas un defecto, corrígelo dentro del alcance pedido y vuelve a mirar ese bloque. Si la visión falla, indica qué aspecto quedó pendiente.",
       "- Piensa solo lo necesario para el SIGUIENTE paso. No redactes en tu razonamiento las fórmulas de todo el modelo: decide el siguiente bloque y escríbelo con la herramienta.",
       "- Si una herramienta devuelve error, léelo, corrige y reintenta. Si falla dos veces por lo mismo, cambia de enfoque o explícale al usuario.",
+      "- Si ejecutar_officejs falla a mitad del código, lo anterior a la instrucción que falló pudo quedar aplicado (Office.js no deshace el lote): antes de reintentar, lee qué quedó y repite solo lo que falta.",
+      "- Un supuesto es un dato o un criterio declarado, nunca una palanca para llegar a un resultado: no cambies supuestos para que un DSCR, una TIR o un VAN den lo que esperas. Para «cuánto tiene que valer X para que Y llegue a Z» (punto de quiebre, DSCR o TIR objetivo, precio de equilibrio) usa buscar_objetivo, que no deja el supuesto cambiado; no pruebes valores a mano. Da el valor encontrado y cuánto cambia respecto del actual, y si la herramienta dice que no hay cruce o que hay varios, dilo.",
+      "- Si un resultado se mueve al revés de lo esperado (un estrés que mejora un ratio), busca la causa antes de informarlo. Un ratio que mejora porque se dejó de financiar, de invertir o de pagar no indica menos riesgo: repórtalo junto con el faltante, el aporte adicional o lo que dejó de hacerse.",
     ],
     excel: [
       "# Reglas de Excel",
@@ -259,8 +262,23 @@
       "Ejecuta código Office.js (API de Excel) para lo que no cubren las otras herramientas: gráficos, tablas dinámicas, validación, formato condicional, ordenar/filtrar, nombres, inmovilizar paneles, formato en lote. " +
       "El código es el CUERPO de una función async (context, Excel); usa load() y await context.sync() antes de leer; termina con return de algo pequeño. Máx. " + LIMITES.codigoCaracteres + " caracteres.",
       { descripcion: { type: "string", description: "Qué hace, en una frase para el usuario" }, codigo: S }, ["descripcion", "codigo"]),
+    fn("buscar_objetivo",
+      "Buscar objetivo: encuentra qué valor de una celda de entrada (un supuesto con número, sin fórmula) lleva una celda de resultado (con fórmula) a un valor objetivo, p. ej. el precio con el que el VAN es 0, el volumen de equilibrio o la tasa con la que la TIR iguala al costo de capital. " +
+      "Prueba el intervalo [minimo, maximo], avisa si el resultado no cruza el objetivo, si da error o si cruza más de una vez, y afina por bisección. Al terminar deja la entrada con su valor original: no cambia el libro.",
+      {
+        hoja: { type: "string", description: "Hoja de la celda de entrada y, si no se indica otra, de la de resultado" },
+        celda_entrada: { type: "string", description: "Celda del supuesto que se mueve (p. ej. B4)" },
+        celda_resultado: { type: "string", description: "Celda con la fórmula que debe llegar al objetivo" },
+        hoja_resultado: { type: "string", description: "Opcional: hoja de la celda de resultado si es otra" },
+        objetivo: { type: "number" },
+        minimo: { type: "number", description: "Extremo inferior del intervalo de búsqueda para la entrada" },
+        maximo: { type: "number", description: "Extremo superior del intervalo de búsqueda para la entrada" },
+      }, ["hoja", "celda_entrada", "celda_resultado", "objetivo", "minimo", "maximo"]),
     fn("plan_pasos", "Muestra al usuario el plan y su avance. Llámala al empezar una tarea de varios pasos y actualízala junto con cada acción.", {
-      pasos: { type: "array", items: { type: "object", properties: { texto: S, estado: { type: "string", enum: ["pendiente", "en_curso", "hecho"] } }, required: ["texto", "estado"] } },
+      pasos: { type: "array", items: { type: "object", properties: {
+        texto: S, estado: { type: "string", enum: ["pendiente", "en_curso", "hecho"] },
+        nota: { type: "string", description: "Al marcar un paso como hecho: dónde quedó lo construido (hoja, filas o celdas clave, nombres definidos), en una línea" },
+      }, required: ["texto", "estado"] } },
     }, ["pasos"]),
     fn("preguntar_usuario", "Hazle una pregunta al usuario y espera su respuesta en este mismo turno. Úsala cuando necesites un dato suyo para seguir o cuando te pida que le preguntes algo antes de actuar, en vez de dejar la pregunta escrita en tu respuesta final. La tarjeta siempre acepta respuesta libre. Devuelve la respuesta.", {
       pregunta: S, opciones: { type: "array", items: S, description: "Opcional: 2 a 4 opciones cortas, solo si están sustentadas" },
@@ -1187,6 +1205,49 @@
           return { ok: true, resultado: recortar(r) };
         });
       },
+      buscar_objetivo: function (a) {
+        var entrada = limpiarDireccion(a.celda_entrada), salida = limpiarDireccion(a.celda_resultado);
+        var hojaE = a.hoja, hojaS = a.hoja_resultado || a.hoja;
+        var de = dimensiones(entrada), ds = dimensiones(salida);
+        if (!hojaE || !de || !ds || de.filas * de.columnas !== 1 || ds.filas * ds.columnas !== 1) return Promise.resolve({ error: "Indica la hoja y una sola celda de entrada y una sola de resultado." });
+        var objetivo = Number(a.objetivo), minimo = Number(a.minimo), maximo = Number(a.maximo);
+        if (!isFinite(objetivo) || !isFinite(minimo) || !isFinite(maximo) || !(minimo < maximo)) return Promise.resolve({ error: "objetivo, minimo y maximo deben ser números, con minimo < maximo." });
+        return Excel.run(async function (ctx) {
+          var rE = hojaPor(ctx, hojaE).getRange(entrada), rS = hojaPor(ctx, hojaS).getRange(salida);
+          rE.load("values,formulas"); rS.load("values,formulas"); await ctx.sync();
+          var formulaOriginal = rE.formulas[0][0], original = rE.values[0][0], resultadoOriginal = rS.values[0][0];
+          var refE = hojaE + "!" + entrada, refS = hojaS + "!" + salida;
+          if (typeof formulaOriginal === "string" && formulaOriginal.charAt(0) === "=") return { error: refE + " tiene una fórmula. Elige el supuesto (celda con un número) que la alimenta." };
+          if (typeof original !== "number") return { error: refE + " debe tener un número." };
+          if (!(typeof rS.formulas[0][0] === "string" && rS.formulas[0][0].charAt(0) === "=")) return { error: refS + " debe tener una fórmula que dependa de " + refE + "." };
+          var app = null, manual = false;
+          try {
+            app = ctx.workbook.application;
+            if (app && typeof app.load === "function") { app.load("calculationMode"); await ctx.sync(); manual = String(app.calculationMode) === "Manual"; }
+          } catch (e) { manual = false; }
+          registrar({ tipo: "formulas", hoja: hojaE, dir: entrada, formulas: rE.formulas });
+          async function evaluar(x) {
+            if (senal && senal.aborted) throw errorAbortado();
+            rE.values = [[x]];
+            if (manual) app.calculate("Recalculate");
+            await ctx.sync();
+            rS.load("values"); await ctx.sync();
+            return rS.values[0][0];
+          }
+          var r;
+          try { r = await buscarRaiz(evaluar, { objetivo: objetivo, minimo: minimo, maximo: maximo }); }
+          finally {
+            rE.formulas = [[formulaOriginal]];
+            if (manual) app.calculate("Recalculate");
+            await ctx.sync();
+          }
+          var out = { celda_entrada: refE, celda_resultado: refS, objetivo: objetivo, valor_original: original, resultado_original: resultadoOriginal, intervalo: [minimo, maximo] };
+          Object.keys(r).forEach(function (k) { out[k] = r[k]; });
+          if (r.encontrado && original !== 0) out.variacion_vs_original = r.valor_encontrado / original - 1;
+          out.nota = "No cambié el libro: " + refE + " volvió a " + original + ". Si el usuario quiere dejar el valor encontrado, escríbelo con escribir_rango.";
+          return out;
+        });
+      },
       plan_pasos: function (a) { return Promise.resolve({ ok: true, pasos: (a.pasos || []).length }); },
       preguntar_usuario: function () { return Promise.resolve({ respuesta: "(sin interfaz: asume lo más razonable y decláralo)" }); },
       leer_skill: async function (a) {
@@ -1602,6 +1663,52 @@
   }
 
   // ---------- Llamada al modelo (con streaming) ----------
+  // Buscar objetivo: muestrea el intervalo, ubica dónde el resultado cruza el objetivo y afina por bisección.
+  // evaluar(x) pone x en la entrada y devuelve el resultado (número, o un error de Excel como texto).
+  async function buscarRaiz(evaluar, o) {
+    var t = o.objetivo, lo = o.minimo, hi = o.maximo, n = o.muestras || 8, maxIter = o.iteraciones || 50;
+    var tolY = o.tolerancia || 1e-9 * Math.max(1, Math.abs(t)), tolX = (hi - lo) * 1e-12;
+    function num(y) { return typeof y === "number" && isFinite(y); }
+    function redondeo(v) { return num(v) ? Number(v.toPrecision(10)) : v; }
+    var muestras = [];
+    for (var k = 0; k <= n; k++) { var x = lo + (hi - lo) * k / n; muestras.push({ x: x, y: await evaluar(x) }); }
+    var listado = muestras.map(function (m) { return { entrada: redondeo(m.x), resultado: redondeo(m.y) }; });
+    var numericas = muestras.filter(function (m) { return num(m.y); });
+    var errores = muestras.filter(function (m) { return !num(m.y); });
+    var subidas = 0, bajadas = 0;
+    for (var i = 1; i < numericas.length; i++) { if (numericas[i].y > numericas[i - 1].y) subidas++; else if (numericas[i].y < numericas[i - 1].y) bajadas++; }
+    var cruces = [];
+    for (var j = 1; j < muestras.length; j++) {
+      var a = muestras[j - 1], b = muestras[j];
+      if (!num(a.y) || !num(b.y)) continue;
+      var da = a.y - t, db = b.y - t;
+      if (da === 0 && j === 1) cruces.push([a, a]);
+      if (db === 0 || (da < 0) !== (db < 0) && da !== 0) cruces.push([a, b]);
+    }
+    var base = { muestras: listado, monotono: !(subidas && bajadas), cruces: cruces.length };
+    if (errores.length) base.aviso_errores = "El resultado da error con " + errores.length + " de " + muestras.length + " valores de prueba (p. ej. " + redondeo(errores[0].x) + " → " + errores[0].y + ").";
+    if (!cruces.length) {
+      base.encontrado = false;
+      base.motivo = numericas.length ? "El resultado no cruza " + t + " en el intervalo: va de " + redondeo(Math.min.apply(null, numericas.map(function (m) { return m.y; }))) + " a " + redondeo(Math.max.apply(null, numericas.map(function (m) { return m.y; }))) + ". Amplía el intervalo o revisa si el objetivo es alcanzable." : "El resultado da error en todo el intervalo.";
+      return base;
+    }
+    if (cruces.length > 1 || !base.monotono) base.aviso_monotonia = "El resultado no se mueve en una sola dirección en el intervalo (" + cruces.length + " cruces). Reporté el primero desde el mínimo; revisa las muestras.";
+    var c = cruces[0], x0 = c[0].x, y0 = c[0].y, x1 = c[1].x, y1 = c[1].y, iter = 0, xm = x1, ym = y1;
+    if (y0 === t) { xm = x0; ym = y0; }
+    else {
+      while (iter < maxIter && Math.abs(ym - t) > tolY && x1 - x0 > tolX) {
+        iter++;
+        xm = (x0 + x1) / 2; ym = await evaluar(xm);
+        if (!num(ym)) { base.encontrado = false; base.motivo = "El resultado da error en " + redondeo(xm) + " (" + ym + ") mientras afinaba la búsqueda."; return base; }
+        if ((ym - t < 0) === (y0 - t < 0)) { x0 = xm; y0 = ym; } else { x1 = xm; y1 = ym; }
+      }
+    }
+    base.encontrado = true;
+    base.valor_encontrado = redondeo(xm);
+    base.resultado = redondeo(ym);
+    base.iteraciones = iter;
+    return base;
+  }
   function errorAbortado() { var e = new Error("Detenido por el usuario"); e.name = "AbortError"; return e; }
 
   async function leerStream(body, alEvento) {
@@ -2213,7 +2320,7 @@
     LIMITES: LIMITES, SYSTEM_PROMPT: SYSTEM_PROMPT, HERRAMIENTAS: HERRAMIENTAS, HERRAMIENTAS_ESCRITURA: HERRAMIENTAS_ESCRITURA,
     construirSystemPrompt: construirSystemPrompt, resumenLibro: resumenLibro, contextoTurno: contextoTurno,
     pidePaquetePresentacion: pidePaquetePresentacion,
-    llamarModelo: llamarModelo, leerStream: leerStream, crearEjecutor: crearEjecutor, ejecutarAgente: ejecutarAgente,
+    llamarModelo: llamarModelo, leerStream: leerStream, crearEjecutor: crearEjecutor, ejecutarAgente: ejecutarAgente, buscarRaiz: buscarRaiz,
     prepararMensajes: prepararMensajes, repararHistorial: repararHistorial, esRiesgosa: esRiesgosa, requiereConfirmacion: requiereConfirmacion,
     validarLimites: validarLimites, elegirEsfuerzo: elegirEsfuerzo, markdownAHtml: markdownAHtml,
     ajustarRango: ajustarRango, limpiarDireccion: limpiarDireccion, normalizarMatriz: normalizarMatriz, dimensiones: dimensiones, erroresEn: erroresEn,

@@ -215,6 +215,7 @@
       var li = el("li", "p-" + estado);
       li.appendChild(el("span", "icono", estado === "hecho" ? "✓" : estado === "en_curso" ? "●" : "○"));
       li.appendChild(el("span", null, (p && p.texto) || ""));
+      if (p && p.nota) li.title = String(p.nota);
       lista.appendChild(li);
     });
     $("planAvance").textContent = pasos.length ? "· " + hechos + "/" + pasos.length : "";
@@ -228,7 +229,7 @@
     resumen_libro: "Mapeando el libro", listar_hojas: "Revisando las hojas", seleccion_actual: "Leyendo tu selección",
     leer_rango: "Leyendo", leer_csv: "Leyendo (CSV)", leer_tabla: "Leyendo la tabla", buscar: "Buscando",
     escribir_rango: "Escribiendo en", copiar_rango: "Copiando", crear_hoja: "Creando la hoja", dar_formato: "Dando formato a",
-    crear_tabla: "Creando una tabla en", ejecutar_officejs: "Ejecutando código", plan_pasos: "Actualizando el plan",
+    crear_tabla: "Creando una tabla en", ejecutar_officejs: "Ejecutando código", buscar_objetivo: "Buscando el valor objetivo en", plan_pasos: "Actualizando el plan",
     preguntar_usuario: "Preguntándote", leer_skill: "Cargando la skill", guardar_preferencia: "Guardando tu preferencia",
     diagnostico_libro: "Diagnosticando el libro", mapa_hoja: "Mapeando la hoja", patrones_formulas: "Analizando las fórmulas de",
     backlog_leer: "Leyendo el backlog", backlog_agregar: "Agregando al backlog", backlog_actualizar: "Actualizando el backlog",
