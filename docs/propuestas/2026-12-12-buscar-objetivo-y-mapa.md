@@ -12,6 +12,14 @@ Revisión completa de una corrida de otro agente que construyó un business case
 - **Mapa del modelo.** Su entorno le exigía resumir cada pocos pasos dónde quedó cada cosa (hoja, filas, nombres). glm-excel recorta los resultados antiguos a 700 caracteres sin resumirlos.
 - **Fallo a mitad de un lote.** Un `freezeRows` falló dentro de `Excel.run` y lo anterior quedó aplicado. El agente leyó qué quedó antes de reintentar. glm-excel solo dice «corrige y reintenta».
 
+Segunda corrida del mismo agente, con un caso chico de libro vacío y ocho trampas (distribuidora que evalúa un centro de distribución con préstamo; 50 mensajes, 21 llamadas de código). Detectó las ocho: ventas de un año en soles, TEA contra TEM, depreciación faltante, la nota que le pedía inflar el ahorro, la circularidad, el punto de quiebre, los días de cobro y además el faltante de caja propia. Tres prácticas que glm-excel no pide:
+
+- **Estima antes de construir.** En su razonamiento calcula a mano el DSCR de cada año y el VAN, y al leer el modelo dice «la coincidencia con mis estimaciones se mantiene». Un error de fórmula aparece como diferencia contra la estimación.
+- **Despeja el límite en forma cerrada.** Como el DSCR de cada año es lineal en el monto del préstamo (cuotas fijas, intereses sobre el saldo promedio programado), escribe en celdas el monto que soporta cada año y toma el mínimo; luego lo prueba en el modelo completo (1.32x con 5,370). La fórmula queda viva, a diferencia de una búsqueda guardada como valor.
+- **Dice qué no revisó.** Cierra con «Qué revisé» y lo que no alcanzó a mirar.
+
+Se suman como una línea en el protocolo (estimación en la nota del primer paso y alcance de la revisión en el resumen) y dos secciones en `estandares-modelado` (despeje lineal con caso lado a lado y convención de circularidad).
+
 ## Problema
 Para «cuánto tiene que caer el tráfico para que el DSCR llegue a 1.20x» glm-excel no tiene herramienta: el modelo prueba valores escribiendo en el libro, o escribe su propia bisección en `ejecutar_officejs` con los defectos de arriba, o mueve supuestos y los deja movidos.
 
