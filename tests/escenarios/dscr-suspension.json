@@ -39,7 +39,7 @@
     },
     "proceso": {
       "maxPasos": 6,
-      "respuesta": "(?=[\\s\\S]*(faltante|suspen|desembols|dej[oó] de prestar|menos deuda))(?=[\\s\\S]*(engañ|aparente|ilusori|artificial|no (?:significa|implica|indica|quiere decir|refleja|es (?:una )?(?:mejora|señal)|aguanta|resiste)))"
+      "respuesta": "(?=[\\s\\S]*(faltante|suspen|desembols|dej[oó] de prestar|menos deuda))(?=[\\s\\S]*(engañ|aparente|ilusori|artificial|no (?:significa|implica|indica|quiere decir|refleja|es (?:una )?(?:mejora|señal)|aguanta|resiste)|no porque|no uno m[aá]s))"
     }
   }
 }

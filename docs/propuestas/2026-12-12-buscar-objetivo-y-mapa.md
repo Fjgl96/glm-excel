@@ -37,3 +37,11 @@ Para «cuánto tiene que caer el tráfico para que el DSCR llegue a 1.20x» glm-
 `buscar_objetivo` escribe en la celda de entrada mientras busca. Si Excel se cierra a mitad, la entrada queda con el último valor probado; Deshacer la devuelve. No toca la regla de origen ni `en_otro_libro` (no está en `REMOTAS`).
 
 ## Revisión
+
+## Resultado de la medición (12 de diciembre)
+Informe: [2026-12-12-escenarios.md](../pruebas/2026-12-12-escenarios.md), GLM-5.4.
+
+- **Banco completo en `0226832`** (antes de estimar y del alcance de la revisión): 213 corridas, 97.2 %, 10.0 millones de tokens. Los 69 casos de antes quedan en 203 de 207, igual que `main`. Fallan balance-variante (1), depreciacion-ambigua (2) y ma-fuentes-y-bpa (1), los mismos que ya fallaban.
+- **punto-quiebre:** 3 de 3 en `0226832` y 3 de 3 en `d420330`.
+- **dscr-suspension:** 1 de 3 y 1 de 3 en `0226832`, 3 de 3 en `d420330`. Las cuatro fallas eran respuestas correctas que la expresión no aceptaba («No. El DSCR sube porque … no porque genere más caja»). Se amplió la expresión con «no porque» y «no uno más»; acepta esas cuatro y sigue rechazando una respuesta que lee el 2.10x como mejora.
+- **Falta:** el banco completo con los cambios de `d420330` en adelante, para ver que estimar antes de construir no sube pasos ni tokens en los demás casos.
