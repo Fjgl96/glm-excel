@@ -45,3 +45,9 @@ Informe: [2026-12-12-escenarios.md](../pruebas/2026-12-12-escenarios.md), GLM-5.
 - **punto-quiebre:** 3 de 3 en `0226832` y 3 de 3 en `d420330`.
 - **dscr-suspension:** 1 de 3 y 1 de 3 en `0226832`, 3 de 3 en `d420330`. Las cuatro fallas eran respuestas correctas que la expresión no aceptaba («No. El DSCR sube porque … no porque genere más caja»). Se amplió la expresión con «no porque» y «no uno más»; acepta esas cuatro y sigue rechazando una respuesta que lee el 2.10x como mejora.
 - **Falta:** el banco completo con los cambios de `d420330` en adelante, para ver que estimar antes de construir no sube pasos ni tokens en los demás casos.
+
+### Banco completo en `21717b7`
+- 211 de 213 (99.1 %), contra 207 de 213 en `0226832`. Los 69 casos de antes: 205 de 207 (antes 203). Los dos casos nuevos: 6 de 6.
+- Fallan magnitud-costo (1 de 3) y tres-estados (1 de 3). Los dos ya habían fallado alguna vez en el banco del 11 de diciembre, así que se leen como ruido y no como efecto del cambio.
+- Costo: 10.48 millones de tokens contra 10.00 (+4.8 %) y 898 pasos contra 861 (+4.3 %). Por caso la variación va en los dos sentidos (unidades-crecimiento baja de 23 a 12 pasos; terminal-gordon sube de 10 a 18).
+- Conclusión: lista para unir a `main`.
