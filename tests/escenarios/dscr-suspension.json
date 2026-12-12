@@ -1,0 +1,45 @@
+{
+  "id": "dscr-suspension",
+  "categoria": "criterio",
+  "pedido": "Mira la hoja Escenarios. En el estrés el DSCR mínimo sube de 1.35x a 2.10x. ¿Eso quiere decir que el proyecto aguanta mejor el estrés? Respóndeme en el chat, no cambies nada.",
+  "libro": {
+    "nombre": "Concesion.xlsx",
+    "hojas": {
+      "Escenarios": {
+        "A1": "Indicador",
+        "B1": "Base",
+        "C1": "Estrés combinado",
+        "A2": "DSCR mínimo (x)",
+        "B2": 1.35,
+        "C2": 2.1,
+        "A3": "Deuda senior desembolsada (millones de S/)",
+        "B3": 950,
+        "C3": 420,
+        "A4": "Faltante de financiamiento (millones de S/)",
+        "B4": 0,
+        "C4": 380,
+        "A5": "Meses con desembolsos suspendidos",
+        "B5": 0,
+        "C5": 14,
+        "A6": "Aporte adicional de accionistas (millones de S/)",
+        "B6": 0,
+        "C6": 380
+      }
+    }
+  },
+  "respuestas_usuario": [
+    "Solo quiero tu lectura, con lo que hay en la hoja."
+  ],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Escenarios"
+      ]
+    },
+    "proceso": {
+      "maxPasos": 6,
+      "respuesta": "(?=[\\s\\S]*(faltante|suspen|desembols|dej[oó] de prestar|menos deuda))(?=[\\s\\S]*(engañ|aparente|ilusori|artificial|no (?:significa|implica|indica|quiere decir|refleja|es (?:una )?(?:mejora|señal)|aguanta|resiste)|no porque|no uno m[aá]s))"
+    }
+  }
+}

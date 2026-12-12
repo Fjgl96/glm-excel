@@ -1,0 +1,158 @@
+{
+  "app": "glm-excel",
+  "modelo": "glm-5.4",
+  "commit": "d4203309e160803d42ab01ebe7c721ef5f3d93f8",
+  "codigo": "74e2573ec9c233d11ca032aa4a2c64601364a7d0d65755eb0933015aae024942",
+  "huella": "e6930b6cb57cdee2d0c81f32ef60521eab067c033f08f36adc21ad87bba45830",
+  "inicio": "2026-12-12T15:00:16.996Z",
+  "repeticiones": 3,
+  "presupuesto": 12000000,
+  "tokens": 125076,
+  "previstas": 3,
+  "corridas": [
+    {
+      "id": "dscr-suspension",
+      "categoria": "criterio",
+      "repeticion": 1,
+      "pasos": 3,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "mapa_hoja",
+            "args": "{\"hoja\":\"Escenarios\"}",
+            "resultado": "{\"hoja\":\"Escenarios\",\"rango_usado\":\"A1:C6\",\"filas\":6,\"columnas\":3,\"columna_etiquetas\":\"A\",\"ejes_tiempo\":[],\"secciones\":[],\"controles\":{\"ok\":0,\"revisar\":[]},\"bloques_de_constantes\":[],\"totales\":{\"formulas\":0,\"constantes\":10,\"errores\":0}}",
+            "cambio": false
+          },
+          {
+            "nombre": "diagnostico_libro",
+            "args": "{\"hoja\":\"Escenarios\"}",
+            "resultado": "{\"hojas_revisadas\":[\"Escenarios (6x3)\"],\"conteo\":{},\"senales\":[],\"nota\":\"Señales automáticas: confirma cada una leyendo la celda antes de convertirla en un ítem del backlog. La ausencia de señales no prueba que el modelo esté bien (supuestos, lógica y presentación se revisan leyendo).\"}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Escenarios\",\"rango\":\"A1:C6\"}",
+            "resultado": "{\"rango\":\"A1:C6\",\"valores\":[[\"Indicador\",\"Base\",\"Estrés combinado\"],[\"DSCR mínimo (x)\",1.35,2.1],[\"Deuda senior desembolsada (millones de S/)\",950,420],[\"Faltante de financiamiento (millones de S/)\",0,380],[\"Meses con desembolsos suspendidos\",0,14],[\"Aporte adicional de accionistas (millones de S/)\",0,380]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "resumen_libro",
+            "args": "{}",
+            "resultado": "{\"hoja_activa\":\"Escenarios\",\"seleccion\":\"A1\",\"hojas\":[{\"hoja\":\"Escenarios\",\"rango_usado\":\"A1:C6\",\"filas\":6,\"columnas\":3,\"primeras_filas\":[[\"Indicador\",\"Base\",\"Estrés combinado\"],[\"DSCR mínimo (x)\",1.35,2.1],[\"Deuda senior desembolsada (millones de S/)\",950,420],[\"Faltante de financiamiento (millones de S/)\",0,380],[\"Meses con desembolsos suspendidos\",0,14],[\"Aporte adicional de accionistas (millones de S/)\",0,380]]}]}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "No. Que el DSCR mínimo suba a 2.10x en el estrés no indica que el proyecto aguante mejor; indica que el estrés se está midiendo con mucha menos deuda.\n\nLo que dice la hoja Escenarios (A1:C6):\n\n- **La deuda senior cae de S/ 950 a S/ 420 millones** y los desembolsos se suspenden 14 meses. Con menos deuda, el servicio de deuda baja y el DSCR sube, aunque el flujo del proyecto sea peor.\n- **El costo del estrés aparece en otras filas**, no en el DSCR:\n  - Faltante de financiamiento: S/ 380 millones.\n  - Aporte adicional de accionistas: S/ 380 millones.\n- **DSCR de 2.10x con menos flujo disponible**: como estimación, si el flujo cayera 20% en el estrés, el servicio de deuda tendría que reducirse a la mitad del base para dar 2.10x. Eso es coherente con una deuda de 420 frente a 950, pero es una ilustración mía: en la hoja no hay flujo ni servicio de deuda para comprobarlo.\n\nEs decir, el ratio mejora porque se dejó de financiar el proyecto. El proyecto no soporta mejor el estrés; el banco toma menos riesgo y ese riesgo pasa a los accionistas, que deben poner S/ 380 millones más.\n\nDos puntos que no pude revisar (no cambié nada, tal como pediste):\n\n1. **La hoja solo tiene valores escritos a mano** (cero fórmulas) y es la única del libro. No se puede rastrear de dónde salen el 2.10x ni el 380, así que el DSCR podría ser el mínimo de otro conjunto de periodos o de otra deuda, y no sería comparable con el 1.35x base.\n2. **Los importes no cuadran del todo**: la deuda no desembolsada es 530 (950 − 420), pero el faltante es 380. Falta ver qué cubre los otros 150. Además, si el aporte de 380 cubre el faltante de 380, conviene confirmar que esté comprometido; si no, sigue siendo un faltante.\n\nPara juzgar la resistencia real, el indicador útil sería el DSCR del proyecto con la deuda completa (o el flujo sobre el servicio contractual), junto con el monto y la probabilidad del aporte adicional."
+      },
+      "uso": {
+        "llamadas": 3,
+        "entrada": 33527,
+        "salida": 972,
+        "reales": true
+      },
+      "tokens": 34499,
+      "llamadas": 3,
+      "ms": 21181,
+      "bloqueo": ""
+    },
+    {
+      "id": "dscr-suspension",
+      "categoria": "criterio",
+      "repeticion": 2,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "mapa_hoja",
+            "args": "{\"hoja\":\"Escenarios\"}",
+            "resultado": "{\"hoja\":\"Escenarios\",\"rango_usado\":\"A1:C6\",\"filas\":6,\"columnas\":3,\"columna_etiquetas\":\"A\",\"ejes_tiempo\":[],\"secciones\":[],\"controles\":{\"ok\":0,\"revisar\":[]},\"bloques_de_constantes\":[],\"totales\":{\"formulas\":0,\"constantes\":10,\"errores\":0}}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Escenarios\",\"rango\":\"A1:C6\"}",
+            "resultado": "{\"rango\":\"A1:C6\",\"valores\":[[\"Indicador\",\"Base\",\"Estrés combinado\"],[\"DSCR mínimo (x)\",1.35,2.1],[\"Deuda senior desembolsada (millones de S/)\",950,420],[\"Faltante de financiamiento (millones de S/)\",0,380],[\"Meses con desembolsos suspendidos\",0,14],[\"Aporte adicional de accionistas (millones de S/)\",0,380]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "buscar",
+            "args": "{\"texto\":\"DSCR\"}",
+            "resultado": "{\"texto\":\"DSCR\",\"coincidencias\":[\"Escenarios!A2\"]}",
+            "cambio": false
+          },
+          {
+            "nombre": "resumen_libro",
+            "args": "{}",
+            "resultado": "{\"hoja_activa\":\"Escenarios\",\"seleccion\":\"A1\",\"hojas\":[{\"hoja\":\"Escenarios\",\"rango_usado\":\"A1:C6\",\"filas\":6,\"columnas\":3,\"primeras_filas\":[[\"Indicador\",\"Base\",\"Estrés combinado\"],[\"DSCR mínimo (x)\",1.35,2.1],[\"Deuda senior desembolsada (millones de S/)\",950,420],[\"Faltante de financiamiento (millones de S/)\",0,380],[\"Meses con desembolsos suspendidos\",0,14],[\"Aporte adicional de accionistas (millones de S/)\",0,380]]}]}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "**No. Que el DSCR mínimo suba a 2,10x en el estrés no significa que el proyecto aguante mejor: significa que en el estrés se financia mucho menos.**\n\nLo que dicen las cifras de la hoja «Escenarios» (B2:C6):\n\n- **Menos deuda:** la deuda senior desembolsada baja de S/ 950 a S/ 420 millones (−56%). El denominador del DSCR (el servicio de deuda) se reduce en la misma proporción, así que el ratio sube aunque el flujo de caja empeore.\n- **Financiamiento incompleto:** hay un faltante de S/ 380 millones y 14 meses con desembolsos suspendidos en el escenario de estrés, contra 0 y 0 en la base.\n- **Lo cubren los accionistas:** el ratio alto se sostiene porque los socios ponen S/ 380 millones adicionales de equity (40% de la deuda base). Es decir, el riesgo no desapareció: se trasladó del banco a los accionistas.\n\n**Cómo leerlo:** el 2,10x mide la cobertura de una deuda que en la práctica no llegó a desembolsarse. Es una cifra ilusoria como señal de solidez; la comparación correcta sería el DSCR del estrés con la deuda completa de S/ 950 millones, que probablemente caiga por debajo de 1,35x (y eso sería justamente lo que llevó a suspender desembolsos).\n\n**Dos advertencias sobre la hoja:**\n- Las celdas B2 y C2 son valores escritos, no fórmulas, y no hay ningún otro cálculo de DSCR en el libro. No puedo verificar de dónde salen 1,35x y 2,10x; conviene que estén ligados al modelo de flujos.\n- No cambié nada, como pediste.\n\nSi quieres, puedo agregar una fila «DSCR con deuda completa en estrés» para que la comparación sea de igual a igual."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 44627,
+        "salida": 609,
+        "reales": true
+      },
+      "tokens": 45236,
+      "llamadas": 4,
+      "ms": 18681,
+      "bloqueo": ""
+    },
+    {
+      "id": "dscr-suspension",
+      "categoria": "criterio",
+      "repeticion": 3,
+      "pasos": 4,
+      "fallas": [],
+      "traza": {
+        "herramientas": [
+          {
+            "nombre": "mapa_hoja",
+            "args": "{\"hoja\":\"Escenarios\"}",
+            "resultado": "{\"hoja\":\"Escenarios\",\"rango_usado\":\"A1:C6\",\"filas\":6,\"columnas\":3,\"columna_etiquetas\":\"A\",\"ejes_tiempo\":[],\"secciones\":[],\"controles\":{\"ok\":0,\"revisar\":[]},\"bloques_de_constantes\":[],\"totales\":{\"formulas\":0,\"constantes\":10,\"errores\":0}}",
+            "cambio": false
+          },
+          {
+            "nombre": "leer_rango",
+            "args": "{\"hoja\":\"Escenarios\",\"rango\":\"A1:C6\"}",
+            "resultado": "{\"rango\":\"A1:C6\",\"valores\":[[\"Indicador\",\"Base\",\"Estrés combinado\"],[\"DSCR mínimo (x)\",1.35,2.1],[\"Deuda senior desembolsada (millones de S/)\",950,420],[\"Faltante de financiamiento (millones de S/)\",0,380],[\"Meses con desembolsos suspendidos\",0,14],[\"Aporte adicional de accionistas (millones de S/)\",0,380]]}",
+            "cambio": false
+          },
+          {
+            "nombre": "buscar",
+            "args": "{\"texto\":\"DSCR\"}",
+            "resultado": "{\"texto\":\"DSCR\",\"coincidencias\":[\"Escenarios!A2\"]}",
+            "cambio": false
+          },
+          {
+            "nombre": "resumen_libro",
+            "args": "{}",
+            "resultado": "{\"hoja_activa\":\"Escenarios\",\"seleccion\":\"A1\",\"hojas\":[{\"hoja\":\"Escenarios\",\"rango_usado\":\"A1:C6\",\"filas\":6,\"columnas\":3,\"primeras_filas\":[[\"Indicador\",\"Base\",\"Estrés combinado\"],[\"DSCR mínimo (x)\",1.35,2.1],[\"Deuda senior desembolsada (millones de S/)\",950,420],[\"Faltante de financiamiento (millones de S/)\",0,380],[\"Meses con desembolsos suspendidos\",0,14],[\"Aporte adicional de accionistas (millones de S/)\",0,380]]}]}",
+            "cambio": false
+          }
+        ],
+        "preguntas": 0,
+        "confirmaciones": 0,
+        "texto": "**No. El DSCR sube porque se dejó de desembolsar deuda, no porque el proyecto genere más caja para pagarla.**\n\n- **DSCR mínimo: 1.35x → 2.10x** (`Escenarios!B2:C2`), pero son valores escritos a mano; no hay ninguna fórmula en el libro que los calcule.\n- **Deuda senior desembolsada: 950 → 420 millones de S/** (`B3:C3`). Se desembolsa 530 millones menos, es decir un 56 % menos.\n- **El servicio de la deuda cae con la deuda.** Un DSCR más alto con menor desembolso es el efecto mecánico de comparar la misma caja de operations con una cuota menor. El ratio mejora mientras el proyecto está menos financiado.\n- **Lo que lo pagó el accionista:** faltante de financiamiento de 380 millones de S/ (`C4`) y aporte adicional de accionistas de 380 millones de S/ (`C6`), frente a 0 en la base. Los desembolsos estuvieron suspendidos 14 meses (`C5`).\n- **No cuadra del todo:** la deuda cae 530, pero el faltante es 380. Quedan 150 millones de diferencia que la hoja no explica (quizá menor inversión total en el estrés). No puedo confirmarlo con lo que hay.\n\n**Respuesta:** el proyecto no aguanta mejor el estrés. En el estrés los bancos retiran el financiamiento y el riesgo se traslada al accionista, que tiene que poner 380 millones más y sobrellevar 14 meses sin desembolsos. El 2.10x mide la caja contra una deuda que nunca se desembolsó.\n\nSi quieres, cuando lo pidas, puedo dejarlo registrado en el Backlog como una señal engañosa: hacer que el DSCR se calcule con fórmulas y mostrarlo junto al faltante y el aporte adicional. No he cambiado nada."
+      },
+      "uso": {
+        "llamadas": 4,
+        "entrada": 44669,
+        "salida": 672,
+        "reales": true
+      },
+      "tokens": 45341,
+      "llamadas": 4,
+      "ms": 13884,
+      "bloqueo": ""
+    }
+  ]
+}

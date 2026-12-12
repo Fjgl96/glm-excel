@@ -23,13 +23,22 @@ description: Estándares para construir o modificar modelos financieros en Excel
 - «En uso» = INDEX o CHOOSE con UNA celda selectora (lista desplegable). Todo el modelo lee solo la columna «En uso».
 - Los escenarios deben diferir en los drivers que mueven el resultado (adquisición, precio, churn, margen, capital), no solo en el volumen.
 - Datos externos con fuente, fecha de consulta y si el dato es publicado o estimado.
+- Cada supuesto dice de dónde sale: Proporcionado (lo dio el usuario o un documento), Adoptado (criterio tuyo, con la razón) o Pendiente (falta el dato y va un valor provisional). Agrega una columna «Impacto» (alto, medio o bajo) para los adoptados y pendientes. Resalta los pendientes y cuéntalos en el resumen: el usuario tiene que ver cuánto del resultado descansa en valores provisionales.
+
+## Sensibilidades y puntos de quiebre
+- Un supuesto no se ajusta para llegar a un resultado. Si el DSCR, la TIR o el VAN no dan lo esperado, ese es el hallazgo: repórtalo con lo que lo explica. Si el usuario pide ver qué haría falta, es una sensibilidad aparte, no un cambio en el caso base.
+- Para «cuánto tiene que valer X para que Y llegue a Z» usa buscar_objetivo sobre el supuesto que mueve el driver. Si quieres mover un driver entero (todo el tráfico, todo el CAPEX), crea una celda palanca neutra (= 1) que lo multiplique y busca sobre ella. La palanca queda en 1 en el caso base, con un control «palanca en 1».
+- Si el resultado depende en forma lineal de la entrada (p. ej. el monto de un préstamo con cuotas de capital fijas frente al DSCR de cada año), puedes despejar el límite con una fórmula viva por periodo y tomar el mínimo: se actualiza sola cuando cambian los supuestos. Declara qué ignora (cash sweep, impuesto que no puede ser negativo) y comprueba el resultado poniéndolo en el modelo. Para lo no lineal o para una consulta puntual, usa buscar_objetivo.
+- Cuando el usuario pide un monto o un valor que no cumple, muestra lado a lado su caso y el caso que sí cumple, con las mismas fórmulas, en vez de un selector que esconde uno de los dos.
+- Una tabla de puntos de quiebre o de escenarios guardada como valores lleva la fecha de captura y un control contra el modelo vivo, para que se vea cuando quedó desactualizada.
+- Compara un ratio entre escenarios solo junto con lo que lo explica. Un DSCR que sube en un estrés porque los bancos dejaron de desembolsar no es menos riesgo: va al lado de la deuda, el faltante de financiamiento, el aporte adicional y las curas.
 
 ## Fórmulas
 - Una fórmula por fila, copiada en todas las columnas de periodos (misma fórmula relativa). Nada de valores escritos entre fórmulas.
 - Sin números fijos dentro de fórmulas, salvo 0, 1, 12, 100, 365 y tolerancias de controles. Factores de escenario, horizontes y tasas van en celdas de supuestos.
 - Totales anuales copiables (SUMPRODUCT o SUMIFS sobre la fila de fechas): flujos = suma, saldos = último periodo, tasas = promedio. Nunca un SUM con un rango distinto escrito a mano en cada columna.
 - Rampas: interpolación con la fracción del plazo (inicio + (madurez − inicio) × fracción).
-- Sin plugs que fuercen resultados; si una calibración es necesaria, con su control.
+- Sin plugs que fuercen resultados; si una calibración es necesaria (p. ej. replicar una cifra histórica), con su control y su nota. Calibrar para llegar a un ratio objetivo no es una calibración válida.
 
 ## Controles que de verdad controlan
 - Un control compara DOS CAMINOS DE CÁLCULO INDEPENDIENTES. Válidos: activo vs. pasivo + patrimonio; caja del flujo vs. caja del balance; suma por filas vs. suma por columnas; total del detalle vs. total del resumen calculado por otra vía; saldos que no pueden ser negativos.
@@ -39,6 +48,9 @@ description: Estándares para construir o modificar modelos financieros en Excel
 - Bloque de controles al final: balance cuadra, flujo = variación de caja, saldos que no pueden ser negativos, calibraciones y conciliaciones entre formatos.
 - Cada control: =IF(condición,"OK","REVISAR"); una bandera global que los cuenta; el resumen muestra la bandera y el detalle de qué falla.
 - Las tablas de resultados guardadas (corridas de escenarios) llevan fecha y un control contra el modelo vivo.
+
+## Circularidad
+- Evita el cálculo iterativo. Los intereses van sobre el saldo inicial o sobre el promedio del saldo programado del periodo; el prepago por cash sweep se aplica al cierre y reduce los intereses desde el periodo siguiente. El tamaño de la deuda se calcula con un flujo cuyo impuesto no depende de esos intereses, o se despeja en forma cerrada. Explica la convención en las notas.
 
 ## Unidades
 - Cada fila declara su unidad (en la etiqueta «(S/)», «(personas)», «(h)» o en una columna Unidad), y cada fórmula debe tener sentido dimensional: costo por hora = costo ÷ horas, no personas ÷ horas. diagnostico_libro marca como unidades_sospechosas un monto que sale solo de conteos, tiempos, porcentajes o factores.
