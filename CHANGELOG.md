@@ -2,6 +2,16 @@
 
 Las versiones más nuevas van primero. Cada cambio de comportamiento del agente se mide con GLM real en el [banco de escenarios](docs/guia.md#banco-de-escenarios-con-el-modelo-real) antes de unirse a `main`.
 
+## v0.13.0 (12 de diciembre de 2026)
+
+Busca puntos de quiebre sin tocar los supuestos ([propuesta y medición](docs/propuestas/2026-12-12-buscar-objetivo-y-mapa.md)).
+
+- Nueva herramienta `buscar_objetivo`: encuentra el valor de una entrada con el que una fórmula llega a un objetivo, por ejemplo el tráfico con el que el DSCR baja a 1.20x. Prueba 9 puntos antes de afinar, avisa si no hay cruce, si hay errores o más de un cruce, y deja la entrada como estaba.
+- Cada paso del plan guarda una nota con dónde quedó lo construido, para no perder el mapa en modelos grandes.
+- Reglas nuevas de criterio: no mover supuestos para llegar a un ratio, no leer como mejora un DSCR que sube porque se dejó de financiar, estimar a mano antes de construir un modelo y decir al final qué no se revisó.
+- Los estándares de modelado marcan cada supuesto como proporcionado, adoptado o pendiente, y suman secciones de puntos de quiebre y circularidad.
+- El banco suma dos casos de criterio. Con GLM-5.4 da 211 de 213 (antes 203 de 207), con 4.8 % más tokens.
+
 ## v0.12.1 (11 de diciembre de 2026)
 
 Avisa cuando un resultado depende casi todo de un dato ([propuesta y medición](docs/propuestas/2026-12-11-peso-de-un-componente.md)).

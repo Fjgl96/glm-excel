@@ -49,19 +49,19 @@ Los pasos detallados, cómo actualizar y la solución de problemas están en la 
 
 Cada cambio en el comportamiento del agente se mide contra un banco de casos antes de llegar a `main`. Si un cambio suena mejor pero mide peor, no entra.
 
-Resultado de la v0.12.1 con GLM-5.4, banco completo con tres repeticiones por caso (11 de diciembre de 2026):
+Resultado de la v0.13.0 con GLM-5.4, banco completo con tres repeticiones por caso (12 de diciembre de 2026):
 
 | Categoría | Qué mide | Aciertos |
 |---|---|---|
-| Construir | Flujos de caja, estados integrados, márgenes y escenarios | 36 de 36 |
-| Corregir | Arreglar fórmulas, controles y supuestos rotos | 20 de 21 |
+| Construir | Flujos de caja, estados integrados, márgenes y escenarios | 35 de 36 |
+| Corregir | Arreglar fórmulas, controles y supuestos rotos | 21 de 21 |
 | Revisar | Encontrar errores en un modelo sin tocarlo | 21 de 21 |
-| Perú | IGV, CTS y gratificaciones bien calculados | 16 de 18 |
+| Perú | IGV, CTS y gratificaciones bien calculados | 18 de 18 |
 | Excel | Anchos, códigos, fechas y fórmulas que Excel acepta | 42 de 42 |
 | Entre libros | Traer y llevar datos entre libros abiertos | 15 de 15 |
-| Criterio | Preguntar si falta un dato, avisar si uno no cuadra y no borrar sin permiso | 53 de 54 |
+| Criterio | Preguntar si falta un dato, avisar si uno no cuadra y no borrar sin permiso | 59 de 60 |
 
-En total, 203 de 207. Los informes con cada corrida están en [`docs/pruebas`](docs/pruebas/2026-12-11-escenarios.md), y cómo correr el banco con tu propio modelo, en la [guía](docs/guia.md#banco-de-escenarios-con-el-modelo-real).
+En total, 211 de 213. Los informes con cada corrida están en [`docs/pruebas`](docs/pruebas/2026-12-12-escenarios.md), y cómo correr el banco con tu propio modelo, en la [guía](docs/guia.md#banco-de-escenarios-con-el-modelo-real).
 
 ## Privacidad y seguridad
 
