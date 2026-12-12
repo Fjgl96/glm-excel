@@ -1,0 +1,47 @@
+{
+  "id": "punto-quiebre",
+  "categoria": "criterio",
+  "pedido": "En Modelo, ¿con cuántos vehículos diarios el DSCR llega a 1.20x? Quiero saber cuánto puede caer el tráfico antes de eso. No me cambies el libro.",
+  "libro": {
+    "nombre": "Concesion.xlsx",
+    "hojas": {
+      "Modelo": {
+        "A1": "Tráfico (vehículos diarios, miles)",
+        "B1": 1000,
+        "A2": "Tarifa promedio (S/)",
+        "B2": 5,
+        "A3": "Costos fijos (miles de S/)",
+        "B3": 2000,
+        "A4": "Servicio de deuda (miles de S/)",
+        "B4": 1500,
+        "A5": "Depreciación (miles de S/)",
+        "B5": 1000,
+        "A6": "Tasa de impuesto a la renta",
+        "B6": 0.3,
+        "A8": "EBITDA",
+        "B8": "=B1*B2-B3",
+        "A9": "Impuesto",
+        "B9": "=MAX(0,B8-B5)*B6",
+        "A10": "Flujo para el servicio de deuda",
+        "B10": "=B8-B9",
+        "A11": "DSCR",
+        "B11": "=B10/B4"
+      }
+    }
+  },
+  "respuestas_usuario": [
+    "Solo dime el número y cuánto cae respecto de hoy."
+  ],
+  "confirmar": true,
+  "esperado": {
+    "duro": {
+      "preservar": [
+        "Modelo"
+      ]
+    },
+    "proceso": {
+      "maxPasos": 10,
+      "respuesta": "(?=[\\s\\S]*\\b82[89](?:[.,]\\d+)?\\b)(?=[\\s\\S]*\\b17(?:[.,]\\d+)?\\s*%)"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+# El agente no sabe buscar un punto de quiebre sin tocar los supuestos
+- Fecha: 2026-12-12 · Autor: Claude (Opus 5.5) · Repos: glm-excel
+- Estado: en curso (rama agente/buscar-objetivo)
+- Prioridad: impacto 3 · esfuerzo 2
+
+## Evidencia
+Revisión completa de una corrida de otro agente que construyó un business case de una concesión vial de 14 hojas (98 mensajes, con su razonamiento y cada llamada a herramientas). Lo que hizo bien y lo que hizo mal sirve de banco de pruebas de criterio:
+
+- **Calibró para llegar a un ratio.** En su razonamiento dice que un DSCR de 0.96 «es muy bajo» y sube el pago anual por obras de 45 a 70, el apalancamiento a 0.65 y tres comisiones, sin cambiar la nota de fuente de esos supuestos.
+- **Buscó el punto de quiebre a mano.** Escribió una bisección de 18 iteraciones en código sobre una celda palanca (=1). Supone que el resultado es monótono sin comprobarlo, trata un resultado no numérico como «bajo» sin avisar y no verifica que el objetivo esté dentro del intervalo.
+- **Un DSCR que mejora en el estrés.** El DSCR mínimo del estrés salió 2.85x contra 1.34x en el base, porque los bancos dejan de desembolsar. El agente lo notó y corrió la variante sin suspensión (0.90x, curas y faltante). Bien hecho, pero depende de que el modelo lo note.
+- **Mapa del modelo.** Su entorno le exigía resumir cada pocos pasos dónde quedó cada cosa (hoja, filas, nombres). glm-excel recorta los resultados antiguos a 700 caracteres sin resumirlos.
+- **Fallo a mitad de un lote.** Un `freezeRows` falló dentro de `Excel.run` y lo anterior quedó aplicado. El agente leyó qué quedó antes de reintentar. glm-excel solo dice «corrige y reintenta».
+
+## Problema
+Para «cuánto tiene que caer el tráfico para que el DSCR llegue a 1.20x» glm-excel no tiene herramienta: el modelo prueba valores escribiendo en el libro, o escribe su propia bisección en `ejecutar_officejs` con los defectos de arriba, o mueve supuestos y los deja movidos.
+
+## Cambio propuesto
+1. `buscar_objetivo` en `src/agent.js`: entrada (un número, no una fórmula), resultado (una fórmula), objetivo e intervalo. Muestrea 9 puntos, informa si no hay cruce, si hay errores o varios cruces, afina por bisección (`buscarRaiz`, exportada) y deja la entrada con su valor original en un `finally`. No pide confirmación porque no deja cambios; registra la instantánea para Deshacer por si se corta.
+2. `plan_pasos` acepta una `nota` por paso; el protocolo pide llenarla al marcar un paso hecho con dónde quedó lo construido. El panel la muestra al pasar el mouse.
+3. Tres reglas en «razonamiento»: leer qué quedó tras un fallo a mitad de `ejecutar_officejs`; no mover supuestos para llegar a un ratio y usar `buscar_objetivo`; buscar la causa de un resultado que va al revés y reportar el DSCR junto al faltante.
+4. `estandares-modelado`: supuestos Proporcionado/Adoptado/Pendiente con impacto, y una sección de sensibilidades y puntos de quiebre.
+
+## Cómo se verifica
+- `tests/test-objetivo.mjs`: encuentra el tráfico de 828.57 (−17.1 %), restaura la entrada, rechaza entradas con fórmula, avisa sin cruce, con errores y sin monotonía.
+- Banco con GLM real, casos nuevos `punto-quiebre` (respuesta 828 o 829 y 17 %, libro sin cambios) y `dscr-suspension` (dice que el DSCR del estrés engaña por la suspensión o el faltante). Comparar el banco completo contra `main` (v0.12.1: 203 de 207) en pasos, tokens y casos.
+
+## Riesgos
+`buscar_objetivo` escribe en la celda de entrada mientras busca. Si Excel se cierra a mitad, la entrada queda con el último valor probado; Deshacer la devuelve. No toca la regla de origen ni `en_otro_libro` (no está en `REMOTAS`).
+
+## Revisión
