@@ -2,6 +2,18 @@
 
 Las versiones más nuevas van primero. Cada cambio de comportamiento del agente se mide con GLM real en el [banco de escenarios](docs/guia.md#banco-de-escenarios-con-el-modelo-real) antes de unirse a `main`.
 
+## Próxima versión: panel más claro y accesible (24 de diciembre de 2026)
+
+Sale del panel de revisión de interfaz del 24-dic (hallazgos 7, 8, 11 a 14).
+
+- Colores de estado saturados: las etiquetas de severidad y estado van con relleno y texto blanco (5.3:1 o más), y avisos, errores y tarjetas llevan un borde izquierdo fuerte. Los botones deshabilitados son gris sólido y no transparentes.
+- Bordes de campos y botones visibles (3.4:1) y controles de al menos 28 px de alto.
+- Lector de pantalla: el chat ya no se lee entero mientras llega el texto; se anuncian el inicio, la respuesta final, las confirmaciones, las preguntas y los errores. Las tarjetas tienen nombre, reciben el foco y lo devuelven al cuadro de texto al cerrarse.
+- Botones de solo ícono con nombre (📎, ↻, ×, 👍/👎, quitar adjunto) y campos con etiqueta.
+- Bienvenida más corta, con cuatro sugerencias. Velocidad y Confirmar pasan a «Opciones», con el valor actual a la vista. El botón «PPT» se llama «Cifras a PPT».
+- Respeta «reducir movimiento» y el alto contraste de Windows.
+- Ayudas de error más precisas: Ollama apagado, modelo sin herramientas, sin conexión al proveedor y límites de los modelos gratis.
+
 ## v0.13.0 (12 de diciembre de 2026)
 
 Busca puntos de quiebre sin tocar los supuestos ([propuesta y medición](docs/propuestas/2026-12-12-buscar-objetivo-y-mapa.md)).
