@@ -61,6 +61,7 @@ Campos comunes: `ts`, `app`, `version`, `sesion` (un arranque del servidor), `or
    - la key solo vive en `.env` y en el servidor, nunca en el panel, en los logs ni en git;
    - la regla de origen (`origenPermitido`) no se relaja;
    - las escrituras riesgosas y en otro libro piden confirmación;
+   - Office.js que sale del libro (red, almacenamiento, `eval`) y Python riesgoso se confirman también en el modo «nunca» (`siempreSeConfirma`); `runner.py` corta la red y los archivos del complemento fuera de la carpeta de trabajo;
    - `en_otro_libro` solo acepta las herramientas de `REMOTAS`: sin código ni Python;
    - el panel receptor vuelve a validar cada pedido.
 3. **No subas a git** `.env`, `logs/`, `trabajo/`, `memoria.md` ni `feedback.jsonl`, ni datos de libros del usuario.
