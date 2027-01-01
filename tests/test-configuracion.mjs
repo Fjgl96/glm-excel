@@ -54,8 +54,8 @@ test("validarConfigPanel: URL https o local, modelo sin espacios, key sin espaci
   assert.throws(() => validarConfigPanel({ baseUrl: "https://a.com", model: "m", apiKey: "a b" }), /key/);
   assert.throws(() => validarConfigPanel({ baseUrl: "https://a.com", model: "m" }), /key/);
   // Sin key: se mantiene la guardada solo si es el mismo proveedor; un modelo local no la necesita.
-  assert.equal(validarConfigPanel({ baseUrl: "https://a.com/v1", model: "m2" }, { apiKey: "guardada", host: "a.com" }).apiKey, "guardada");
-  assert.throws(() => validarConfigPanel({ baseUrl: "https://b.com/v1", model: "m" }, { apiKey: "guardada", host: "a.com" }), /key/);
+  assert.equal(validarConfigPanel({ baseUrl: "https://a.com/v1", model: "m2" }, { apiKey: "guardada", baseUrl: "https://a.com/v1" }).apiKey, "guardada");
+  assert.throws(() => validarConfigPanel({ baseUrl: "https://b.com/v1", model: "m" }, { apiKey: "guardada", baseUrl: "https://a.com/v1" }), /key/);
   assert.equal(validarConfigPanel({ baseUrl: "http://localhost:11434/v1", model: "qwen2.5:14b" }).apiKey, "ollama");
 });
 
@@ -311,5 +311,67 @@ test("un pedido se queda con su proveedor y su key aunque se guarde otro en «Mo
     assert.equal(llamadas.length, 2);
     assert.ok(llamadas.every((l) => l.url.startsWith("https://prov-a.test/v1") && l.auth === "Bearer key-vieja-aaaa"), "el reintento fue al mismo proveedor con la misma key: " + JSON.stringify(llamadas));
     assert.ok(!cuerpo.includes("key-vieja-aaaa"), "la key vieja se limpia del error aunque ya no sea la actual: " + cuerpo);
+  } finally { console.log = log; s.close(); }
+});
+
+test("la configuración de Excel ata la key a su URL: una URL del entorno de otro proveedor o inválida no se la lleva", async () => {
+  const { entornoExcel } = await import("../server.mjs");
+  const d = tmp();
+  fs.writeFileSync(path.join(d, ".env"), "LLM_BASE_URL=https://prov-a.test/v1\nLLM_API_KEY=key-a\nLLM_MODEL=m\n");
+  let cfg = getConfig(entornoExcel(d, {}));
+  assert.deepEqual([cfg.baseUrl, cfg.apiKey, cfg.sinKeyPorProveedor, cfg.urlInvalida], ["https://prov-a.test/v1", "key-a", false, false]);
+  cfg = getConfig(entornoExcel(d, { LLM_BASE_URL: "https://prov-b.test/v1" }));
+  assert.deepEqual([cfg.baseUrl, cfg.apiKey, cfg.sinKeyPorProveedor], ["https://prov-b.test/v1", "", true], "la key del .env no viaja a la URL del entorno");
+  cfg = getConfig(entornoExcel(d, { LLM_BASE_URL: "http://prov-a.test/v1" }));
+  assert.deepEqual([cfg.apiKey, cfg.urlInvalida], ["", true], "http fuera de la PC no recibe key");
+  cfg = getConfig(entornoExcel(d, { LLM_BASE_URL: "https://prov-b.test/v1", LLM_API_KEY: "key-b" }));
+  assert.equal(cfg.apiKey, "key-b", "URL y key del entorno van juntas");
+  // Sin URL en ningún lado: la key del .env va con la URL por defecto (Z.ai).
+  fs.writeFileSync(path.join(d, ".env"), "LLM_API_KEY=key-a\n");
+  cfg = getConfig(entornoExcel(d, {}));
+  assert.deepEqual([cfg.baseUrl, cfg.apiKey], ["https://api.z.ai/api/paas/v4", "key-a"]);
+});
+
+test("guardar en «Modelo» con una LLM_BASE_URL del entorno de otro proveedor avisa y sigue con la configuración anterior", async () => {
+  const d = tmp();
+  const envFile = path.join(d, ".env");
+  fs.writeFileSync(envFile, "LLM_BASE_URL=https://prov-a.test/v1\nLLM_API_KEY=key-a\nLLM_MODEL=m\n");
+  const antes = process.env.LLM_BASE_URL;
+  process.env.LLM_BASE_URL = "https://prov-b.test/v1";
+  const cfg = { ...getConfig({ LLM_BASE_URL: "https://prov-a.test/v1", LLM_API_KEY: "key-a", LLM_MODEL: "m" }), envFile };
+  const s = await levantar(cfg, async () => respuesta(200, {}));
+  try {
+    const r = await post(base(s) + "/api/config", { baseUrl: "https://prov-a.test/v1", model: "m2", apiKey: "key-a2" });
+    assert.equal(r.status, 409);
+    assert.match((await r.json()).error, /otro proveedor/);
+    const c = await (await fetchReal(base(s) + "/api/config")).json();
+    assert.equal(c.baseUrl, "https://prov-a.test/v1"); assert.equal(c.model, "m", "sigue la anterior");
+  } finally { if (antes === undefined) delete process.env.LLM_BASE_URL; else process.env.LLM_BASE_URL = antes; s.close(); }
+});
+
+test("un pedido toma la configuración al entrar, aunque «Modelo» cambie mientras llega su cuerpo", async () => {
+  const d = tmp();
+  const envFile = path.join(d, ".env");
+  fs.writeFileSync(envFile, "LLM_BASE_URL=https://prov-a.test/v1\nLLM_API_KEY=key-a-aaaa\nLLM_MODEL=modelo-a\n");
+  const llamadas = [];
+  const fakeFetch = async (url, init) => { llamadas.push({ url, auth: init.headers.Authorization, modelo: JSON.parse(init.body).model }); return respuesta(200, { choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }] }); };
+  const cfg = { ...getConfig({ LLM_BASE_URL: "https://prov-a.test/v1", LLM_API_KEY: "key-a-aaaa", LLM_MODEL: "modelo-a" }), envFile };
+  const s = await levantar(cfg, fakeFetch);
+  const log = console.log; console.log = () => {};
+  try {
+    const resp = new Promise((ok, mal) => {
+      const req = http.request({ host: "127.0.0.1", port: s.address().port, path: "/api/chat", method: "POST", headers: { "Content-Type": "application/json" } }, (res) => { let t = ""; res.on("data", (c) => (t += c)); res.on("end", () => ok({ status: res.statusCode, t })); });
+      req.on("error", mal);
+      req.write('{"messages":[{"role":"user",');
+      // Mientras el cuerpo llega a medias, se guarda otro proveedor.
+      setTimeout(async () => {
+        const g = await post(base(s) + "/api/config", { baseUrl: "https://prov-b.test/v1", model: "modelo-b", apiKey: "key-b-bbbb" });
+        assert.equal(g.status, 200);
+        req.end('"content":"hola"}]}');
+      }, 50);
+    });
+    const r = await resp;
+    assert.equal(r.status, 200);
+    assert.deepEqual(llamadas.map((l) => [l.url.split("/chat")[0], l.auth, l.modelo]), [["https://prov-a.test/v1", "Bearer key-a-aaaa", "modelo-a"]]);
   } finally { console.log = log; s.close(); }
 });

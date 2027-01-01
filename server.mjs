@@ -8,8 +8,8 @@
 // Solo atiende al panel: rechaza pedidos de otras páginas web (Origin) y de otros nombres de host.
 import https from "node:https";
 import { crearBitacora } from "./bitacora.mjs";
-import { leerEnv, escribirEnv } from "./core/env-node.mjs";
-import { validarProveedor, sinSecreto } from "./core/proveedor.mjs";
+import { leerEnv, escribirEnv, cargarEntorno } from "./core/env-node.mjs";
+import { validarProveedor, sinSecreto, normalizarFin, origenProveedor } from "./core/proveedor.mjs";
 import { errorDiagnostico, errorPublico } from "./core/errores.mjs";
 import { REINTENTABLES, pedirConReintento } from "./core/reintento.mjs";
 import http from "node:http";
@@ -49,7 +49,14 @@ const MAX_MEMORIA = 20_000;
 // para las cuatro apps. Se reexportan con sus nombres de siempre para no cambiar el resto del servidor ni las pruebas.
 export const loadEnv = leerEnv;
 
-export function getConfig(env = { ...loadEnv(path.join(ROOT, ".env")), ...process.env }) {
+// El .env y el entorno se juntan con cargarEntorno del core (sin compartir: Excel es el dueño del .env), que ata cada
+// key a la URL de su misma capa: una LLM_BASE_URL del entorno que apunta a otro proveedor no se lleva la key del .env,
+// y una URL inválida (o http fuera de la PC) no recibe key. getConfig lo informa en urlInvalida y sinKeyPorProveedor.
+export function entornoExcel(raiz = ROOT, entorno = process.env) {
+  return cargarEntorno({ raiz, entorno, compartir: false });
+}
+
+export function getConfig(env = entornoExcel()) {
   const baseUrl = (env.LLM_BASE_URL || "https://api.z.ai/api/paas/v4").replace(/\/+$/, "");
   const host = new URL(baseUrl).host;
   const esZai = /(^|\.)z\.ai$|bigmodel\.cn$/.test(host);
@@ -57,6 +64,8 @@ export function getConfig(env = { ...loadEnv(path.join(ROOT, ".env")), ...proces
   return {
     baseUrl,
     host,
+    urlInvalida: !!env.urlInvalida,
+    sinKeyPorProveedor: !!env.sinKeyPorProveedor,
     apiKey: env.LLM_API_KEY || "",
     model: env.LLM_MODEL || (esZai ? "glm-5.4" : "gpt-4o-mini"),
     port: Number(env.PORT || 3000),
@@ -468,7 +477,15 @@ export function entornoPython(exe, base = process.env) {
 function matarProceso(hijo) {
   try { hijo.kill("SIGKILL"); } catch { /* ya terminó */ }
   if (process.platform === "win32" && hijo.pid) {
-    try { spawn("taskkill", ["/pid", String(hijo.pid), "/T", "/F"], { windowsHide: true }).on("error", () => {}); } catch { /* sin taskkill */ }
+    try {
+      // Sin tubos (stdio «ignore»), sin retener el proceso de Node (unref) y con 5 s de plazo: taskkill no queda colgado.
+      const tk = spawn("taskkill", ["/pid", String(hijo.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" });
+      const plazo = setTimeout(() => { try { tk.kill(); } catch { /* ya terminó */ } }, 5000);
+      if (plazo.unref) plazo.unref();
+      tk.on("exit", () => clearTimeout(plazo));
+      tk.on("error", () => clearTimeout(plazo));
+      tk.unref();
+    } catch { /* sin taskkill */ }
   }
 }
 export function correrProceso(cmd, args, o = {}) {
@@ -687,7 +704,7 @@ export function construirPayload(cfg, input) {
 // Lee un stream SSE para el registro (tokens, motivo de fin) sin modificarlo.
 function crearMedidor() {
   let resto = "";
-  const m = { usage: null, finish: null };
+  const m = { usage: null, finish: null, done: false };
   return {
     m,
     feed(texto) {
@@ -697,7 +714,8 @@ function crearMedidor() {
       for (const l of lineas) {
         if (!l.startsWith("data:")) continue;
         const d = l.slice(5).trim();
-        if (!d || d === "[DONE]") continue;
+        if (d === "[DONE]") { m.done = true; continue; }
+        if (!d) continue;
         try {
           const j = JSON.parse(d);
           if (j.usage) m.usage = j.usage;
@@ -710,7 +728,8 @@ function crearMedidor() {
 }
 
 const k = (n) => (n == null ? "?" : n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n));
-function registrar(payload, t0, usage, finish, extra = "") {
+function registrar(payload, t0, usage, finishCrudo, extra = "") {
+  const finish = normalizarFin(finishCrudo);
   const seg = ((Date.now() - t0) / 1000).toFixed(1);
   const razon = usage?.completion_tokens_details?.reasoning_tokens;
   const hora = new Date().toLocaleTimeString();
@@ -817,7 +836,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
       tipo: "llamada_modelo", modelo: payload.model, esfuerzo: payload.reasoning_effort, stream: !!payload.stream, ms: Date.now() - t0,
       mensajes: (payload.messages || []).length, herramientas: (payload.tools || []).length, fotos: contarImagenes(payload.messages) || undefined,
       tokens_entrada: usage?.prompt_tokens, tokens_salida: usage?.completion_tokens, tokens_razonamiento: usage?.completion_tokens_details?.reasoning_tokens,
-      fin: finish, cortado, nivel: cortado ? "aviso" : "info",
+      fin: normalizarFin(finish), cortado, nivel: cortado ? "aviso" : "info",
       pedido: bit.debug ? ultimoPedido(payload) : undefined,
     });
   }
@@ -825,12 +844,14 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
     bit.escribir({ tipo: "llamada_modelo", nivel: "error", modelo: payload.model, status: r.status, ms: Date.now() - t0, error: recortar(r.detalle, 500) });
   }
   // Modelos que rechazaron fotos dentro del mensaje: hasta reiniciar el servidor, sus fotos van por ver_imagen.
+  // Capacidades recordadas por proveedor y modelo (dos proveedores pueden ofrecer un modelo con el mismo nombre).
+  const capacidad = (baseUrl, modelo) => (origenProveedor(baseUrl) || baseUrl) + "|" + modelo;
   const sinFotos = new Set();
   // Modelos que rechazaron el esfuerzo de razonamiento (HTTP 400): el panel lo avisa en «Avanzado».
   const esfuerzoRechazado = new Set();
   async function avisoDeEsfuerzo(datos = cfg, nivel = cfg.reasoningEffort, envia = cfg.sendEffort) {
     if (!envia) return undefined;
-    if (esfuerzoRechazado.has(datos.model)) return `${datos.model} rechazó el esfuerzo de razonamiento, así que Yupana lo quita de cada pedido.`;
+    if (esfuerzoRechazado.has(capacidad(datos.baseUrl, datos.model))) return `${datos.model} rechazó el esfuerzo de razonamiento, así que Yupana lo quita de cada pedido.`;
     const r = await soporteEsfuerzo(fetchImpl, datos, nivel);
     return r.soporta === false ? r.aviso : undefined;
   }
@@ -842,7 +863,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
   const keysUsadas = new Set();
   function proveedorDelPedido() {
     if (cfg.apiKey) keysUsadas.add(cfg.apiKey);
-    return Object.freeze({ baseUrl: cfg.baseUrl, apiKey: cfg.apiKey });
+    return Object.freeze({ ...cfg });
   }
   const secretos = () => [...keysUsadas, cfg.apiKey];
 
@@ -871,7 +892,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
       if (/reasoning/i.test(texto) && (p2.reasoning_effort || p2.reasoning)) {
         delete p2.reasoning_effort; delete p2.reasoning;
         // Queda registrado para avisar en el panel: el esfuerzo que se eligió no llega al modelo.
-        esfuerzoRechazado.add(payload.model);
+        esfuerzoRechazado.add(capacidad(prov.baseUrl, payload.model));
       }
       if (/thinking/i.test(texto)) delete p2.thinking;
       console.log("Aviso: el proveedor rechazó un parámetro opcional; reintento sin él.");
@@ -888,13 +909,13 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
   async function llamarConFotos(payload, original, signal, prov = proveedorDelPedido()) {
     const r = await llamarProveedor(payload, signal, prov);
     if (r.ok || !r.foto) return { r, payload };
-    const p2 = { ...payload, messages: expandirImagenes(cfg, original, { quitar: true }).messages };
+    const p2 = { ...payload, messages: expandirImagenes(prov, original, { quitar: true }).messages };
     const r2 = await llamarProveedor(p2, signal, prov);
     if (r2.ok) {
       const porTamano = r.status === 413 || /too.?large|too.?long|max.?length|context|size|1261/i.test(r.detalle || "");
       const detalle = recortar(String(r.detalle || "").replace(/\s+/g, " "), 160);
-      if (!porTamano && !sinFotos.has(payload.model)) {
-        sinFotos.add(payload.model);
+      if (!porTamano && !sinFotos.has(capacidad(prov.baseUrl, payload.model))) {
+        sinFotos.add(capacidad(prov.baseUrl, payload.model));
         console.log(`[${hora()}] Aviso: ${payload.model} no aceptó fotos en el mensaje (${detalle}). Hasta reiniciar el servidor, las fotos se leen con ver_imagen.`);
       } else if (porTamano) console.log(`[${hora()}] Aviso: las fotos no entraron en el mensaje (${detalle}); envié el pedido sin ellas.`);
       bit.escribir({ tipo: "fotos_rechazadas", nivel: "aviso", modelo: payload.model, status: r.status, por_tamano: porTamano, error: detalle });
@@ -926,7 +947,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
           python: py.disponible ? { disponible: true, version: py.version, libs: py.libs } : py.detectando ? { detectando: true } : { disponible: false, ayuda: AYUDA_PYTHON },
           vision: cfg.visionModels[0] || "",
           // Si el panel puede mandar las fotos dentro del mensaje (si no, el modelo las lee con ver_imagen).
-          imagenesDirectas: cfg.imagenes !== "no" && !sinFotos.has(cfg.model),
+          imagenesDirectas: cfg.imagenes !== "no" && !sinFotos.has(capacidad(cfg.baseUrl, cfg.model)),
         });
       }
 
@@ -957,7 +978,14 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         try {
           escribirEnv(envFile, { LLM_BASE_URL: datos.baseUrl, LLM_API_KEY: datos.apiKey, LLM_MODEL: datos.model, ...(avanzado ? cambiosAvanzado(avanzado) : {}) }, path.join(ROOT, ".env.example"));
         } catch (e) { return send(res, 500, { error: "No pude guardar el archivo .env: " + e.message }); }
-        const nuevo = getConfig({ ...loadEnv(envFile), ...process.env });
+        const nuevo = getConfig(entornoExcel(path.dirname(envFile)));
+        // Una variable de entorno puede mandar sobre el .env: si apunta a otro proveedor o a una URL que no sirve, la
+        // key recién guardada no se usa con ella. Se avisa y se sigue con la configuración anterior.
+        if (nuevo.urlInvalida || nuevo.sinKeyPorProveedor) {
+          return send(res, 409, { error: nuevo.urlInvalida
+            ? "Guardé el .env, pero la variable de entorno LLM_BASE_URL tiene una URL que no sirve (tiene que ser https://). Quítala o corrígela y reinicia Yupana."
+            : "Guardé el .env, pero la variable de entorno LLM_BASE_URL apunta a otro proveedor, así que no uso esta key con él. Quita esa variable o pon también LLM_API_KEY en el entorno, y reinicia Yupana." });
+        }
         for (const k of CAMPOS_PROVEEDOR) cfg[k] = nuevo[k];
         sinFotos.clear();
         const envManda = CLAVES_PANEL.some((k) => process.env[k] !== undefined && process.env[k] !== "");
@@ -1043,6 +1071,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
       // ----- Visión: leer una imagen de la carpeta de trabajo -----
       if (url.pathname === "/api/vision" && req.method === "POST") {
         if (!cfg.apiKey) return send(res, 500, { error: "Falta LLM_API_KEY: conecta tu modelo con el botón «Modelo» del panel." });
+        const prov = proveedorDelPedido();
         const input = await leerJSON(req, 100_000);
         const ruta = resolverTrabajo(cfg.trabajoDir, input.archivo);
         const ext = ruta ? path.extname(ruta).toLowerCase() : "";
@@ -1058,8 +1087,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         const timer = setTimeout(() => ctrl.abort(), 180_000);
         res.on("close", () => { if (!res.writableEnded) ctrl.abort(); });
         try {
-          const prov = proveedorDelPedido();
-          const modelos = cfg.visionModels.length ? cfg.visionModels : [cfg.model];
+          const modelos = prov.visionModels.length ? prov.visionModels : [prov.model];
           let ultimo = null;
           for (let k = 0; k < modelos.length; k++) {
             const payload = { model: modelos[k], messages: mensajes, max_tokens: 16384, stream: false };
@@ -1198,13 +1226,15 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
 
       if (url.pathname === "/api/chat" && req.method === "POST") {
         if (!cfg.apiKey) return send(res, 500, { error: "Falta LLM_API_KEY: conecta tu modelo con el botón «Modelo» del panel." });
+        // La configuración del pedido se toma al entrar, antes de leer el cuerpo: un cambio en «Modelo» mientras llega
+        // el pedido ya no lo alcanza.
+        const prov = proveedorDelPedido();
         const input = await leerJSON(req);
         if (!Array.isArray(input.messages)) return send(res, 400, { error: "Faltan los mensajes" });
-        const prov = proveedorDelPedido();
-        let payload = construirPayload(cfg, input);
+        let payload = construirPayload(prov, input);
         // Fotos del mensaje: se leen de la carpeta de trabajo, o quedan como nota si el modelo no las recibe.
         const original = payload.messages;
-        payload.messages = expandirImagenes(cfg, original, { quitar: cfg.imagenes === "no" || sinFotos.has(payload.model) }).messages;
+        payload.messages = expandirImagenes(prov, original, { quitar: prov.imagenes === "no" || sinFotos.has(capacidad(prov.baseUrl, payload.model)) }).messages;
         const t0 = Date.now();
         const ctrl = new AbortController();
         // Si el panel cancela (botón Detener) o se cierra, se corta también la llamada al proveedor.
@@ -1240,7 +1270,12 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
             medidor.feed(dec.decode(value, { stream: true }));
             res.write(value);
           }
-          registrarLlamada(payload, t0, medidor.m.usage, medidor.m.finish);
+          // Un flujo que termina sin finish_reason ni [DONE] llegó cortado aunque no haya habido error: se avisa al panel
+          // como error, así el agente no ejecuta herramientas a medio escribir y puede volver a intentar.
+          if (!medidor.m.finish && !medidor.m.done) {
+            registrarLlamada(payload, t0, medidor.m.usage, medidor.m.finish, " · cortado: el flujo terminó sin señal de fin");
+            if (!res.destroyed) res.write(`data: ${JSON.stringify({ error: "La respuesta del proveedor llegó incompleta (terminó sin señal de fin). Vuelve a intentarlo." })}\n\n`);
+          } else registrarLlamada(payload, t0, medidor.m.usage, medidor.m.finish);
         } catch (err) {
           // Antes de empezar el stream, el error va al manejador general (respuesta 500 legible).
           if (!res.headersSent) throw err;

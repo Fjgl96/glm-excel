@@ -863,3 +863,38 @@ test("el parámetro rechazado se reconoce aunque el proveedor lo nombre después
     assert.equal(cuerpos.length, 2);
   } finally { console.log = log; s.close(); }
 });
+
+test("un flujo que termina sin finish_reason ni [DONE] se avisa al panel como incompleto", async () => {
+  const cfg = { ...getConfig({ LLM_BASE_URL: "https://ejemplo.test/v1", LLM_API_KEY: "k", LLM_MODEL: "glm-x" }), esperar: async () => {} };
+  const parcial = async () => sse([ev({ choices: [{ delta: { tool_calls: [{ index: 0, id: "c1", function: { name: "escribir", arguments: '{"rango":"A1' } }] } }] })]);
+  const s = await levantar(cfg, parcial);
+  const log = console.log; console.log = () => {};
+  try {
+    const r = await fetchReal(base(s) + "/api/chat", { method: "POST", body: JSON.stringify({ messages: [{ role: "user", content: "hola" }], stream: true }) });
+    const cuerpo = await r.text();
+    assert.match(cuerpo, /llegó incompleta/);
+    // El agente lee ese aviso como error: no devuelve la herramienta a medio escribir.
+    await assert.rejects(A.llamarModelo([{ role: "user", content: "hola" }], { stream: true, baseUrl: base(s), fetch: fetchReal }), /incompleta/);
+  } finally { console.log = log; s.close(); }
+  // Con [DONE] o con finish_reason, la respuesta es completa.
+  const s2 = await levantar(cfg, async () => sse([ev({ choices: [{ delta: { content: "ok" } }] }), "data: [DONE]\n\n"]));
+  try {
+    const cuerpo = await (await fetchReal(base(s2) + "/api/chat", { method: "POST", body: JSON.stringify({ messages: [{ role: "user", content: "hola" }], stream: true }) })).text();
+    assert.ok(!/incompleta/.test(cuerpo));
+  } finally { s2.close(); }
+});
+
+test("un finish_reason inventado por el proveedor no llega a la bitácora ni a la consola", async () => {
+  const MARCA = "marcador-confidencial-fin";
+  const cfg = { ...getConfig({ LLM_BASE_URL: "https://ejemplo.test/v1", LLM_API_KEY: "k", LLM_MODEL: "glm-x" }), esperar: async () => {} };
+  const raro = async () => new Response(JSON.stringify({ choices: [{ finish_reason: MARCA, message: { role: "assistant", content: "ok" } }] }), { status: 200 });
+  const handler = createHandler(cfg, raro);
+  const s = await new Promise((ok) => { const x = http.createServer(handler); x.listen(0, "127.0.0.1", () => ok(x)); });
+  const log = console.log; const consola = []; console.log = (...a) => consola.push(a.join(" "));
+  try {
+    await (await fetchReal(base(s) + "/api/chat", { method: "POST", body: JSON.stringify({ messages: [{ role: "user", content: "hola" }] }) })).text();
+    const bitacora = JSON.stringify(handler.bitacora.consultar({ n: 1000 }));
+    assert.ok(!bitacora.includes(MARCA) && bitacora.includes('"fin":"otro"'), bitacora);
+    assert.ok(!consola.join("\n").includes(MARCA));
+  } finally { console.log = log; s.close(); }
+});

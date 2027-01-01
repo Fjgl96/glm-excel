@@ -30,8 +30,12 @@ Instalación en dos pasos:
   - Detener corta en el acto la espera de un reintento.
   - Cada pedido al modelo se queda con el proveedor y la key que había al empezar, también en sus reintentos: si se guarda otro en «Modelo» mientras tanto, solo lo usan los pedidos nuevos.
   - Si el proveedor corta la respuesta ya empezada, el panel recibe un motivo fijo («se cortó la conexión», «dejó de enviar datos») y nunca el texto del error; la bitácora guarda el diagnóstico sin la key. Un error inesperado del servidor tampoco devuelve la key.
+  - La configuración al arrancar y al guardar en «Modelo» sale de `cargarEntorno` del core: una `LLM_BASE_URL` del entorno que apunta a otro proveedor no se lleva la key del `.env`, y una URL http fuera de la PC no recibe key. Si al guardar una variable de entorno lo impide, «Modelo» lo avisa y sigue la configuración anterior.
+  - La configuración del pedido se toma al entrar, antes de leer su cuerpo. Lo que se recuerda de cada modelo (que no acepta fotos o esfuerzo) se guarda por proveedor y modelo.
+  - Un streaming que termina sin `finish_reason` ni `[DONE]` se avisa al panel como respuesta incompleta, y el agente no ejecuta herramientas a medio escribir.
+  - Solo los motivos de fin conocidos (`stop`, `length`, `tool_calls`…) llegan a la bitácora y la consola; cualquier otro queda como «otro».
   - El rechazo de un parámetro opcional se reconoce en el cuerpo completo del error, aunque el proveedor lo nombre después de los primeros 2000 caracteres.
-- Python: al Detener o al agotarse el tiempo, si Windows no confirma que el proceso terminó, a los 3 s se cierran sus tubos y el servidor queda libre. Un taskkill que no está o falla ya no tumba el servidor.
+- Python: al Detener o al agotarse el tiempo, si Windows no confirma que el proceso terminó, a los 3 s se cierran sus tubos y el servidor queda libre. Un taskkill que no está o falla ya no tumba el servidor, y corre sin tubos, con 5 s de plazo y sin retener el proceso de Node.
 - Pruebas: las de instalación arman las rutas con `fileURLToPath` (en Windows duplicaban la unidad) y la suite corre también en Node 18 y en Windows.
 
 ## Próxima versión: panel más claro y accesible (24 de diciembre de 2026)
