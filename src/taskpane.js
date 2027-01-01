@@ -78,6 +78,25 @@
   function alFinal() { var c = $("chat"); if (pegadoAbajo) c.scrollTop = c.scrollHeight; }
   function agregar(nodo, padre) { (padre || $("chat")).appendChild(nodo); alFinal(); return nodo; }
   function mensaje(clase, texto, padre) { return agregar(el("div", "msg " + clase, texto), padre); }
+  // Lector de pantalla: el chat ya no se anuncia entero mientras llega el texto; aquí van solo los momentos clave.
+  var temporizadorAnuncio = null;
+  function anunciar(texto) {
+    var z = $("anuncios");
+    if (!z) return;
+    clearTimeout(temporizadorAnuncio);
+    z.textContent = "";
+    temporizadorAnuncio = setTimeout(function () { z.textContent = recortar(texto, 400); }, 60);
+  }
+  var idTarjeta = 0;
+  // Tarjeta que espera una respuesta: grupo con nombre, foco en su primer botón y aviso al lector de pantalla.
+  function hacerAccesible(t, titulo, aviso) {
+    titulo.id = "tarjeta-" + (++idTarjeta);
+    t.setAttribute("role", "group");
+    t.setAttribute("aria-labelledby", titulo.id);
+    anunciar(aviso + ": " + titulo.textContent);
+    setTimeout(function () { var b = t.querySelector("button"); if (b) { try { b.focus({ preventScroll: true }); } catch (e) { b.focus(); } } }, 0);
+  }
+  function devolverFoco() { try { $("entrada").focus(); } catch (e) { /* sin foco */ } }
   function mostrarPaquetePresentacion(padre, paquete) {
     var tarjeta = el("section", "msg bot");
     tarjeta.appendChild(el("strong", "", "Paquete para PowerPoint"));
@@ -554,7 +573,14 @@
   function motivoRiesgo(nombre, args) {
     if (nombre === "en_otro_libro") return "Escribe en otro libro («" + (args.libro || "") + "»), que no estás viendo. Podrás deshacerlo desde el panel de ese libro." + (args.argumentos && args.argumentos.sobrescribir ? " Sobrescribe celdas con contenido." : "");
     if (args && args.sobrescribir) return "Sobrescribe celdas que ya tienen contenido.";
-    if (nombre === "ejecutar_officejs" && A.esRiesgosa(nombre, args)) return "El código modifica, inserta o borra contenido del libro.";
+    if (nombre === "ejecutar_officejs" && A.siempreSeConfirma && A.siempreSeConfirma(nombre, args)) return "Este código intenta conectarse a internet, al servidor local o al almacenamiento del navegador, o correr otro código. Eso no hace falta para trabajar en el libro: revísalo bien antes de aplicarlo.";
+    if (nombre === "ejecutar_officejs" && A.esRiesgosa(nombre, args)) {
+      var otros = A.metodosNoReconocidos ? A.metodosNoReconocidos(args && args.codigo) : [];
+      return otros.length
+        ? "El código usa operaciones que pueden cambiar datos (" + otros.slice(0, 5).join(", ") + "). Deshacer revierte valores y fórmulas, no el formato."
+        : "El código modifica, inserta o borra contenido del libro. Deshacer revierte valores y fórmulas, no el formato.";
+    }
+    if (nombre === "guardar_preferencia") return "La recordaré en todas las conversaciones futuras. Puedes borrarla en el archivo memoria.md.";
     if (nombre === "ejecutar_python") {
       return A.pythonRiesgoso && A.pythonRiesgoso(args && args.codigo)
         ? "Este código usa el sistema, la red, módulos poco habituales o rutas fuera de la carpeta de trabajo. Revísalo antes de aplicarlo."
@@ -566,7 +592,7 @@
   function tarjetaConfirmar(vista, nombre, args, lote) {
     return new Promise(function (resolve) {
       var t = agregar(el("div", "tarjeta"), padreTarjeta(vista));
-      t.appendChild(el("strong", null, nombre === "ejecutar_python" ? "¿Ejecuto este código Python?" : nombre === "en_otro_libro" ? "¿Aplico este cambio en «" + (args.libro || "otro libro") + "»?" : "¿Aplico este cambio?"));
+      var titulo = t.appendChild(el("strong", null, nombre === "ejecutar_python" ? "¿Ejecuto este código Python?" : nombre === "guardar_preferencia" ? "¿Guardo esta preferencia?" : nombre === "en_otro_libro" ? "¿Aplico este cambio en «" + (args.libro || "otro libro") + "»?" : "¿Aplico este cambio?"));
       t.appendChild(el("div", null, describir(nombre, args)));
       var motivo = motivoRiesgo(nombre, args);
       if (motivo) t.appendChild(el("div", "motivo", motivo));
@@ -580,7 +606,9 @@
         if (hecho) return;
         hecho = true;
         quitarPendiente(reg);
+        var teniaFoco = t.contains(document.activeElement);
         t.remove();
+        if (teniaFoco) devolverFoco();
         resolve(v);
       }
       reg.cerrar = function () { fin(false); };
@@ -590,13 +618,14 @@
       t.appendChild(acc);
       pendientes.push(reg);
       alFinal();
+      hacerAccesible(t, titulo, "Necesito tu confirmación");
     });
   }
 
   function tarjetaPregunta(vista, args) {
     return new Promise(function (resolve) {
       var t = agregar(el("div", "tarjeta"), padreTarjeta(vista));
-      t.appendChild(el("strong", null, String(args.pregunta || "¿Cómo sigo?")));
+      var titulo = t.appendChild(el("strong", null, String(args.pregunta || "¿Cómo sigo?")));
       var acc = el("div", "acciones");
       var otra = el("div", "otra");
       var reg = { tipo: "pregunta" };
@@ -605,8 +634,10 @@
         if (hecho) return;
         hecho = true;
         quitarPendiente(reg);
+        var teniaFoco = t.contains(document.activeElement);
         acc.remove();
         otra.remove();
+        if (teniaFoco) devolverFoco();
         t.classList.add("cerrada");
         t.appendChild(el("div", "resultado", v ? "Respondiste: " + v : "Sin respuesta"));
         resolve(v);
@@ -619,6 +650,7 @@
       var inp = el("input");
       inp.type = "text";
       inp.placeholder = "Otra respuesta…";
+      inp.setAttribute("aria-label", "Otra respuesta");
       var ok = boton("Responder", "", function () { if (inp.value.trim()) fin(inp.value.trim()); });
       inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); ok.click(); } });
       otra.appendChild(inp);
@@ -627,6 +659,7 @@
       t.appendChild(otra);
       pendientes.push(reg);
       alFinal();
+      hacerAccesible(t, titulo, "Tengo una pregunta");
     });
   }
 
@@ -634,6 +667,7 @@
   // fb (opcional): { tipo, pedido, respuesta, item, herrs } para el 👍/👎 de esta respuesta.
   function pie(vista, uso, t0, fb) {
     var herrs = (fb && fb.herrs) || vista.herrs || [];
+    anunciar("Listo. " + (vista.ultimoTexto || ""));
     bitacora("turno", { modo: (fb && fb.tipo) || "chat", ok: true, segundos: Math.round((Date.now() - t0) / 100) / 10, pasos: uso && uso.llamadas,
       tokens_entrada: uso && uso.entrada, tokens_salida: uso && uso.salida, tokens_reales: uso && uso.reales,
       herramientas: herrs.length, fallidas: herrs.filter(function (h) { return !h.ok; }).length, limite: !!(fb && fb.limite),
@@ -683,10 +717,15 @@
     var down = boton("👎", "", function () { elegir(-1); });
     up.title = "Me sirvió";
     down.title = "No me sirvió: cuéntame qué corregir";
+    up.setAttribute("aria-label", "Me sirvió"); down.setAttribute("aria-label", "No me sirvió");
+    up.setAttribute("aria-pressed", "false"); down.setAttribute("aria-pressed", "false");
     var nota = el("span", "fb-nota");
     caja.appendChild(up); caja.appendChild(down); caja.appendChild(nota);
     var abierta = null;
-    function marcar(v) { up.classList.toggle("elegido", v > 0); down.classList.toggle("elegido", v < 0); }
+    function marcar(v) {
+      up.classList.toggle("elegido", v > 0); down.classList.toggle("elegido", v < 0);
+      up.setAttribute("aria-pressed", String(v > 0)); down.setAttribute("aria-pressed", String(v < 0));
+    }
     function elegir(v) {
       marcar(v);
       if (v > 0) {
@@ -704,6 +743,7 @@
       c.appendChild(el("strong", null, v < 0 ? "¿Qué estuvo mal o qué esperabas?" : "¿Algo que quieras comentar?"));
       var txt = el("textarea");
       txt.rows = 2;
+      txt.setAttribute("aria-label", "Tu comentario");
       txt.placeholder = v < 0 ? "Ej.: el total no cuadra con el estado de cuenta; usa la columna Importe, no Saldo." : "Tu comentario";
       c.appendChild(txt);
       var lbl = el("label"), cb = el("input");
@@ -753,10 +793,13 @@
   }
 
   function ayudaPara(msg) {
-    if (/servidor local|Failed to fetch|NetworkError|Load failed/i.test(msg)) return "Abre Abrir-Asistente-GLM.cmd o tu acceso directo del escritorio (o ejecuta npm start en la carpeta del complemento) y pulsa Reintentar.";
-    if (/\b40[13]\b|api key|unauthori|authenticat/i.test(msg)) return "Revisa LLM_API_KEY en el archivo .env y vuelve a abrir el servidor.";
-    if (/\b429\b|rate|quota|insufficient|balance|saldo|cuota/i.test(msg)) return "El proveedor limitó las llamadas o no hay saldo. Espera un momento o revisa tu cuenta.";
-    if (/model/i.test(msg) && /not|exist|invalid|no existe/i.test(msg)) return "Revisa LLM_MODEL en .env (por ejemplo glm-5.4 o glm-5.3).";
+    if (/11434|ollama/i.test(msg) && /fetch failed|ECONNREFUSED|connect/i.test(msg)) return "No encuentro Ollama. Ábrelo (o ejecuta «ollama serve») y pulsa Reintentar.";
+    if (/servidor local|Failed to fetch|NetworkError|Load failed/i.test(msg)) return "Abre «Abrir-Asistente-GLM.cmd» en la carpeta del complemento (o ejecuta npm start ahí) y pulsa Reintentar.";
+    if (/fetch failed|ECONNREFUSED|ENOTFOUND|ETIMEDOUT/i.test(msg)) return "El servidor local no llegó a tu proveedor. Revisa tu internet y LLM_BASE_URL en el archivo .env.";
+    if (/LLM_API_KEY|\b40[13]\b|api[ _-]?key|unauthori|authenticat/i.test(msg)) return "Revisa LLM_API_KEY en el archivo .env y vuelve a abrir el servidor.";
+    if (/\b429\b|rate|quota|insufficient|balance|saldo|cuota/i.test(msg)) return "El proveedor limitó las llamadas o no hay saldo. Espera un momento o revisa tu cuenta. Los modelos gratis suelen tener un límite diario bajo.";
+    if (/tool|function call/i.test(msg) && /support|not|unsupported|no admite/i.test(msg)) return "Este modelo no usa herramientas (tool calling) y el asistente las necesita. Elige otro modelo en LLM_MODEL.";
+    if (/model/i.test(msg) && /not|exist|invalid|no existe/i.test(msg)) return "Revisa LLM_MODEL en el archivo .env: tiene que ser el nombre exacto que da tu proveedor (por ejemplo glm-5.4 en Z.ai).";
     return "";
   }
 
@@ -780,8 +823,12 @@
     $("deshacer").disabled = ocupado || !n;
     $("prepararPpt").disabled = ocupado;
     $("deshacer").title = n ? "Revierte " + n + " cambio(s) del último pedido que modificó el libro" : "No hay cambios para deshacer";
+    var foco = document.activeElement;
     $("enviar").hidden = ocupado;
     $("detener").hidden = !ocupado;
+    // Si el botón con el foco se oculta, el foco pasa al que aparece en su lugar.
+    if (ocupado && foco === $("enviar")) $("detener").focus();
+    else if (!ocupado && foco === $("detener")) $("enviar").focus();
     $("nuevo").disabled = ocupado;
     Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (b) { b.disabled = ocupado; });
     var marcados = idsSeleccionados().length;
@@ -799,7 +846,7 @@
     $("deshacer").disabled = true;
     pegadoAbajo = true;
     var t = agregar(el("div", "tarjeta"));
-    t.appendChild(el("strong", null, "¿Deshago el último pedido?"));
+    var titulo = t.appendChild(el("strong", null, "¿Deshago el último pedido?"));
     t.appendChild(el("div", "motivo", "Restauro las celdas que cambió (" + n + " cambio" + (n === 1 ? "" : "s") +
       ") y elimino las hojas que creó. El formato no se revierte."));
     var acc = el("div", "acciones");
@@ -814,10 +861,12 @@
       }
       t.classList.add("cerrada");
       actualizarBotones();
+      devolverFoco();
     }));
-    acc.appendChild(boton("Cancelar", "sec", function () { t.remove(); actualizarBotones(); }));
+    acc.appendChild(boton("Cancelar", "sec", function () { t.remove(); actualizarBotones(); devolverFoco(); }));
     t.appendChild(acc);
     alFinal();
+    hacerAccesible(t, titulo, "Confirma");
   }
 
   function detener() {
@@ -918,6 +967,8 @@
     actualizarBotones();
     var vista = { cont: agregar(el("div", "turno")), paso: null, ultimoTexto: "" };
     var t0 = Date.now();
+    $("chat").setAttribute("aria-busy", "true");
+    anunciar("Trabajando en tu pedido");
     try {
       await recursosListos;
       await trabajo(vista, t0);
@@ -926,9 +977,10 @@
         segundos: Math.round((Date.now() - t0) / 100) / 10, error: errorTexto(e), pedido: String(textoMostrado || "").slice(0, 500) });
       cerrarPaso(vista);
       A.repararHistorial(historial);
-      if (e && e.name === "AbortError") { if (op.alAbortar) op.alAbortar(vista); else ofrecerContinuar(vista, "Detenido. Lo que ya hice queda en el libro (puedes usar Deshacer)."); }
-      else mostrarError(vista, e, op.reintentar);
+      if (e && e.name === "AbortError") { if (op.alAbortar) op.alAbortar(vista); else ofrecerContinuar(vista, "Detenido. Lo que ya hice queda en el libro (puedes usar Deshacer)."); anunciar("Detenido"); }
+      else { mostrarError(vista, e, op.reintentar); anunciar("No pude terminar: " + errorTexto(e)); }
     } finally {
+      $("chat").removeAttribute("aria-busy");
       cerrarPendientes();
       paquetePermitido = false;
       paquetePreparado = null;
@@ -1179,6 +1231,7 @@
       cb.type = "checkbox";
       cb.checked = !!seleccion[it.id];
       cb.title = "Marcar para implementar";
+      cb.setAttribute("aria-label", "Marcar " + it.id + " para implementar");
       cb.addEventListener("click", function (e) { e.stopPropagation(); });
       cb.addEventListener("change", function () { if (cb.checked) seleccion[it.id] = true; else delete seleccion[it.id]; actualizarBotones(); });
       s.appendChild(cb);
@@ -1207,6 +1260,7 @@
       var inp = el("input");
       inp.type = "text";
       inp.placeholder = "¿Qué falta o qué está mal?";
+      inp.setAttribute("aria-label", "Qué falta o qué está mal en " + it.id);
       var ok = boton("Reabrir", "chico", async function () {
         if (ocupado) { mensaje("sistema", "Espera a que termine el pedido en curso para reabrir " + it.id + "."); return; }
         ok.disabled = true;
@@ -1251,6 +1305,7 @@
   }
   function mostrarBacklog(ver) {
     $("backlog").hidden = !ver;
+    $("verBacklog").setAttribute("aria-expanded", String(!!ver));
     if (ver) refrescarBacklog();
   }
   function idsSeleccionados() {
@@ -1357,6 +1412,7 @@
       if (info) chip.appendChild(el("span", "adj-info", recortar(info, 40)));
       var x = boton("×", "", function () { adjuntos = adjuntos.filter(function (b) { return b !== a; }); pintarAdjuntos(); });
       x.title = "Quitar";
+      x.setAttribute("aria-label", "Quitar " + a.nombre);
       chip.appendChild(x);
       c.appendChild(chip);
     });
@@ -1437,8 +1493,17 @@
     var prefs = leerPrefs();
     elegirOpcion($("velocidad"), prefs.velocidad);
     elegirOpcion($("confirmacion"), prefs.confirmacion);
-    $("velocidad").addEventListener("change", guardarPrefs);
-    $("confirmacion").addEventListener("change", guardarPrefs);
+    function resumirOpciones() {
+      var v = $("velocidad"), c = $("confirmacion");
+      $("opcionesResumen").textContent = "· " + v.options[v.selectedIndex].text + " · confirmar: " + c.options[c.selectedIndex].text.toLowerCase();
+    }
+    resumirOpciones();
+    $("velocidad").addEventListener("change", function () { guardarPrefs(); resumirOpciones(); });
+    $("confirmacion").addEventListener("change", function () {
+      guardarPrefs();
+      resumirOpciones();
+      if ($("confirmacion").value === "nunca") mensaje("aviso", "Con «Nunca» aplico los cambios en el libro sin preguntarte. Igual te pregunto antes de correr Python riesgoso o código que se conecte fuera del libro.");
+    });
     $("form").addEventListener("submit", function (e) { e.preventDefault(); enviar(); });
     $("entrada").addEventListener("keydown", function (e) {
       if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); enviar(); }
