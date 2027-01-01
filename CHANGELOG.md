@@ -2,6 +2,15 @@
 
 Las versiones más nuevas van primero. Cada cambio de comportamiento del agente se mide con GLM real en el [banco de escenarios](docs/guia.md#banco-de-escenarios-con-el-modelo-real) antes de unirse a `main`.
 
+## v0.13.2 (1 de enero de 2027)
+
+Confirmaciones por lista blanca y reintento ante límites del proveedor (etapa 1 del análisis de la lógica de decisión).
+
+- `ejecutar_officejs` se confirma si usa cualquier método que no sea de lectura o formato. Antes `copyFrom`, `sort.apply`, `replaceAll`, `autoFill`, `moveTo`, `merge` o `rows.add` cambiaban datos sin tarjeta.
+- Deshacer también revierte lo que escribe `ejecutar_officejs`: guarda una instantánea de las hojas que nombra el código. Si no puede cubrirlo todo, el resultado lo avisa.
+- La tarjeta dice qué operaciones del código pueden cambiar datos.
+- Un 429 o un 5xx del proveedor se reintenta hasta dos veces con espera, en lugar de terminar el pedido. Queda en la bitácora como `reintento_proveedor`.
+
 ## v0.13.1 (24 de diciembre de 2026)
 
 Cierra dos caminos para que un texto inyectado en una celda o un adjunto corra código sin que lo veas (revisión de seguridad del 24-dic).

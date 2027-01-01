@@ -41,6 +41,7 @@ Campos comunes: `ts`, `app`, `version`, `sesion` (un arranque del servidor), `or
 |---|---|---|
 | `inicio` | servidor | puerto, https, proveedor, modelo, key (sí/no), python, guias, skills, node |
 | `llamada_modelo` | servidor | modelo, esfuerzo, stream, ms, mensajes, herramientas, tokens_entrada, tokens_salida, tokens_razonamiento, fin, cortado, status y error si falló |
+| `reintento_proveedor` | servidor | modelo, intento, motivo (`http 429`, `http 503`, `red`…): el proveedor limitó o falló y se reintentó con espera |
 | `vision`, `python` | servidor | ms o segundos, ok, error |
 | `entre_libros` | servidor | libro_origen, destino, herramienta, ms, ok, error |
 | `bloqueado` | servidor | ruta y origen del pedido rechazado por la regla de origen. `de_prueba` si lo provocó la prueba integral |
