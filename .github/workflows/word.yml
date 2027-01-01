@@ -1,0 +1,20 @@
+name: Yupana para Word
+on:
+  push:
+    branches: [main]
+    paths: ['word/**', '.github/workflows/word.yml', 'bitacora.mjs']
+  pull_request:
+    paths: ['word/**', '.github/workflows/word.yml', 'bitacora.mjs']
+jobs:
+  npm-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: word
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Sin dependencias: solo Node. Compara bitacora.mjs con el de glm-excel (carpeta de arriba).
+      - run: npm test
