@@ -23,7 +23,12 @@ Instalación en dos pasos:
   - El máximo de tokens elegido es la base de cada paso del agente; si el modelo se corta dos veces, sube al doble (hasta 65536, o se queda en tu valor si ya es mayor).
 - Las ayudas de error sobre la key, el proveedor o el nombre del modelo mandan al botón **Modelo** y ya no a editar el `.env` y reiniciar el servidor.
 - Rutas nuevas del servidor: `POST /api/config` (guarda solo `LLM_BASE_URL`, `LLM_API_KEY` y `LLM_MODEL`, y respeta el resto del `.env`) y `POST /api/config/probar`. Las dos aceptan solo pedidos del panel, como el resto.
-- **Base común yupana-core** (carpeta `core/`): la lectura y escritura del `.env`, la validación de «Modelo» y el reintento ante 429 y 5xx ahora vienen de [yupana-core](https://github.com/Fjgl96/yupana-core), la misma copia que usan Word, PowerPoint y el navegador. Mismo comportamiento, y el `.env` ahora acepta la marca BOM que pone el Bloc de notas (antes la primera clave se leía mal).
+- **Base común yupana-core** (carpeta `core/`): la lectura y escritura del `.env`, la validación de «Modelo» y el reintento ante 429 y 5xx ahora vienen de [yupana-core](https://github.com/Fjgl96/yupana-core), la misma copia que usan Word, PowerPoint y el navegador. Cambios que trae:
+  - El `.env` reconoce `export CLAVE=valor`, ignora nombres que no son claves válidas y quita la marca BOM de forma explícita. Si el archivo existe pero no se puede leer, el servidor avisa con un error en lugar de arrancar como si estuviera vacío.
+  - Al guardar desde «Modelo», una clave repetida en el `.env` queda en una sola línea, así lo que se lee después es lo que se guardó. La escritura es atómica.
+  - Los errores del proveedor se limpian de la key en cuanto se leen, antes de llegar al panel, la consola o la bitácora. Lo mismo el error general del servidor.
+  - Detener corta en el acto la espera de un reintento.
+- Pruebas: las de instalación arman las rutas con `fileURLToPath` (en Windows duplicaban la unidad) y la suite corre también en Node 18 y en Windows.
 
 ## Próxima versión: panel más claro y accesible (24 de diciembre de 2026)
 

@@ -26,6 +26,33 @@ jobs:
       - run: npm test
         working-directory: glm-excel
 
+  compatibilidad:
+    # package.json promete Node 18 y la mayoría usa Windows: la suite corre también así (sin Python, sus pruebas se saltan).
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            node: 18
+          - os: windows-latest
+            node: 18
+          - os: windows-latest
+            node: 22
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: glm-excel
+      - uses: actions/checkout@v4
+        with:
+          repository: Fjgl96/glm-ppt
+          path: glm-ppt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+        working-directory: glm-excel
+
   panel-en-navegador:
     # El panel completo en Chromium, con Office y el proveedor simulados (npm run e2e). No gasta API.
     runs-on: ubuntu-latest

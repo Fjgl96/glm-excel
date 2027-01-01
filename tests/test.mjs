@@ -141,6 +141,27 @@ test("proxy reintenta ante 429 y 5xx del proveedor con espera, y no ante 401", a
   } finally { s2.close(); }
 });
 
+test("un error del proveedor que repite la key no la muestra en el panel, la consola ni la bitácora", async () => {
+  const KEY = "sk-marcador-secreto-987654";
+  const cfg = { ...getConfig({ LLM_BASE_URL: "https://ejemplo.test/v1", LLM_API_KEY: KEY, LLM_MODEL: "glm-x" }), esperar: async () => {} };
+  const eco = async (_u, init) => new Response(JSON.stringify({ error: { message: `Invalid key ${init.headers.Authorization.replace("Bearer ", "")} para este modelo` } }), { status: 400 });
+  const handler = createHandler(cfg, eco);
+  const s = await new Promise((ok) => { const x = http.createServer(handler); x.listen(0, "127.0.0.1", () => ok(x)); });
+  const consola = [];
+  const log = console.log, err = console.error;
+  console.log = (...a) => consola.push(a.join(" ")); console.error = (...a) => consola.push(a.join(" "));
+  try {
+    const r = await fetchReal(base(s) + "/api/chat", { method: "POST", body: JSON.stringify({ messages: [{ role: "user", content: "hola" }] }) });
+    const cuerpo = await r.text();
+    assert.equal(r.status, 400);
+    assert.ok(cuerpo.includes("Invalid key"), "el detalle útil sigue llegando");
+    assert.ok(!cuerpo.includes(KEY), "la key no llega al panel: " + cuerpo);
+    const bitacora = JSON.stringify(handler.bitacora.consultar({ n: 1000 }));
+    assert.ok(!bitacora.includes(KEY), "la key no llega a la bitácora");
+    assert.ok(!consola.join("\n").includes(KEY), "la key no llega a la consola");
+  } finally { console.log = log; console.error = err; s.close(); }
+});
+
 test("proxy sin key devuelve un error claro", async () => {
   const s = await levantar(getConfig({}), async () => { throw new Error("no debería llamar"); });
   try {

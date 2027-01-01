@@ -9,7 +9,8 @@
 import https from "node:https";
 import { crearBitacora } from "./bitacora.mjs";
 import { leerEnv, escribirEnv } from "./core/env-node.mjs";
-import { validarProveedor } from "./core/proveedor.mjs";
+import { validarProveedor, sinSecreto } from "./core/proveedor.mjs";
+import { errorDiagnostico } from "./core/errores.mjs";
 import { REINTENTABLES, pedirConReintento } from "./core/reintento.mjs";
 import http from "node:http";
 import fs from "node:fs";
@@ -185,7 +186,7 @@ export async function probarProveedor(fetchImpl, { baseUrl, model, apiKey, host 
   const body = { model, messages: [{ role: "user", content: "Responde solo: ok" }], max_tokens: 64, stream: false };
   if (esZai) body.thinking = { type: "disabled" };
   const t0 = Date.now();
-  const limpiar = (t) => String(t || "").split(apiKey).join("…").replace(/\s+/g, " ").slice(0, 240);
+  const limpiar = (t) => sinSecreto(t, apiKey, 240);
   let r;
   try {
     r = await fetchImpl(`${baseUrl}/chat/completions`, {
@@ -839,7 +840,8 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
     } });
     let r = await pedir(payload);
     if (r.ok) return { ok: true, resp: r };
-    let texto = await r.text();
+    // El cuerpo del error se limpia de la key en cuanto se lee: de aquí va al panel, a la consola y a la bitácora.
+    let texto = sinSecreto(await r.text(), cfg.apiKey, 2000);
     // Si el proveedor no acepta tool_stream, reasoning_effort o thinking, reintenta sin ellos.
     if (r.status === 400 && (payload.tool_stream || payload.reasoning_effort || payload.reasoning || payload.thinking) &&
         /tool_stream|reasoning|clear_thinking|thinking|unrecognized|unknown|not support|invalid param/i.test(texto)) {
@@ -854,7 +856,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
       console.log("Aviso: el proveedor rechazó un parámetro opcional; reintento sin él.");
       r = await pedir(p2);
       if (r.ok) return { ok: true, resp: r };
-      texto = await r.text();
+      texto = sinSecreto(await r.text(), cfg.apiKey, 2000);
     }
     return { ok: false, status: r.status, detalle: texto.slice(0, 2000), foto: rechazoDeFoto(r.status, payload) };
   }
@@ -1238,7 +1240,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
     } catch (err) {
       if (res.headersSent) { try { res.end(); } catch { /* ignore */ } return; }
       if (err instanceof JsonInvalido) return send(res, 400, { error: "JSON inválido" });
-      bit.escribir({ tipo: "error_servidor", nivel: "error", ruta: (() => { try { return new URL(req.url, "https://localhost").pathname; } catch { return "?"; } })(), error: recortar(String(err?.stack || err?.message || err), 800) });
+      bit.escribir({ tipo: "error_servidor", nivel: "error", ruta: (() => { try { return new URL(req.url, "https://localhost").pathname; } catch { return "?"; } })(), error: errorDiagnostico(err, { secretos: cfg.apiKey, largo: 800 }) });
       return send(res, 500, { error: String(err?.message || err) });
     }
   };

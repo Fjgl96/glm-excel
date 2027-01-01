@@ -5,6 +5,7 @@ import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { createHandler, getConfig, loadEnv, escribirEnv, validarConfigPanel, probarProveedor, validarAvanzado, cambiosAvanzado, modoEsfuerzo, construirPayload } from "../server.mjs";
 
 const fetchReal = globalThis.fetch;
@@ -140,7 +141,7 @@ test("probarProveedor avisa cuando no hay conexión", async () => {
 });
 
 test("el instalador de Windows apunta a archivos que existen y se lee bien en Windows PowerShell", () => {
-  const raiz = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
+  const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
   const cmd = fs.readFileSync(path.join(raiz, "Instalar-Yupana.cmd"), "utf8");
   assert.match(cmd, /scripts\\instalar\.ps1/);
   const bytes = fs.readFileSync(path.join(raiz, "scripts/instalar.ps1"));
@@ -156,7 +157,7 @@ test("el instalador de Windows apunta a archivos que existen y se lee bien en Wi
 });
 
 test("el paquete de Windows junta Excel, Word y PowerPoint con nombres que el instalador reconoce", () => {
-  const raiz = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
+  const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
   const ps = fs.readFileSync(path.join(raiz, "scripts/instalar.ps1"), "utf8");
   const sh = fs.readFileSync(path.join(raiz, "scripts/armar-paquete.sh"), "utf8");
   const cmd = fs.readFileSync(path.join(raiz, "scripts/paquete/Instalar-Yupana.cmd"), "utf8");
