@@ -16,6 +16,11 @@ Instalación en dos pasos:
 - **Conectar el modelo desde el panel**: la primera vez, o con el botón **Modelo**, eliges proveedor, URL, modelo y key, con un botón para probar la conexión. Se guarda en `.env` y el servidor la usa sin reiniciar. La key nunca vuelve al panel.
 - **Descarga única**: `Yupana-Windows.zip` trae Excel, Word y PowerPoint en carpetas hermanas, con un `Instalar-Yupana.cmd` arriba. Lo arma `scripts/armar-paquete.sh` y el flujo «Paquete de Windows» lo publica en la versión «descarga» con cada cambio en `main` y cada lunes. El instalador crea también el acceso directo de Word.
 - **Sin modelo conectado, el panel avisa antes de empezar**: un pedido, «Revisar modelo» o «Implementar» no leen el libro ni llaman al modelo; muestran un aviso con el botón **Conectar modelo** y abren la configuración. El pedido se queda en la caja.
+- **Sección «Avanzado» en «Modelo»** (plegada): temperatura, máximo de tokens y esfuerzo de razonamiento, con un botón para volver a los valores por defecto. Se guardan en el mismo `.env` (`LLM_TEMPERATURE`, `LLM_MAX_TOKENS`, `LLM_REASONING_EFFORT` y `LLM_SEND_EFFORT`) y se aplican sin reiniciar.
+  - El esfuerzo tiene seis opciones: por defecto del proveedor, según «Velocidad», bajo, medio o alto siempre, y no enviar. **Cambio de comportamiento:** un nivel fijo en `LLM_REASONING_EFFORT` ahora manda sobre «Velocidad»; antes solo aplicaba a llamadas que no traían esfuerzo.
+  - Con OpenRouter el esfuerzo va como `reasoning: { effort }`, que es el campo que OpenRouter lee; antes se mandaba `reasoning_effort` y se perdía.
+  - El panel avisa cuando el modelo ignora el esfuerzo: en OpenRouter lo consulta en la lista de modelos (no razona, o no acepta ese nivel), y con cualquier proveedor cuando rechaza el parámetro con un error 400.
+  - El máximo de tokens elegido es la base de cada paso del agente; si el modelo se corta dos veces, sube al doble (hasta 65536, o se queda en tu valor si ya es mayor).
 - Las ayudas de error sobre la key, el proveedor o el nombre del modelo mandan al botón **Modelo** y ya no a editar el `.env` y reiniciar el servidor.
 - Rutas nuevas del servidor: `POST /api/config` (guarda solo `LLM_BASE_URL`, `LLM_API_KEY` y `LLM_MODEL`, y respeta el resto del `.env`) y `POST /api/config/probar`. Las dos aceptan solo pedidos del panel, como el resto.
 

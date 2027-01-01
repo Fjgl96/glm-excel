@@ -15,6 +15,18 @@
     { id: "otro", nombre: "Otro compatible con OpenAI", url: "", modelo: "", nota: "Cualquier proveedor con /chat/completions y tool calling." },
   ];
 
+  // Esfuerzo de razonamiento: valor que guarda el servidor y texto del selector.
+  var ESFUERZOS = [["", "Por defecto del proveedor"], ["auto", "Según «Velocidad» (Opciones)"], ["low", "Bajo, siempre"],
+    ["medium", "Medio, siempre"], ["high", "Alto, siempre"], ["no", "No enviar"]];
+  var NOTAS_ESFUERZO = {
+    "": "Con Z.ai cada paso pide el suyo según «Velocidad»; a los demás proveedores no se les envía.",
+    auto: "Cada paso usa el nivel de «Velocidad» y sube cuando corrige un error.",
+    low: "Fijo en todos los pasos: «Velocidad» deja de cambiar cuánto piensa el modelo.",
+    medium: "Fijo en todos los pasos: «Velocidad» deja de cambiar cuánto piensa el modelo.",
+    high: "Fijo en todos los pasos: «Velocidad» deja de cambiar cuánto piensa el modelo. Tarda más y gasta más tokens.",
+    no: "No se envía: el modelo razona como venga por defecto.",
+  };
+
   var estado = { config: null, autoAbierto: false, ocupado: false };
   function $(id) { return document.getElementById(id); }
 
@@ -40,6 +52,19 @@
       '<label for="cfUrl">URL de la API</label><input type="text" id="cfUrl" autocomplete="off" spellcheck="false" placeholder="https://…/v1">' +
       '<label for="cfModelo">Modelo</label><input type="text" id="cfModelo" autocomplete="off" spellcheck="false" placeholder="glm-5.4">' +
       '<label for="cfKey">API key</label><input type="password" id="cfKey" autocomplete="off" spellcheck="false">' +
+      '<details id="cfAvanzado" class="cf-avanzado"><summary>Avanzado</summary>' +
+      '<label for="cfTemperatura">Temperatura</label>' +
+      '<input type="number" id="cfTemperatura" min="0" max="2" step="0.1" inputmode="decimal" placeholder="La del proveedor">' +
+      '<p class="muted cf-nota">De 0 a 2. Más baja, respuestas más estables; vacío usa la que recomienda el proveedor.</p>' +
+      '<label for="cfMaxTokens">Máximo de tokens por respuesta</label>' +
+      '<input type="number" id="cfMaxTokens" min="1024" max="131072" step="1024" inputmode="numeric" placeholder="32768">' +
+      '<p class="muted cf-nota">Incluye lo que el modelo razona antes de responder. Vacío: 32768.</p>' +
+      '<label for="cfEsfuerzo">Esfuerzo de razonamiento</label>' +
+      '<select id="cfEsfuerzo">' + ESFUERZOS.map(function (e) { return '<option value="' + e[0] + '">' + e[1] + "</option>"; }).join("") + "</select>" +
+      '<p id="cfNotaEsfuerzo" class="muted cf-nota"></p>' +
+      '<p id="cfAvisoEsfuerzo" class="cf-aviso" role="status" aria-live="polite" hidden></p>' +
+      '<button type="button" id="cfDefecto" class="sec chico">Volver a los valores por defecto</button>' +
+      "</details>" +
       '<div class="cf-botones"><button type="button" id="cfProbar" class="sec">Probar conexión</button><button type="submit" id="cfGuardar">Guardar</button></div>' +
       '<p id="cfResultado" class="cf-resultado" role="status" aria-live="polite"></p>' +
       "</form>";
@@ -47,6 +72,12 @@
     $("cfCerrar").addEventListener("click", cerrar);
     $("cfProbar").addEventListener("click", function () { enviar("/api/config/probar"); });
     $("cfForm").addEventListener("submit", function (e) { e.preventDefault(); enviar("/api/config"); });
+    $("cfEsfuerzo").addEventListener("change", notaEsfuerzo);
+    $("cfDefecto").addEventListener("click", function () {
+      $("cfTemperatura").value = ""; $("cfMaxTokens").value = ""; $("cfEsfuerzo").value = "";
+      notaEsfuerzo(); avisoEsfuerzo("");
+      resultado("Valores por defecto listos: pulsa Guardar para aplicarlos.", "");
+    });
     return sec;
   }
 
@@ -66,6 +97,24 @@
     $("cfKey").placeholder = local ? "No hace falta para un modelo en tu PC" : (c.hasKey && host && host === c.provider ? "Ya hay una key guardada; déjalo vacío para mantenerla" : "Pega aquí tu API key");
   }
 
+  function notaEsfuerzo() { $("cfNotaEsfuerzo").textContent = NOTAS_ESFUERZO[$("cfEsfuerzo").value] || ""; }
+  function avisoEsfuerzo(texto) {
+    var a = $("cfAvisoEsfuerzo");
+    a.textContent = texto ? "Ojo: " + texto : "";
+    a.hidden = !texto;
+    if (texto) $("cfAvanzado").open = true;
+  }
+  function leerAvanzado() { return { temperatura: $("cfTemperatura").value, maxTokens: $("cfMaxTokens").value, esfuerzo: $("cfEsfuerzo").value }; }
+  function ponerAvanzado(a) {
+    a = a || {};
+    $("cfTemperatura").value = a.temperatura || "";
+    $("cfMaxTokens").value = a.maxTokens || "";
+    $("cfEsfuerzo").value = ESFUERZOS.some(function (e) { return e[0] === a.esfuerzo; }) ? a.esfuerzo : "";
+    notaEsfuerzo();
+    // Se abre solo si algo está fijado, para que se vea que no son los valores por defecto.
+    $("cfAvanzado").open = !!(a.temperatura || a.maxTokens || a.esfuerzo);
+  }
+
   function resultado(texto, clase) { var r = $("cfResultado"); r.textContent = texto; r.className = "cf-resultado " + (clase || ""); }
 
   async function enviar(ruta) {
@@ -76,16 +125,18 @@
     resultado(guardar ? "Guardando…" : "Probando con una pregunta corta…", "");
     try {
       var r = await fetch(ruta, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ baseUrl: $("cfUrl").value, model: $("cfModelo").value, apiKey: $("cfKey").value }) });
+        body: JSON.stringify({ baseUrl: $("cfUrl").value, model: $("cfModelo").value, apiKey: $("cfKey").value, avanzado: leerAvanzado() }) });
       var j = await r.json().catch(function () { return {}; });
       if (!r.ok) { resultado(j.error || "No se pudo (HTTP " + r.status + ").", "mal"); return; }
+      avisoEsfuerzo(j.avisoEsfuerzo || "");
       if (!guardar) { resultado(j.ok ? j.mensaje : j.error, j.ok ? "ok" : "mal"); return; }
+      if (j.avanzado) ponerAvanzado(j.avanzado);
       $("cfKey").value = "";
       estado.config = Object.assign({}, estado.config || {}, j);
       actualizarPlaceholderKey();
       resultado("Listo: Yupana usa " + j.model + " de " + j.provider + "." + (j.aviso ? " " + j.aviso : ""), j.aviso ? "mal" : "ok");
       document.dispatchEvent(new CustomEvent("yupana-config-guardada", { detail: j }));
-      if (!j.aviso) setTimeout(function () { if ($("cfResultado").className.indexOf("ok") >= 0) cerrar(); }, 2500);
+      if (!j.aviso && !j.avisoEsfuerzo) setTimeout(function () { if ($("cfResultado").className.indexOf("ok") >= 0) cerrar(); }, 2500);
     } catch (e) {
       resultado("El servidor local no responde. Ábrelo con el acceso directo de Yupana y vuelve a intentar.", "mal");
     } finally {
@@ -106,6 +157,8 @@
     $("cfUrl").value = c.baseUrl || p.url;
     $("cfModelo").value = c.model || p.modelo;
     $("cfTitulo").textContent = c.hasKey ? "Tu modelo" : "Conecta tu modelo";
+    ponerAvanzado(c.avanzado);
+    avisoEsfuerzo(c.avisoEsfuerzo || "");
     actualizarPlaceholderKey();
     resultado(c.envManda ? "Una variable de entorno de Windows manda sobre el .env: lo que guardes aquí no tendrá efecto hasta borrarla." : "", c.envManda ? "mal" : "");
     sec.hidden = false;

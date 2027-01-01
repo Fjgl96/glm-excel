@@ -68,8 +68,17 @@ export function getConfig(env = { ...loadEnv(path.join(ROOT, ".env")), ...proces
     model: env.LLM_MODEL || (esZai ? "glm-5.4" : "gpt-4o-mini"),
     port: Number(env.PORT || 3000),
     maxTokens: Number(env.LLM_MAX_TOKENS || 32768),
-    // Esfuerzo por defecto si el panel no indica uno (las funciones de celda usan "low").
+    // Esfuerzo fijo: si LLM_REASONING_EFFORT tiene un valor, manda sobre el que pide cada paso (el selector
+    // «Velocidad»). Vacío: cada paso elige (low, o high tras un error) y las funciones de celda usan "low".
     reasoningEffort: ESFUERZOS.has(env.LLM_REASONING_EFFORT) ? env.LLM_REASONING_EFFORT : "",
+    // OpenRouter no lee reasoning_effort: el esfuerzo va como reasoning: { effort }.
+    campoEsfuerzo: /(^|\.)openrouter\.ai$/.test(host) ? "reasoning" : "reasoning_effort",
+    // Valores tal como están en el .env, para que el panel muestre qué está fijado y qué va por defecto.
+    avanzado: {
+      temperatura: env.LLM_TEMPERATURE === undefined ? "" : String(env.LLM_TEMPERATURE),
+      maxTokens: env.LLM_MAX_TOKENS === undefined ? "" : String(env.LLM_MAX_TOKENS),
+      esfuerzo: modoEsfuerzo(env),
+    },
     // Solo se envía reasoning_effort / tool_stream a proveedores que lo entienden.
     sendEffort: bool(env.LLM_SEND_EFFORT, esZai || Boolean(env.LLM_REASONING_EFFORT)),
     toolStream: bool(env.LLM_TOOL_STREAM, esZai),
@@ -99,11 +108,80 @@ export function getConfig(env = { ...loadEnv(path.join(ROOT, ".env")), ...proces
   };
 }
 
+// ---------- Opciones avanzadas del modelo (sección «Avanzado» del panel) ----------
+// El esfuerzo de razonamiento se guarda con dos variables: LLM_REASONING_EFFORT (nivel fijo) y LLM_SEND_EFFORT
+// (si se envía). El panel las ve como un solo selector:
+//   ""      por defecto: Z.ai recibe el esfuerzo de cada paso; los demás proveedores no reciben nada;
+//   "auto"  se envía el de cada paso, según el selector «Velocidad»;
+//   "low" | "medium" | "high"  fijo en todos los pasos;
+//   "no"    no se envía nunca.
+export const MODOS_ESFUERZO = ["", "auto", "low", "medium", "high", "no"];
+export function modoEsfuerzo(env = {}) {
+  if (ESFUERZOS.has(env.LLM_REASONING_EFFORT) && ["low", "medium", "high"].includes(env.LLM_REASONING_EFFORT)) return env.LLM_REASONING_EFFORT;
+  const envio = String(env.LLM_SEND_EFFORT ?? "").trim();
+  if (envio === "") return "";
+  return /^(1|true|si|sí|yes)$/i.test(envio) ? "auto" : "no";
+}
+export function validarAvanzado(input = {}) {
+  const t = String(input.temperatura ?? "").trim().replace(",", ".");
+  if (t !== "" && !(/^\d+(\.\d+)?$/.test(t) && Number(t) >= 0 && Number(t) <= 2)) throw new Error("La temperatura va de 0 a 2 (vacío: la del proveedor).");
+  const m = String(input.maxTokens ?? "").trim();
+  if (m !== "" && !(/^\d+$/.test(m) && Number(m) >= 1024 && Number(m) <= 131072)) throw new Error("El máximo de tokens va de 1024 a 131072 (vacío: 32768).");
+  const e = String(input.esfuerzo ?? "");
+  if (!MODOS_ESFUERZO.includes(e)) throw new Error("Esfuerzo de razonamiento no válido.");
+  return { temperatura: t === "" ? "" : String(Number(t)), maxTokens: m, esfuerzo: e };
+}
+// Cambios al .env para un avanzado validado. Vacío quiere decir «por defecto».
+export function cambiosAvanzado(a) {
+  const fijo = ["low", "medium", "high"].includes(a.esfuerzo);
+  return {
+    LLM_TEMPERATURE: a.temperatura,
+    LLM_MAX_TOKENS: a.maxTokens,
+    LLM_REASONING_EFFORT: fijo ? a.esfuerzo : "",
+    LLM_SEND_EFFORT: a.esfuerzo === "" ? "" : a.esfuerzo === "no" ? "false" : "true",
+  };
+}
+
+// ¿El modelo acepta el esfuerzo de razonamiento? En OpenRouter lo dice su lista de modelos (GET /models): un
+// modelo sin el campo «reasoning» lo ignora. En otros proveedores solo se sabe si lo rechazan (HTTP 400).
+// Devuelve { soporta: true | false | null, aviso }. null: no se pudo saber.
+// Lista de modelos de OpenRouter, por cliente HTTP y URL base, durante una hora.
+const cacheModelos = new WeakMap();
+const HORA_MS = 60 * 60 * 1000;
+export async function soporteEsfuerzo(fetchImpl, { baseUrl, host, model }, nivel = "") {
+  if (!/(^|\.)openrouter\.ai$/.test(String(host || ""))) return { soporta: null };
+  if (!cacheModelos.has(fetchImpl)) cacheModelos.set(fetchImpl, new Map());
+  const porUrl = cacheModelos.get(fetchImpl);
+  const guardado = porUrl.get(baseUrl);
+  let lista = guardado && Date.now() - guardado.t < HORA_MS ? guardado.lista : null;
+  if (!lista) {
+    try {
+      const r = await fetchImpl(`${baseUrl}/models`, { signal: AbortSignal.timeout(15_000) });
+      if (!r.ok) return { soporta: null };
+      lista = (await r.json())?.data;
+      if (!Array.isArray(lista)) return { soporta: null };
+      porUrl.set(baseUrl, { t: Date.now(), lista });
+    } catch { return { soporta: null }; }
+  }
+  const m = lista.find((x) => x && x.id === model);
+  if (!m) return { soporta: null };
+  const rz = m.reasoning;
+  const porParametros = Array.isArray(m.supported_parameters) && m.supported_parameters.includes("reasoning");
+  if (!rz && !porParametros) return { soporta: false, aviso: `${model} no razona en OpenRouter: el esfuerzo de razonamiento se ignora.` };
+  const niveles = Array.isArray(rz?.supported_efforts) ? rz.supported_efforts : null;
+  if (nivel && niveles && niveles.length && !niveles.includes(nivel)) {
+    return { soporta: false, aviso: `${model} no acepta el esfuerzo «${nivel}» en OpenRouter (acepta: ${niveles.join(", ")}).` };
+  }
+  return { soporta: true };
+}
+
 // ---------- Conectar el modelo desde el panel (sin editar .env a mano) ----------
 // Solo se tocan LLM_BASE_URL, LLM_API_KEY y LLM_MODEL; el resto del .env (comentarios y otras
 // variables) queda igual. La key nunca vuelve al panel.
 const CLAVES_PANEL = ["LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL"];
-const CAMPOS_PROVEEDOR = ["baseUrl", "host", "apiKey", "model", "sendEffort", "toolStream", "thinking", "clearThinking", "visionModels", "reasoningEffort"];
+const CAMPOS_PROVEEDOR = ["baseUrl", "host", "apiKey", "model", "sendEffort", "toolStream", "thinking", "clearThinking", "visionModels", "reasoningEffort",
+  "campoEsfuerzo", "temperature", "maxTokens", "avanzado"];
+const CLAVES_AVANZADO = ["LLM_TEMPERATURE", "LLM_MAX_TOKENS", "LLM_REASONING_EFFORT", "LLM_SEND_EFFORT"];
 const esHostLocal = (h) => HOSTS_LOCALES.has(String(h || "").toLowerCase());
 
 export function validarConfigPanel(input = {}, actual = {}) {
@@ -622,8 +700,12 @@ export function construirPayload(cfg, input) {
   };
   if (input.temperature != null) payload.temperature = input.temperature;
   else if (cfg.temperature != null && !Number.isNaN(cfg.temperature)) payload.temperature = cfg.temperature;
-  const esfuerzo = ESFUERZOS.has(input.reasoning_effort) ? input.reasoning_effort : cfg.reasoningEffort;
-  if (cfg.sendEffort && esfuerzo) payload.reasoning_effort = esfuerzo;
+  // Un esfuerzo fijo en el .env manda; si no, el que pide el paso.
+  const esfuerzo = cfg.reasoningEffort || (ESFUERZOS.has(input.reasoning_effort) ? input.reasoning_effort : "");
+  if (cfg.sendEffort && esfuerzo) {
+    if (cfg.campoEsfuerzo === "reasoning") payload.reasoning = { effort: esfuerzo };
+    else payload.reasoning_effort = esfuerzo;
+  }
   if (cfg.thinking) {
     payload.thinking = { type: cfg.thinking };
     if (cfg.clearThinking && cfg.thinking === "enabled") payload.thinking.clear_thinking = true;
@@ -796,6 +878,14 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
   }
   // Modelos que rechazaron fotos dentro del mensaje: hasta reiniciar el servidor, sus fotos van por ver_imagen.
   const sinFotos = new Set();
+  // Modelos que rechazaron el esfuerzo de razonamiento (HTTP 400): el panel lo avisa en «Avanzado».
+  const esfuerzoRechazado = new Set();
+  async function avisoDeEsfuerzo(datos = cfg, nivel = cfg.reasoningEffort, envia = cfg.sendEffort) {
+    if (!envia) return undefined;
+    if (esfuerzoRechazado.has(datos.model)) return `${datos.model} rechazó el esfuerzo de razonamiento, así que Yupana lo quita de cada pedido.`;
+    const r = await soporteEsfuerzo(fetchImpl, datos, nivel);
+    return r.soporta === false ? r.aviso : undefined;
+  }
   const rechazoDeFoto = (status, payload) => (status === 400 || status === 413 || status === 422) && contarImagenes(payload.messages) > 0;
 
   // Devuelve { ok, resp } o { ok:false, status, detalle, foto } (foto: el rechazo pudo ser por las fotos del mensaje).
@@ -813,11 +903,15 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
     if (r.ok) return { ok: true, resp: r };
     let texto = await r.text();
     // Si el proveedor no acepta tool_stream, reasoning_effort o thinking, reintenta sin ellos.
-    if (r.status === 400 && (payload.tool_stream || payload.reasoning_effort || payload.thinking) &&
-        /tool_stream|reasoning_effort|clear_thinking|thinking|unrecognized|unknown|not support|invalid param/i.test(texto)) {
+    if (r.status === 400 && (payload.tool_stream || payload.reasoning_effort || payload.reasoning || payload.thinking) &&
+        /tool_stream|reasoning|clear_thinking|thinking|unrecognized|unknown|not support|invalid param/i.test(texto)) {
       const p2 = { ...payload };
       delete p2.tool_stream;
-      if (/reasoning_effort/i.test(texto)) delete p2.reasoning_effort;
+      if (/reasoning/i.test(texto) && (p2.reasoning_effort || p2.reasoning)) {
+        delete p2.reasoning_effort; delete p2.reasoning;
+        // Queda registrado para avisar en el panel: el esfuerzo que se eligió no llega al modelo.
+        esfuerzoRechazado.add(payload.model);
+      }
       if (/thinking/i.test(texto)) delete p2.thinking;
       console.log("Aviso: el proveedor rechazó un parámetro opcional; reintento sin él.");
       r = await pedir(p2);
@@ -866,6 +960,8 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
           model: cfg.model, provider: cfg.host, baseUrl: cfg.baseUrl, hasKey: Boolean(cfg.apiKey),
           // Si alguna variable de entorno manda sobre el .env, lo que se guarde desde el panel no tendría efecto.
           envManda: CLAVES_PANEL.some((k) => process.env[k] !== undefined && process.env[k] !== ""), effort: cfg.sendEffort, maxTokens: cfg.maxTokens, version: VERSION,
+          avanzado: cfg.avanzado, avanzadoEnvManda: CLAVES_AVANZADO.some((k) => process.env[k] !== undefined && process.env[k] !== ""),
+          avisoEsfuerzo: await avisoDeEsfuerzo(),
           python: py.disponible ? { disponible: true, version: py.version, libs: py.libs } : py.detectando ? { detectando: true } : { disponible: false, ayuda: AYUDA_PYTHON },
           vision: cfg.visionModels[0] || "",
           // Si el panel puede mandar las fotos dentro del mensaje (si no, el modelo las lee con ver_imagen).
@@ -879,6 +975,14 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         let datos;
         try { datos = validarConfigPanel(input, cfg); } catch (e) { return send(res, 400, { error: e.message }); }
         const r = await probarProveedor(fetchImpl, datos);
+        if (r.ok && input.avanzado) {
+          try {
+            const a = validarAvanzado(input.avanzado), e = cambiosAvanzado(a);
+            const envia = e.LLM_SEND_EFFORT === "" ? /(^|\.)z\.ai$|bigmodel\.cn$/.test(datos.host) : e.LLM_SEND_EFFORT === "true";
+            const aviso = await avisoDeEsfuerzo(datos, e.LLM_REASONING_EFFORT, envia);
+            if (aviso) r.avisoEsfuerzo = aviso;
+          } catch (err) { return send(res, 400, { error: err.message }); }
+        }
         bit.escribir({ tipo: "config_probar", nivel: r.ok ? "info" : "aviso", proveedor: datos.host, modelo: datos.model, ok: r.ok, error: r.ok ? undefined : recortar(r.error, 300) });
         console.log(`[${hora()}] Prueba de conexión · ${datos.model} en ${datos.host} · ${r.ok ? "ok" : "falló"}`);
         return send(res, 200, r);
@@ -886,19 +990,23 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
       if (url.pathname === "/api/config" && req.method === "POST") {
         const input = await leerJSON(req, 10_000);
         let datos;
-        try { datos = validarConfigPanel(input, cfg); } catch (e) { return send(res, 400, { error: e.message }); }
+        let avanzado = null;
+        try { datos = validarConfigPanel(input, cfg); if (input.avanzado) avanzado = validarAvanzado(input.avanzado); } catch (e) { return send(res, 400, { error: e.message }); }
         const envFile = cfg.envFile || path.join(ROOT, ".env");
         try {
-          escribirEnv(envFile, { LLM_BASE_URL: datos.baseUrl, LLM_API_KEY: datos.apiKey, LLM_MODEL: datos.model }, path.join(ROOT, ".env.example"));
+          escribirEnv(envFile, { LLM_BASE_URL: datos.baseUrl, LLM_API_KEY: datos.apiKey, LLM_MODEL: datos.model, ...(avanzado ? cambiosAvanzado(avanzado) : {}) }, path.join(ROOT, ".env.example"));
         } catch (e) { return send(res, 500, { error: "No pude guardar el archivo .env: " + e.message }); }
         const nuevo = getConfig({ ...loadEnv(envFile), ...process.env });
         for (const k of CAMPOS_PROVEEDOR) cfg[k] = nuevo[k];
         sinFotos.clear();
         const envManda = CLAVES_PANEL.some((k) => process.env[k] !== undefined && process.env[k] !== "");
-        bit.escribir({ tipo: "config_guardada", proveedor: cfg.host, modelo: cfg.model, env_manda: envManda || undefined });
+        const avanzadoManda = avanzado && CLAVES_AVANZADO.some((k) => process.env[k] !== undefined && process.env[k] !== "");
+        bit.escribir({ tipo: "config_guardada", proveedor: cfg.host, modelo: cfg.model, env_manda: envManda || avanzadoManda || undefined,
+          avanzado: avanzado ? { temperatura: avanzado.temperatura || undefined, max_tokens: avanzado.maxTokens || undefined, esfuerzo: avanzado.esfuerzo || undefined } : undefined });
         console.log(`[${hora()}] Configuración guardada desde el panel · ${cfg.model} en ${cfg.host}`);
-        return send(res, 200, { ok: true, model: cfg.model, provider: cfg.host, baseUrl: cfg.baseUrl, hasKey: Boolean(cfg.apiKey),
-          aviso: envManda ? "Se guardó en .env, pero una variable de entorno de Windows manda sobre él. Bórrala para que este cambio tenga efecto." : undefined });
+        return send(res, 200, { ok: true, model: cfg.model, provider: cfg.host, baseUrl: cfg.baseUrl, hasKey: Boolean(cfg.apiKey), avanzado: cfg.avanzado,
+          avisoEsfuerzo: await avisoDeEsfuerzo(),
+          aviso: envManda || avanzadoManda ? "Se guardó en .env, pero una variable de entorno de Windows manda sobre él. Bórrala para que este cambio tenga efecto." : undefined });
       }
 
       // ----- Archivos y fotos (carpeta de trabajo) -----

@@ -169,6 +169,12 @@
     }
   }
 
+  // «Máximo de tokens» de la sección Avanzado: si lo fijaste, cada paso parte de ese valor.
+  function salidaElegida() {
+    var n = configActual && configActual.avanzado ? Number(configActual.avanzado.maxTokens) : 0;
+    return n > 0 ? n : undefined;
+  }
+
   // Al guardar proveedor, modelo o key desde «Modelo», se refresca la línea de estado.
   document.addEventListener("yupana-config-guardada", function () { verEstado(); });
 
@@ -1047,6 +1053,7 @@
         velocidad: $("velocidad").value,
         confirmacion: $("confirmacion").value,
         signal: controlador.signal,
+        max_tokens: salidaElegida(),
       }, ganchos(vista));
       cerrarPaso(vista);
       var nuevoTexto = r.notaDiagnostico && r.texto === vista.ultimoTexto + "\n\n" + r.notaDiagnostico ? r.notaDiagnostico : r.texto;
@@ -1068,7 +1075,7 @@
     return { textosSkills: textosSkills, skills: skills, memoria: memoria, guias: guias };
   }
   function opcionesRol(extra) {
-    var o = { velocidad: $("velocidad").value, confirmacion: $("confirmacion").value, signal: controlador.signal };
+    var o = { velocidad: $("velocidad").value, confirmacion: $("confirmacion").value, signal: controlador.signal, max_tokens: salidaElegida() };
     Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; });
     return o;
   }

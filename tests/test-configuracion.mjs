@@ -5,7 +5,7 @@ import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { createHandler, getConfig, loadEnv, escribirEnv, validarConfigPanel, probarProveedor } from "../server.mjs";
+import { createHandler, getConfig, loadEnv, escribirEnv, validarConfigPanel, probarProveedor, validarAvanzado, cambiosAvanzado, modoEsfuerzo, construirPayload } from "../server.mjs";
 
 const fetchReal = globalThis.fetch;
 function levantar(cfg, fetchImpl) {
@@ -174,4 +174,112 @@ test("probarProveedor no espera el cuerpo de una respuesta 2xx lenta", async () 
   const r = await probarProveedor(async () => new Response(lento, { status: 200 }), { baseUrl: "https://a.test/v1", model: "m", apiKey: "k", host: "a.test" });
   assert.equal(r.ok, true);
   assert.ok(Date.now() - t0 < 2000, "responde sin esperar el cuerpo");
+});
+
+test("Avanzado: valida temperatura, máximo de tokens y esfuerzo, y vacío es «por defecto»", () => {
+  assert.deepEqual(validarAvanzado({ temperatura: "0,3", maxTokens: "16384", esfuerzo: "high" }), { temperatura: "0.3", maxTokens: "16384", esfuerzo: "high" });
+  assert.deepEqual(validarAvanzado({}), { temperatura: "", maxTokens: "", esfuerzo: "" });
+  for (const malo of [{ temperatura: "3" }, { temperatura: "-1" }, { temperatura: "alta" }, { maxTokens: "500" }, { maxTokens: "200000" }, { maxTokens: "1e5" }, { esfuerzo: "extremo" }]) {
+    assert.throws(() => validarAvanzado(malo), undefined, JSON.stringify(malo));
+  }
+  // Ida y vuelta: lo que se guarda en el .env se lee igual en el panel.
+  for (const modo of ["", "auto", "low", "medium", "high", "no"]) {
+    const env = cambiosAvanzado({ temperatura: "", maxTokens: "", esfuerzo: modo });
+    assert.equal(modoEsfuerzo(env), modo, modo);
+  }
+  assert.deepEqual(cambiosAvanzado({ temperatura: "", maxTokens: "", esfuerzo: "no" }), { LLM_TEMPERATURE: "", LLM_MAX_TOKENS: "", LLM_REASONING_EFFORT: "", LLM_SEND_EFFORT: "false" });
+});
+
+test("Avanzado: un esfuerzo fijo manda sobre «Velocidad» y en OpenRouter va como reasoning.effort", () => {
+  const zai = getConfig({ LLM_API_KEY: "k" });
+  assert.equal(construirPayload(zai, { messages: [], reasoning_effort: "low" }).reasoning_effort, "low", "por defecto: el del paso");
+  const fijo = getConfig({ LLM_API_KEY: "k", LLM_REASONING_EFFORT: "high" });
+  assert.equal(construirPayload(fijo, { messages: [], reasoning_effort: "low" }).reasoning_effort, "high", "fijo: manda");
+  const or = getConfig({ LLM_BASE_URL: "https://openrouter.ai/api/v1", LLM_API_KEY: "k", LLM_MODEL: "deepseek/x", LLM_SEND_EFFORT: "true" });
+  const p = construirPayload(or, { messages: [], reasoning_effort: "low" });
+  assert.deepEqual(p.reasoning, { effort: "low" });
+  assert.equal(p.reasoning_effort, undefined, "OpenRouter no lee reasoning_effort");
+  const sinEnvio = getConfig({ LLM_BASE_URL: "https://openrouter.ai/api/v1", LLM_API_KEY: "k" });
+  const q = construirPayload(sinEnvio, { messages: [], reasoning_effort: "low" });
+  assert.equal(q.reasoning, undefined); assert.equal(q.reasoning_effort, undefined);
+  const t = getConfig({ LLM_API_KEY: "k", LLM_TEMPERATURE: "0.2", LLM_MAX_TOKENS: "16384" });
+  const r = construirPayload(t, { messages: [] });
+  assert.equal(r.temperature, 0.2); assert.equal(r.max_tokens, 16384);
+});
+
+test("POST /api/config guarda Avanzado en el .env, lo aplica en caliente y vuelve a los valores por defecto", async () => {
+  const d = tmp();
+  const envFile = path.join(d, ".env");
+  fs.writeFileSync(envFile, "# mío\nLLM_API_KEY=k\n");
+  const llamadas = [];
+  const modelos = { data: [{ id: "deepseek/deepseek-v4.1-flash-1214", reasoning: { supported_efforts: ["low", "medium", "high"] } }, { id: "otro/sin-razonar" }] };
+  const fakeFetch = async (url, init) => {
+    if (String(url).endsWith("/models")) return respuesta(200, modelos);
+    llamadas.push(JSON.parse(init.body));
+    return respuesta(200, { choices: [{ finish_reason: "stop", message: { role: "assistant", content: "hola" } }] });
+  };
+  const cfg = { ...getConfig({ LLM_API_KEY: "k" }), envFile };
+  const s = await levantar(cfg, fakeFetch);
+  const config = { baseUrl: "https://openrouter.ai/api/v1", model: "deepseek/deepseek-v4.1-flash-1214", apiKey: "sk-or" };
+  try {
+    let r = await (await post(base(s) + "/api/config", { ...config, avanzado: { temperatura: "0.3", maxTokens: "16384", esfuerzo: "high" } })).json();
+    assert.equal(r.ok, true);
+    assert.deepEqual(r.avanzado, { temperatura: "0.3", maxTokens: "16384", esfuerzo: "high" });
+    assert.equal(r.avisoEsfuerzo, undefined, "el modelo acepta el esfuerzo alto");
+    const env = loadEnv(envFile);
+    assert.equal(env.LLM_TEMPERATURE, "0.3"); assert.equal(env.LLM_MAX_TOKENS, "16384");
+    assert.equal(env.LLM_REASONING_EFFORT, "high"); assert.equal(env.LLM_SEND_EFFORT, "true");
+    await post(base(s) + "/api/chat", { messages: [{ role: "user", content: "hi" }], reasoning_effort: "low" });
+    let p = llamadas.at(-1);
+    assert.equal(p.temperature, 0.3); assert.equal(p.max_tokens, 16384); assert.deepEqual(p.reasoning, { effort: "high" });
+    const c = await (await fetchReal(base(s) + "/api/config")).json();
+    assert.deepEqual(c.avanzado, { temperatura: "0.3", maxTokens: "16384", esfuerzo: "high" });
+    // Volver a los valores por defecto: todo vacío.
+    r = await (await post(base(s) + "/api/config", { ...config, avanzado: { temperatura: "", maxTokens: "", esfuerzo: "" } })).json();
+    assert.deepEqual(r.avanzado, { temperatura: "", maxTokens: "", esfuerzo: "" });
+    await post(base(s) + "/api/chat", { messages: [{ role: "user", content: "hi" }], reasoning_effort: "low" });
+    p = llamadas.at(-1);
+    assert.equal(p.temperature, undefined); assert.equal(p.max_tokens, 32768); assert.equal(p.reasoning, undefined);
+    assert.match(fs.readFileSync(envFile, "utf8"), /^# mío\n/, "el resto del .env queda igual");
+    // Sin el campo avanzado (un panel viejo), no se toca lo avanzado.
+    fs.appendFileSync(envFile, "LLM_TEMPERATURE=0.7\n");
+    await post(base(s) + "/api/config", config);
+    assert.equal(loadEnv(envFile).LLM_TEMPERATURE, "0.7");
+  } finally { s.close(); }
+});
+
+test("Avanzado avisa cuando el modelo ignora o rechaza el esfuerzo de razonamiento", async () => {
+  const d = tmp();
+  const envFile = path.join(d, ".env");
+  fs.writeFileSync(envFile, "LLM_API_KEY=k\n");
+  let rechazar = false;
+  const modelos = { data: [{ id: "otro/sin-razonar" }, { id: "solo/bajo", reasoning: { supported_efforts: ["low"] } }] };
+  const fakeFetch = async (url, init) => {
+    if (String(url).endsWith("/models")) return respuesta(200, modelos);
+    const b = JSON.parse(init.body);
+    if (rechazar && (b.reasoning_effort || b.reasoning)) return respuesta(400, { error: { message: "Unrecognized request argument supplied: reasoning_effort" } });
+    return respuesta(200, { choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }] });
+  };
+  const s = await levantar({ ...getConfig({ LLM_API_KEY: "k" }), envFile }, fakeFetch);
+  try {
+    // OpenRouter, modelo sin razonamiento: lo dice al probar y al guardar.
+    const or = { baseUrl: "https://openrouter.ai/api/v1", model: "otro/sin-razonar", apiKey: "sk-or", avanzado: { temperatura: "", maxTokens: "", esfuerzo: "medium" } };
+    let r = await (await post(base(s) + "/api/config/probar", or)).json();
+    assert.equal(r.ok, true); assert.match(r.avisoEsfuerzo, /no razona en OpenRouter/);
+    r = await (await post(base(s) + "/api/config", or)).json();
+    assert.match(r.avisoEsfuerzo, /se ignora/);
+    // Un nivel que el modelo no acepta.
+    r = await (await post(base(s) + "/api/config", { ...or, model: "solo/bajo" })).json();
+    assert.match(r.avisoEsfuerzo, /no acepta el esfuerzo «medium».*low/);
+    // Con «No enviar» no hay aviso.
+    r = await (await post(base(s) + "/api/config", { ...or, avanzado: { temperatura: "", maxTokens: "", esfuerzo: "no" } })).json();
+    assert.equal(r.avisoEsfuerzo, undefined);
+    // Otro proveedor que lo rechaza con 400: se quita, el pedido sigue y el panel lo avisa.
+    rechazar = true;
+    await post(base(s) + "/api/config", { baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat", apiKey: "sk-ds", avanzado: { temperatura: "", maxTokens: "", esfuerzo: "auto" } });
+    const chat = await post(base(s) + "/api/chat", { messages: [{ role: "user", content: "hi" }], reasoning_effort: "low" });
+    assert.equal(chat.status, 200);
+    const c = await (await fetchReal(base(s) + "/api/config")).json();
+    assert.match(c.avisoEsfuerzo, /deepseek-chat rechazó el esfuerzo/);
+  } finally { s.close(); }
 });
