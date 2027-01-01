@@ -28,6 +28,10 @@ Instalación en dos pasos:
   - Al guardar desde «Modelo», una clave repetida en el `.env` queda en una sola línea, así lo que se lee después es lo que se guardó. La escritura es atómica.
   - Los errores del proveedor se limpian de la key en cuanto se leen, antes de llegar al panel, la consola o la bitácora. Lo mismo el error general del servidor.
   - Detener corta en el acto la espera de un reintento.
+  - Cada pedido al modelo se queda con el proveedor y la key que había al empezar, también en sus reintentos: si se guarda otro en «Modelo» mientras tanto, solo lo usan los pedidos nuevos.
+  - Si el proveedor corta la respuesta ya empezada, el panel recibe un motivo fijo («se cortó la conexión», «dejó de enviar datos») y nunca el texto del error; la bitácora guarda el diagnóstico sin la key. Un error inesperado del servidor tampoco devuelve la key.
+  - El rechazo de un parámetro opcional se reconoce en el cuerpo completo del error, aunque el proveedor lo nombre después de los primeros 2000 caracteres.
+- Python: al Detener o al agotarse el tiempo, si Windows no confirma que el proceso terminó, a los 3 s se cierran sus tubos y el servidor queda libre. Un taskkill que no está o falla ya no tumba el servidor.
 - Pruebas: las de instalación arman las rutas con `fileURLToPath` (en Windows duplicaban la unidad) y la suite corre también en Node 18 y en Windows.
 
 ## Próxima versión: panel más claro y accesible (24 de diciembre de 2026)

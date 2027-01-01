@@ -10,7 +10,7 @@ import https from "node:https";
 import { crearBitacora } from "./bitacora.mjs";
 import { leerEnv, escribirEnv } from "./core/env-node.mjs";
 import { validarProveedor, sinSecreto } from "./core/proveedor.mjs";
-import { errorDiagnostico } from "./core/errores.mjs";
+import { errorDiagnostico, errorPublico } from "./core/errores.mjs";
 import { REINTENTABLES, pedirConReintento } from "./core/reintento.mjs";
 import http from "node:http";
 import fs from "node:fs";
@@ -463,11 +463,13 @@ export function entornoPython(exe, base = process.env) {
   }
   return env;
 }
+// En Windows, taskkill /T corta también los procesos que abrió Python (el lanzador «py» abre otro); además se corta el
+// hijo directo, por si taskkill no está o no tiene permiso. Un error de taskkill no debe tumbar el servidor.
 function matarProceso(hijo) {
-  try {
-    if (process.platform === "win32" && hijo.pid) spawn("taskkill", ["/pid", String(hijo.pid), "/T", "/F"], { windowsHide: true });
-    else hijo.kill("SIGKILL");
-  } catch { /* ya terminó */ }
+  try { hijo.kill("SIGKILL"); } catch { /* ya terminó */ }
+  if (process.platform === "win32" && hijo.pid) {
+    try { spawn("taskkill", ["/pid", String(hijo.pid), "/T", "/F"], { windowsHide: true }).on("error", () => {}); } catch { /* sin taskkill */ }
+  }
 }
 export function correrProceso(cmd, args, o = {}) {
   return new Promise((ok) => {
@@ -477,11 +479,18 @@ export function correrProceso(cmd, args, o = {}) {
     hijo.stdout.setEncoding("utf8"); hijo.stderr.setEncoding("utf8");
     hijo.stdout.on("data", (d) => { if (stdout.length < 4_000_000) stdout += d; });
     hijo.stderr.on("data", (d) => { if (stderr.length < 400_000) stderr += d; });
-    const timer = setTimeout(() => { cortado = true; matarProceso(hijo); }, o.timeoutMs || 60_000);
-    const alCancelar = () => { cancelado = true; matarProceso(hijo); };
+    // Después de cortarlo, «close» puede no llegar nunca si un proceso nieto sigue con la salida abierta (pasa en Windows).
+    // A los 3 s se cierran los tubos y se da por terminado: así el servidor queda libre para el siguiente pedido.
+    let rescate = null;
+    const cortar = () => {
+      matarProceso(hijo);
+      if (!rescate) rescate = setTimeout(() => { try { hijo.stdout.destroy(); hijo.stderr.destroy(); } catch { /* ya cerrados */ } fin(null); }, 3000);
+    };
+    const timer = setTimeout(() => { cortado = true; cortar(); }, o.timeoutMs || 60_000);
+    const alCancelar = () => { cancelado = true; cortar(); };
     if (o.signal) { if (o.signal.aborted) alCancelar(); else o.signal.addEventListener("abort", alCancelar, { once: true }); }
     const fin = (codigo, extra = "") => {
-      if (listo) return; listo = true; clearTimeout(timer);
+      if (listo) return; listo = true; clearTimeout(timer); clearTimeout(rescate);
       if (o.signal) o.signal.removeEventListener("abort", alCancelar);
       ok({ codigo, stdout, stderr: stderr + extra, cortado, cancelado });
     };
@@ -827,11 +836,21 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
   }
   const rechazoDeFoto = (status, payload) => (status === 400 || status === 413 || status === 422) && contarImagenes(payload.messages) > 0;
 
+  // Cada pedido se queda con el proveedor (URL y key) que había cuando empezó, también en sus reintentos: si se guarda
+  // otro en «Modelo» mientras tanto, solo lo usan los pedidos nuevos. Las keys usadas se recuerdan (solo en memoria)
+  // para limpiarlas de cualquier error aunque ya no sean la actual.
+  const keysUsadas = new Set();
+  function proveedorDelPedido() {
+    if (cfg.apiKey) keysUsadas.add(cfg.apiKey);
+    return Object.freeze({ baseUrl: cfg.baseUrl, apiKey: cfg.apiKey });
+  }
+  const secretos = () => [...keysUsadas, cfg.apiKey];
+
   // Devuelve { ok, resp } o { ok:false, status, detalle, foto } (foto: el rechazo pudo ser por las fotos del mensaje).
-  async function llamarProveedor(payload, signal) {
-    const pedir = (p) => pedirConReintento(() => fetchImpl(`${cfg.baseUrl}/chat/completions`, {
+  async function llamarProveedor(payload, signal, prov = proveedorDelPedido()) {
+    const pedir = (p) => pedirConReintento(() => fetchImpl(`${prov.baseUrl}/chat/completions`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${cfg.apiKey}` },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${prov.apiKey}` },
       body: JSON.stringify(p),
       signal,
     }), { esperar: cfg.esperar, signal, alReintentar: (x) => {
@@ -840,11 +859,13 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
     } });
     let r = await pedir(payload);
     if (r.ok) return { ok: true, resp: r };
-    // El cuerpo del error se limpia de la key en cuanto se lee: de aquí va al panel, a la consola y a la bitácora.
-    let texto = sinSecreto(await r.text(), cfg.apiKey, 2000);
+    // El cuerpo completo solo se usa aquí, para decidir: de él sale el «detalle», limpio de la key y recortado, que es
+    // lo único que va al panel, a la consola y a la bitácora.
+    let crudo = await r.text();
     // Si el proveedor no acepta tool_stream, reasoning_effort o thinking, reintenta sin ellos.
     if (r.status === 400 && (payload.tool_stream || payload.reasoning_effort || payload.reasoning || payload.thinking) &&
-        /tool_stream|reasoning|clear_thinking|thinking|unrecognized|unknown|not support|invalid param/i.test(texto)) {
+        /tool_stream|reasoning|clear_thinking|thinking|unrecognized|unknown|not support|invalid param/i.test(crudo)) {
+      const texto = crudo;
       const p2 = { ...payload };
       delete p2.tool_stream;
       if (/reasoning/i.test(texto) && (p2.reasoning_effort || p2.reasoning)) {
@@ -856,19 +877,19 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
       console.log("Aviso: el proveedor rechazó un parámetro opcional; reintento sin él.");
       r = await pedir(p2);
       if (r.ok) return { ok: true, resp: r };
-      texto = sinSecreto(await r.text(), cfg.apiKey, 2000);
+      crudo = await r.text();
     }
-    return { ok: false, status: r.status, detalle: texto.slice(0, 2000), foto: rechazoDeFoto(r.status, payload) };
+    return { ok: false, status: r.status, detalle: sinSecreto(crudo, [prov.apiKey, ...secretos()], 2000), foto: rechazoDeFoto(r.status, payload) };
   }
 
   // Llama con las fotos dentro del mensaje; si el proveedor las rechaza, reintenta una vez sin ellas (cada foto
   // queda como nota para que el modelo use ver_imagen). Si así funciona, el modelo pasa a la lista sinFotos,
   // salvo que el rechazo fuera por tamaño. Devuelve también el payload que se envió (para el registro).
-  async function llamarConFotos(payload, original, signal) {
-    const r = await llamarProveedor(payload, signal);
+  async function llamarConFotos(payload, original, signal, prov = proveedorDelPedido()) {
+    const r = await llamarProveedor(payload, signal, prov);
     if (r.ok || !r.foto) return { r, payload };
     const p2 = { ...payload, messages: expandirImagenes(cfg, original, { quitar: true }).messages };
-    const r2 = await llamarProveedor(p2, signal);
+    const r2 = await llamarProveedor(p2, signal, prov);
     if (r2.ok) {
       const porTamano = r.status === 413 || /too.?large|too.?long|max.?length|context|size|1261/i.test(r.detalle || "");
       const detalle = recortar(String(r.detalle || "").replace(/\s+/g, " "), 160);
@@ -1037,12 +1058,13 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         const timer = setTimeout(() => ctrl.abort(), 180_000);
         res.on("close", () => { if (!res.writableEnded) ctrl.abort(); });
         try {
+          const prov = proveedorDelPedido();
           const modelos = cfg.visionModels.length ? cfg.visionModels : [cfg.model];
           let ultimo = null;
           for (let k = 0; k < modelos.length; k++) {
             const payload = { model: modelos[k], messages: mensajes, max_tokens: 16384, stream: false };
             const t0 = Date.now();
-            const r = await llamarProveedor(payload, ctrl.signal);
+            const r = await llamarProveedor(payload, ctrl.signal, prov);
             if (!r.ok) {
               ultimo = r;
               const otroModelo = (r.status === 400 || r.status === 403 || r.status === 404) && /model|模型|1211|1220|not.?found|不存在|does not exist|unsupported|not support|permission|无权|access|available|image/i.test(r.detalle || "");
@@ -1178,6 +1200,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         if (!cfg.apiKey) return send(res, 500, { error: "Falta LLM_API_KEY: conecta tu modelo con el botón «Modelo» del panel." });
         const input = await leerJSON(req);
         if (!Array.isArray(input.messages)) return send(res, 400, { error: "Faltan los mensajes" });
+        const prov = proveedorDelPedido();
         let payload = construirPayload(cfg, input);
         // Fotos del mensaje: se leen de la carpeta de trabajo, o quedan como nota si el modelo no las recibe.
         const original = payload.messages;
@@ -1190,7 +1213,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         if (!payload.stream) {
           const timer = setTimeout(() => ctrl.abort(), 300_000);
           try {
-            const { r, payload: enviado } = await llamarConFotos(payload, original, ctrl.signal);
+            const { r, payload: enviado } = await llamarConFotos(payload, original, ctrl.signal, prov);
             if (!r.ok) { errorProveedor(enviado, t0, r); return send(res, r.status, { error: `El proveedor respondió ${r.status}`, detail: r.detalle }); }
             const text = await r.resp.text();
             try { const j = JSON.parse(text); registrarLlamada(enviado, t0, j.usage, j.choices?.[0]?.finish_reason); } catch { /* ignore */ }
@@ -1203,7 +1226,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         const medidor = crearMedidor();
         const dec = new TextDecoder();
         try {
-          const llamada = await llamarConFotos(payload, original, ctrl.signal);
+          const llamada = await llamarConFotos(payload, original, ctrl.signal, prov);
           const r = llamada.r;
           payload = llamada.payload;
           if (!r.ok) { errorProveedor(payload, t0, r); return send(res, r.status, { error: `El proveedor respondió ${r.status}`, detail: r.detalle }); }
@@ -1221,8 +1244,12 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         } catch (err) {
           // Antes de empezar el stream, el error va al manejador general (respuesta 500 legible).
           if (!res.headersSent) throw err;
-          const motivo = ctrl.signal.aborted && res.destroyed ? "cancelado por el panel" : String(err?.message || err);
-          registrarLlamada(payload, t0, medidor.m.usage, medidor.m.finish, ` · cortado: ${motivo}`);
+          // Al panel va un motivo fijo, nunca el texto del error; a la bitácora, el diagnóstico limpio de la key.
+          const porInactividad = ctrl.signal.aborted && ctrl.signal.reason && ctrl.signal.reason.message === "inactividad";
+          const motivo = ctrl.signal.aborted && res.destroyed ? "cancelado por el panel"
+            : porInactividad ? "el proveedor dejó de enviar datos" : "se cortó la conexión con el proveedor";
+          const diag = ctrl.signal.aborted ? "" : ` (${errorDiagnostico(err, { secretos: [prov.apiKey, ...secretos()], stack: false, largo: 200 })})`;
+          registrarLlamada(payload, t0, medidor.m.usage, medidor.m.finish, ` · cortado: ${motivo}${diag}`);
           if (!res.destroyed) res.write(`data: ${JSON.stringify({ error: `Se interrumpió la respuesta del proveedor (${motivo}).` })}\n\n`);
         } finally {
           clearTimeout(idle);
@@ -1240,8 +1267,8 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
     } catch (err) {
       if (res.headersSent) { try { res.end(); } catch { /* ignore */ } return; }
       if (err instanceof JsonInvalido) return send(res, 400, { error: "JSON inválido" });
-      bit.escribir({ tipo: "error_servidor", nivel: "error", ruta: (() => { try { return new URL(req.url, "https://localhost").pathname; } catch { return "?"; } })(), error: errorDiagnostico(err, { secretos: cfg.apiKey, largo: 800 }) });
-      return send(res, 500, { error: String(err?.message || err) });
+      bit.escribir({ tipo: "error_servidor", nivel: "error", ruta: (() => { try { return new URL(req.url, "https://localhost").pathname; } catch { return "?"; } })(), error: errorDiagnostico(err, { secretos: secretos(), largo: 800 }) });
+      return send(res, 500, { error: errorPublico(err, { secretos: secretos(), baseUrl: cfg.baseUrl }) });
     }
   };
 }

@@ -284,3 +284,32 @@ test("Avanzado avisa cuando el modelo ignora o rechaza el esfuerzo de razonamien
     assert.match(c.avisoEsfuerzo, /deepseek-chat rechazó el esfuerzo/);
   } finally { s.close(); }
 });
+
+test("un pedido se queda con su proveedor y su key aunque se guarde otro en «Modelo» a mitad de camino", async () => {
+  const d = tmp();
+  const envFile = path.join(d, ".env");
+  fs.writeFileSync(envFile, "LLM_BASE_URL=https://prov-a.test/v1\nLLM_API_KEY=key-vieja-aaaa\nLLM_MODEL=modelo-a\n");
+  const llamadas = [];
+  let soltar;
+  const espera = new Promise((r) => { soltar = r; });
+  const fakeFetch = async (url, init) => {
+    llamadas.push({ url, auth: init.headers.Authorization });
+    if (llamadas.length === 1) { await espera; return new Response("{}", { status: 503, headers: { "retry-after": "0" } }); }
+    return new Response(JSON.stringify({ error: { message: "rechazada key-vieja-aaaa" } }), { status: 400 });
+  };
+  const cfg = { ...getConfig(loadEnv(envFile)), envFile, esperar: async () => {} };
+  const s = await levantar(cfg, fakeFetch);
+  const log = console.log; console.log = () => {};
+  try {
+    const pedido = fetchReal(base(s) + "/api/chat", { method: "POST", body: JSON.stringify({ messages: [{ role: "user", content: "hola" }] }) });
+    while (!llamadas.length) await new Promise((r) => setTimeout(r, 5));
+    const g = await post(base(s) + "/api/config", { baseUrl: "https://prov-b.test/v1", model: "modelo-b", apiKey: "key-nueva-bbbb" });
+    assert.equal(g.status, 200);
+    soltar();
+    const r = await pedido;
+    const cuerpo = await r.text();
+    assert.equal(llamadas.length, 2);
+    assert.ok(llamadas.every((l) => l.url.startsWith("https://prov-a.test/v1") && l.auth === "Bearer key-vieja-aaaa"), "el reintento fue al mismo proveedor con la misma key: " + JSON.stringify(llamadas));
+    assert.ok(!cuerpo.includes("key-vieja-aaaa"), "la key vieja se limpia del error aunque ya no sea la actual: " + cuerpo);
+  } finally { console.log = log; s.close(); }
+});

@@ -53,6 +53,33 @@ jobs:
       - run: npm test
         working-directory: glm-excel
 
+  windows-con-python:
+    # Windows con Python y sus librerías: así corren también las pruebas de Python (Detener, Excel por hoja…), que en
+    # «compatibilidad» se saltan. Falla si alguna prueba se salta.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: glm-excel
+      - uses: actions/checkout@v4
+        with:
+          repository: Fjgl96/glm-ppt
+          path: glm-ppt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pandas numpy openpyxl pdfplumber pypdf python-docx matplotlib
+      - name: Pruebas sin saltos
+        working-directory: glm-excel
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm test 2>&1 | tee salida.txt
+          if grep -Eq '^(# |ℹ )skipped [1-9]' salida.txt; then grep -E '# SKIP' salida.txt || true; echo "Alguna prueba se saltó"; exit 1; fi
+
   panel-en-navegador:
     # El panel completo en Chromium, con Office y el proveedor simulados (npm run e2e). No gasta API.
     runs-on: ubuntu-latest
