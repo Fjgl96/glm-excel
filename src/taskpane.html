@@ -16,9 +16,12 @@
     </div>
     <div class="acciones-cab">
       <button type="button" id="verBacklog" class="sec chico" title="Ver el backlog del modelo (hoja «Backlog»)">Backlog <span id="insignia" class="insignia" hidden></span></button>
+      <button type="button" id="verConfig" class="sec chico" title="Elegir proveedor, modelo y API key">Modelo</button>
       <button type="button" id="nuevo" class="sec chico" title="Empezar una conversación nueva">Nueva</button>
     </div>
   </header>
+
+  <section id="config" class="config" hidden aria-label="Conectar tu modelo"></section>
 
   <section id="plan" class="plan" hidden>
     <details open>
@@ -93,6 +96,7 @@
   <script src="analisis.js"></script>
   <script src="agent.js"></script>
   <script src="functions.js"></script>
+  <script src="configuracion.js"></script>
   <script src="taskpane.js"></script>
 </body>
 </html>

@@ -39,11 +39,12 @@ Los modelos locales pequeños pueden fallar al usar herramientas. Con GLM, usa l
 
 ## Instalación
 
-Funciona en Windows con Excel de Microsoft 365. Necesitas [Node.js](https://nodejs.org) 18 o superior. Python 3 con pandas (Anaconda ya lo trae) es opcional y sirve para analizar archivos.
+Funciona en Windows con Excel de Microsoft 365. Python 3 con pandas (Anaconda ya lo trae) es opcional y sirve para analizar archivos.
 
-1. **Descarga el complemento**: botón **Code > Download ZIP** de esta página, o `git clone https://github.com/Fjgl96/glm-excel.git`.
-2. **Pon tu proveedor y tu key**: copia `.env.example` como `.env` y llena `LLM_API_KEY` (y `LLM_BASE_URL` y `LLM_MODEL` si no usas GLM).
-3. **Ábrelo**: en esa carpeta corre `npm run certs` una sola vez, y luego abre **Abrir-Asistente-GLM.cmd**. Excel se abre con el panel en **Inicio > Yupana > Abrir chat**.
+1. **Descarga y abre el instalador**: botón **Code > Download ZIP** de esta página, descomprímelo y abre **Instalar-Yupana.cmd**. Revisa Node.js (y ofrece instalarlo), instala el certificado de localhost, crea el acceso directo «Yupana para Excel» y abre Excel.
+2. **Conecta tu modelo**: la primera vez, el panel te pide el proveedor y la API key, con un botón para probar la conexión. La key se guarda solo en tu PC, en `.env`. Para cambiarla después, usa el botón **Modelo** del panel.
+
+Desde ahí, abre Yupana con el acceso directo del escritorio: el panel está en **Inicio > Yupana > Abrir chat**.
 
 Los pasos detallados, cómo actualizar y la solución de problemas están en la [guía completa](docs/guia.md#instalación-windows-con-excel-de-microsoft-365).
 

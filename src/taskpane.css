@@ -138,12 +138,12 @@ body.arrastrando form { outline: 2px dashed var(--accent); outline-offset: -4px;
 
 /* Formulario */
 form { border-top: 1px solid var(--line); padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 6px; }
-textarea, input[type="text"], select {
+textarea, input[type="text"], input[type="password"], select {
   border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); font: inherit;
 }
 textarea { width: 100%; resize: none; padding: 7px 8px; min-height: 40px; max-height: 160px; }
-textarea:focus, input[type="text"]:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
-input[type="text"] { padding: 4px 6px; }
+textarea:focus, input[type="text"]:focus, input[type="password"]:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+input[type="text"], input[type="password"] { padding: 4px 6px; }
 select { padding: 2px 4px; font-size: 12px; }
 .fila { display: flex; align-items: center; gap: 8px; }
 .opciones { flex-wrap: wrap; font-size: 12px; color: var(--muted); }
@@ -198,3 +198,16 @@ button:disabled { opacity: .45; cursor: default; }
 .item-res.ok { background: #e2efda; color: #1e4620; }
 .item-res.mal { background: var(--err); }
 @media (prefers-color-scheme: dark) { .item-res.ok { background: #1f3a26; color: #cdebd3; } }
+
+/* Conectar el modelo (configuracion.js) */
+.config { border-bottom: 1px solid var(--line); background: var(--soft); max-height: 70vh; overflow-y: auto; }
+.cf-barra { display: flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 12.5px; }
+.cf-barra .espacio { flex: 1; }
+.cf-form { display: flex; flex-direction: column; gap: 4px; padding: 0 12px 10px; font-size: 12.5px; }
+.cf-form label { font-weight: 600; margin-top: 4px; }
+.cf-form input, .cf-form select { width: 100%; font-size: 13px; }
+.cf-intro, .cf-nota { margin: 0; font-size: 12px; }
+.cf-botones { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.cf-resultado { margin: 4px 0 0; font-size: 12.5px; min-height: 1em; }
+.cf-resultado.ok { color: var(--ok); }
+.cf-resultado.mal { color: var(--err-fg); }

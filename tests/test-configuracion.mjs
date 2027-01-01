@@ -1,0 +1,156 @@
+// Conectar el modelo desde el panel: escribir el .env, validar lo que llega y probar la conexión.
+import test from "node:test";
+import assert from "node:assert/strict";
+import http from "node:http";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createHandler, getConfig, loadEnv, escribirEnv, validarConfigPanel, probarProveedor } from "../server.mjs";
+
+const fetchReal = globalThis.fetch;
+function levantar(cfg, fetchImpl) {
+  return new Promise((ok) => { const s = http.createServer(createHandler(cfg, fetchImpl)); s.listen(0, "127.0.0.1", () => ok(s)); });
+}
+const base = (s) => `http://127.0.0.1:${s.address().port}`;
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "yupana-cfg-"));
+const post = (url, body, headers = {}) => fetchReal(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
+const respuesta = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+test("escribirEnv cambia solo las líneas activas y respeta comentarios, otras variables y CRLF", () => {
+  const d = tmp();
+  const f = path.join(d, ".env");
+  fs.writeFileSync(f, "# comentario\r\nLLM_BASE_URL=https://api.z.ai/api/paas/v4\r\nLLM_API_KEY=\r\n# LLM_BASE_URL=https://openrouter.ai/api/v1\r\nPORT=3000\r\n");
+  escribirEnv(f, { LLM_BASE_URL: "https://api.deepseek.com/v1", LLM_API_KEY: "sk-1", LLM_MODEL: "deepseek-chat" });
+  const t = fs.readFileSync(f, "utf8");
+  assert.match(t, /^# comentario\r\n/);
+  assert.match(t, /\r\nLLM_BASE_URL=https:\/\/api\.deepseek\.com\/v1\r\n/);
+  assert.match(t, /# LLM_BASE_URL=https:\/\/openrouter\.ai\/api\/v1/, "el ejemplo comentado no se toca");
+  assert.match(t, /PORT=3000/);
+  const env = loadEnv(f);
+  assert.equal(env.LLM_API_KEY, "sk-1");
+  assert.equal(env.LLM_MODEL, "deepseek-chat", "una variable que faltaba se agrega");
+  assert.ok(!t.includes("\n\n\n"));
+});
+
+test("escribirEnv crea el .env desde la plantilla si no existe y rechaza saltos de línea", () => {
+  const d = tmp();
+  const plantilla = path.join(d, ".env.example");
+  fs.writeFileSync(plantilla, "# plantilla\nLLM_API_KEY=\nLLM_MODEL=glm-5.4\nPORT=3000\n");
+  const f = path.join(d, ".env");
+  escribirEnv(f, { LLM_API_KEY: "k", LLM_MODEL: "glm-5.3" }, plantilla);
+  assert.equal(loadEnv(f).LLM_MODEL, "glm-5.3");
+  assert.equal(loadEnv(f).PORT, "3000");
+  assert.throws(() => escribirEnv(f, { LLM_MODEL: "x\nPYTHON_PATH=malo" }), /no válido/);
+  assert.ok(!fs.readFileSync(f, "utf8").includes("PYTHON_PATH"));
+});
+
+test("validarConfigPanel: URL https o local, modelo sin espacios, key sin espacios", () => {
+  assert.deepEqual(validarConfigPanel({ baseUrl: "https://api.deepseek.com/v1/", model: "deepseek-chat", apiKey: " sk-x " }),
+    { baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat", apiKey: "sk-x", host: "api.deepseek.com" });
+  assert.throws(() => validarConfigPanel({ baseUrl: "http://ejemplo.com/v1", model: "m", apiKey: "k" }), /https/);
+  assert.throws(() => validarConfigPanel({ baseUrl: "no es url", model: "m", apiKey: "k" }), /URL/);
+  assert.throws(() => validarConfigPanel({ baseUrl: "https://a.com", model: "glm 5", apiKey: "k" }), /modelo/);
+  assert.throws(() => validarConfigPanel({ baseUrl: "https://a.com", model: "m", apiKey: "a b" }), /key/);
+  assert.throws(() => validarConfigPanel({ baseUrl: "https://a.com", model: "m" }), /key/);
+  // Sin key: se mantiene la guardada solo si es el mismo proveedor; un modelo local no la necesita.
+  assert.equal(validarConfigPanel({ baseUrl: "https://a.com/v1", model: "m2" }, { apiKey: "guardada", host: "a.com" }).apiKey, "guardada");
+  assert.throws(() => validarConfigPanel({ baseUrl: "https://b.com/v1", model: "m" }, { apiKey: "guardada", host: "a.com" }), /key/);
+  assert.equal(validarConfigPanel({ baseUrl: "http://localhost:11434/v1", model: "qwen2.5:14b" }).apiKey, "ollama");
+});
+
+test("POST /api/config guarda en .env, cambia el modelo en caliente y nunca devuelve la key", async () => {
+  const d = tmp();
+  const envFile = path.join(d, ".env");
+  fs.writeFileSync(envFile, "# mío\nLLM_API_KEY=\nLOG_NIVEL=info\n");
+  let llamada;
+  const fakeFetch = async (url, init) => { llamada = { url, init }; return respuesta(200, { choices: [{ finish_reason: "stop", message: { role: "assistant", content: "hola" } }] }); };
+  const cfg = { ...getConfig({}), envFile };
+  const s = await levantar(cfg, fakeFetch);
+  try {
+    let c = await (await fetchReal(base(s) + "/api/config")).json();
+    assert.equal(c.hasKey, false);
+    assert.equal(c.baseUrl, "https://api.z.ai/api/paas/v4");
+    const r = await post(base(s) + "/api/config", { baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat", apiKey: "sk-secreta" });
+    assert.equal(r.status, 200);
+    const j = await r.text();
+    assert.ok(!j.includes("sk-secreta"));
+    assert.equal(JSON.parse(j).model, "deepseek-chat");
+    assert.equal(loadEnv(envFile).LLM_API_KEY, "sk-secreta");
+    assert.match(fs.readFileSync(envFile, "utf8"), /^# mío\n/);
+    c = await (await fetchReal(base(s) + "/api/config")).text();
+    assert.ok(!c.includes("sk-secreta"));
+    assert.equal(JSON.parse(c).hasKey, true);
+    assert.equal(JSON.parse(c).provider, "api.deepseek.com");
+    // El chat ya usa el proveedor nuevo sin reiniciar el servidor.
+    await post(base(s) + "/api/chat", { messages: [{ role: "user", content: "hi" }] });
+    assert.equal(llamada.url, "https://api.deepseek.com/v1/chat/completions");
+    assert.equal(llamada.init.headers.Authorization, "Bearer sk-secreta");
+    assert.equal(JSON.parse(llamada.init.body).model, "deepseek-chat");
+    // Cambiar solo el modelo, sin volver a pegar la key.
+    const r2 = await post(base(s) + "/api/config", { baseUrl: "https://api.deepseek.com/v1", model: "deepseek-reasoner" });
+    assert.equal(r2.status, 200);
+    assert.equal(loadEnv(envFile).LLM_API_KEY, "sk-secreta");
+    assert.equal(loadEnv(envFile).LLM_MODEL, "deepseek-reasoner");
+  } finally { s.close(); }
+});
+
+test("POST /api/config rechaza datos malos y pedidos de otra página sin tocar el .env", async () => {
+  const d = tmp();
+  const envFile = path.join(d, ".env");
+  fs.writeFileSync(envFile, "LLM_API_KEY=original\n");
+  const s = await levantar({ ...getConfig({ LLM_API_KEY: "original" }), envFile }, async () => { throw new Error("no debería llamar"); });
+  try {
+    const malo = await post(base(s) + "/api/config", { baseUrl: "https://a.com/v1", model: "m", apiKey: "k\nPYTHON_PATH=x" });
+    assert.equal(malo.status, 400);
+    const otraPagina = await post(base(s) + "/api/config", { baseUrl: "https://a.com/v1", model: "m", apiKey: "k" }, { Origin: "https://sitio-malo.com" });
+    assert.equal(otraPagina.status, 403);
+    assert.equal(fs.readFileSync(envFile, "utf8"), "LLM_API_KEY=original\n");
+  } finally { s.close(); }
+});
+
+test("POST /api/config/probar usa la key guardada, explica los errores y no escribe nada", async () => {
+  const d = tmp();
+  const envFile = path.join(d, ".env");
+  let recibido, siguiente = respuesta(200, { choices: [{ message: { content: "ok" } }] });
+  const fakeFetch = async (url, init) => { recibido = { url, init }; return siguiente; };
+  const s = await levantar({ ...getConfig({ LLM_API_KEY: "sk-guardada", LLM_BASE_URL: "https://api.z.ai/api/paas/v4" }), envFile }, fakeFetch);
+  try {
+    let j = await (await post(base(s) + "/api/config/probar", { baseUrl: "https://api.z.ai/api/paas/v4", model: "glm-5.4" })).json();
+    assert.equal(j.ok, true);
+    assert.match(j.mensaje, /glm-5\.4/);
+    assert.equal(recibido.init.headers.Authorization, "Bearer sk-guardada");
+    assert.deepEqual(JSON.parse(recibido.init.body).thinking, { type: "disabled" });
+    siguiente = respuesta(401, { error: { message: "Invalid key sk-otra" } });
+    j = await (await post(base(s) + "/api/config/probar", { baseUrl: "https://api.z.ai/api/paas/v4", model: "glm-5.4", apiKey: "sk-otra" })).json();
+    assert.equal(j.ok, false);
+    assert.match(j.error, /rechazó la key/);
+    assert.ok(!j.error.includes("sk-otra"), "el error no repite la key");
+    siguiente = respuesta(404, {});
+    j = await (await post(base(s) + "/api/config/probar", { baseUrl: "https://api.z.ai/api/paas/v4", model: "glm-inventado" })).json();
+    assert.match(j.error, /modelo/);
+    assert.equal(fs.existsSync(envFile), false);
+  } finally { s.close(); }
+});
+
+test("probarProveedor avisa cuando no hay conexión", async () => {
+  const r = await probarProveedor(async () => { throw Object.assign(new Error("fetch failed"), { cause: { code: "ENOTFOUND" } }); },
+    { baseUrl: "https://no-existe.test/v1", model: "m", apiKey: "k", host: "no-existe.test" });
+  assert.equal(r.ok, false);
+  assert.match(r.error, /No pude conectar con no-existe\.test: ENOTFOUND/);
+});
+
+test("el instalador de Windows apunta a archivos que existen y se lee bien en Windows PowerShell", () => {
+  const raiz = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
+  const cmd = fs.readFileSync(path.join(raiz, "Instalar-Yupana.cmd"), "utf8");
+  assert.match(cmd, /scripts\\instalar\.ps1/);
+  const bytes = fs.readFileSync(path.join(raiz, "scripts/instalar.ps1"));
+  assert.deepEqual([...bytes.subarray(0, 3)], [0xef, 0xbb, 0xbf], "con BOM, para que Windows PowerShell 5.1 lea bien las tildes");
+  const ps = bytes.toString("utf8");
+  for (const f of ["Abrir-Asistente-GLM.cmd", ".env.example", "src\\yupana.ico"]) {
+    assert.ok(ps.includes(f), "el instalador usa " + f);
+    assert.ok(fs.existsSync(path.join(raiz, f.replace(/\\/g, "/"))), "existe " + f);
+  }
+  assert.ok(!/LLM_API_KEY/.test(ps), "el instalador no pide ni escribe la key");
+  const abre = (ps.match(/\{/g) || []).length, cierra = (ps.match(/\}/g) || []).length;
+  assert.equal(abre, cierra, "llaves balanceadas");
+});
