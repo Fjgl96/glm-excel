@@ -746,6 +746,29 @@ export function crearRelevo({ vivoMs = 45_000, esperaMs = 25_000, respuestaMs = 
   return { registrar, activos, esperar, pedir, responder, quitar };
 }
 
+// Reintento ante límites y caídas del proveedor: 429 y 5xx, o un fallo de red, se reintentan hasta 2 veces más,
+// esperando lo que pida Retry-After (máximo 20 s) o 1 s y luego 3 s. Un 4xx distinto de 429 no se reintenta: no se
+// arregla solo. Detener (signal) corta la espera. Irá a core/ en la etapa 2; hoy es igual en los tres servidores.
+export const REINTENTABLES = new Set([429, 500, 502, 503, 504]);
+export async function pedirConReintento(pedir, { esperar = (ms) => new Promise((r) => setTimeout(r, ms)), intentos = 3, alReintentar, signal } = {}) {
+  for (let i = 1; ; i++) {
+    let r;
+    try { r = await pedir(); }
+    catch (error) {
+      if (i >= intentos || signal?.aborted || error?.name === "AbortError" || error?.name === "TimeoutError") throw error;
+      if (alReintentar) alReintentar({ intento: i, motivo: "red" });
+      await esperar(i === 1 ? 1000 : 3000);
+      continue;
+    }
+    if (!REINTENTABLES.has(r.status) || i >= intentos || signal?.aborted) return r;
+    const pide = Number(r.headers?.get?.("retry-after"));
+    try { await r.body?.cancel?.(); } catch { /* sin cuerpo */ }
+    if (alReintentar) alReintentar({ intento: i, motivo: "http " + r.status });
+    await esperar(Number.isFinite(pide) && pide > 0 ? Math.min(pide, 20) * 1000 : i === 1 ? 1000 : 3000);
+    if (signal?.aborted) { const e = new Error("Detenido por el usuario"); e.name = "AbortError"; throw e; }
+  }
+}
+
 export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKILLS_DIR, guiasDir = GUIAS_DIR) {
   let pythonOcupado = false;
   const relevo = crearRelevo(cfg.relevo);
@@ -777,12 +800,15 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
 
   // Devuelve { ok, resp } o { ok:false, status, detalle, foto } (foto: el rechazo pudo ser por las fotos del mensaje).
   async function llamarProveedor(payload, signal) {
-    const pedir = (p) => fetchImpl(`${cfg.baseUrl}/chat/completions`, {
+    const pedir = (p) => pedirConReintento(() => fetchImpl(`${cfg.baseUrl}/chat/completions`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${cfg.apiKey}` },
       body: JSON.stringify(p),
       signal,
-    });
+    }), { esperar: cfg.esperar, signal, alReintentar: (x) => {
+      console.log(`[${hora()}] Aviso: el proveedor respondió ${x.motivo}; reintento ${x.intento} de 2 en unos segundos.`);
+      bit.escribir({ tipo: "reintento_proveedor", nivel: "aviso", modelo: p.model, intento: x.intento, motivo: x.motivo });
+    } });
     let r = await pedir(payload);
     if (r.ok) return { ok: true, resp: r };
     let texto = await r.text();

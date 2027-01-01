@@ -43,6 +43,7 @@ Campos comunes: `ts`, `app`, `version`, `sesion` (un arranque del servidor), `or
 |---|---|---|
 | `inicio` | servidor | puerto, https, proveedor, modelo, key (sí/no), python, guias, skills, node |
 | `llamada_modelo` | servidor | modelo, esfuerzo, stream, ms, mensajes, herramientas, tokens_entrada, tokens_salida, tokens_razonamiento, fin, cortado, status y error si falló |
+| `reintento_proveedor` | servidor | modelo, intento, motivo (`http 429`, `http 503`, `red`…): el proveedor limitó o falló y se reintentó con espera |
 | `vision`, `python` | servidor | ms o segundos, ok, error |
 | `entre_libros` | servidor | libro_origen, destino, herramienta, ms, ok, error |
 | `bloqueado` | servidor | ruta y origen del pedido rechazado por la regla de origen. `de_prueba` si lo provocó la prueba integral |
@@ -63,6 +64,7 @@ Campos comunes: `ts`, `app`, `version`, `sesion` (un arranque del servidor), `or
    - la key solo vive en `.env` y en el servidor, nunca en el panel, en los logs ni en git;
    - la regla de origen (`origenPermitido`) no se relaja;
    - las escrituras riesgosas y en otro libro piden confirmación;
+   - Office.js que sale del libro (red, almacenamiento, `eval`) y Python riesgoso se confirman también en el modo «nunca» (`siempreSeConfirma`); `runner.py` corta la red y los archivos del complemento fuera de la carpeta de trabajo;
    - `en_otro_libro` solo acepta las herramientas de `REMOTAS`: sin código ni Python;
    - el panel receptor vuelve a validar cada pedido.
 3. **No subas a git** `.env`, `logs/`, `trabajo/`, `memoria.md` ni `feedback.jsonl`, ni datos de libros del usuario.

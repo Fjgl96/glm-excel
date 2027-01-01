@@ -15,8 +15,8 @@
       <span id="conectados" class="estado conectados" hidden></span>
     </div>
     <div class="acciones-cab">
-      <button type="button" id="verBacklog" class="sec chico" title="Ver el backlog del modelo (hoja «Backlog»)">Backlog <span id="insignia" class="insignia" hidden></span></button>
-      <button type="button" id="verConfig" class="sec chico" title="Elegir proveedor, modelo y API key">Modelo</button>
+      <button type="button" id="verBacklog" class="sec chico" title="Ver el backlog del modelo (hoja «Backlog»)" aria-expanded="false" aria-controls="backlog">Backlog <span id="insignia" class="insignia" hidden></span></button>
+      <button type="button" id="verConfig" class="sec chico" title="Elegir proveedor, modelo y API key" aria-controls="config">Modelo</button>
       <button type="button" id="nuevo" class="sec chico" title="Empezar una conversación nueva">Nueva</button>
     </div>
   </header>
@@ -35,8 +35,8 @@
       <strong>Backlog</strong>
       <span id="blResumen" class="muted bl-resumen"></span>
       <span class="espacio"></span>
-      <button type="button" id="blRefrescar" class="sec chico" title="Volver a leer la hoja «Backlog»">↻</button>
-      <button type="button" id="blCerrar" class="sec chico" title="Ocultar">×</button>
+      <button type="button" id="blRefrescar" class="sec chico" title="Volver a leer la hoja «Backlog»" aria-label="Volver a leer el backlog"><span aria-hidden="true">↻</span></button>
+      <button type="button" id="blCerrar" class="sec chico" title="Ocultar" aria-label="Cerrar el backlog"><span aria-hidden="true">×</span></button>
     </div>
     <div id="blLista" class="bl-lista"></div>
     <div class="bl-pie">
@@ -46,27 +46,28 @@
     </div>
   </section>
 
-  <main id="chat" aria-live="polite"></main>
+  <main id="chat" aria-label="Conversación"></main>
+  <div id="anuncios" class="sr-only" role="status" aria-live="polite"></div>
 
   <template id="tplBienvenida">
     <div class="bienvenida">
       <p><strong>¿Qué hacemos en tu libro?</strong></p>
-      <p class="muted">Trabajo por partes: verás en vivo lo que pienso, cada acción sobre el libro y su resultado. Puedes detenerme o deshacer lo último que hice.</p>
-      <p class="muted">Adjunta archivos (Excel, CSV, PDF, Word) o fotos con 📎, arrastrándolos aquí o pegando una captura: las fotos las veo directamente y los archivos los analizo con Python para llevar los resultados al libro.</p>
+      <p class="muted">Verás cada paso en vivo y puedes detenerme o deshacer lo último que hice.</p>
       <div class="sugerencias">
-        <button type="button" class="chip" data-texto="Hazme un modelo inmobiliario pequeño">Modelo inmobiliario pequeño</button>
         <button type="button" class="chip" data-texto="Explícame qué hay en este libro y cómo está armado">Explícame este libro</button>
-        <button type="button" class="chip" data-texto="Revisa este modelo y arma el backlog">Revisar modelo y armar backlog</button>
-        <button type="button" class="chip" data-texto="Prepara el paquete de cifras de este modelo para PowerPoint. Usa celdas verificadas, identifica el corte y señala los pendientes.">Preparar para PPT</button>
-        <button type="button" class="chip" data-adjuntar="1">📎 Analizar un archivo o foto</button>
+        <button type="button" class="chip" data-texto="Revisa este modelo y arma el backlog">Revisar este modelo</button>
+        <button type="button" class="chip" data-texto="Hazme un modelo inmobiliario pequeño">Modelo inmobiliario pequeño</button>
+        <button type="button" class="chip" data-adjuntar="1"><span aria-hidden="true">📎 </span>Analizar un archivo o foto</button>
       </div>
     </div>
   </template>
 
   <form id="form" autocomplete="off">
     <div id="adjuntos" class="adjuntos" hidden></div>
-    <textarea id="entrada" rows="2" placeholder="Escribe tu pedido… (Enter envía · Shift+Enter nueva línea · pega o arrastra archivos y fotos)"></textarea>
-    <div class="fila opciones">
+    <textarea id="entrada" rows="2" aria-label="Tu pedido" placeholder="Escribe tu pedido… (Enter envía · Shift+Enter nueva línea · pega o arrastra archivos y fotos)"></textarea>
+    <details class="opciones" id="opciones">
+    <summary>Opciones <span id="opcionesResumen" class="muted"></span></summary>
+    <div class="fila opciones-cuerpo">
       <label title="Rápido: piensa poco en cada paso. Equilibrado: rápido, y piensa más cuando algo falla. Profundo: piensa más en cada paso (más lento).">Velocidad
         <select id="velocidad">
           <option value="rapido">Rápido</option>
@@ -82,13 +83,14 @@
         </select>
       </label>
     </div>
+    </details>
     <div class="fila botones">
-      <button type="button" id="adjuntar" class="sec" title="Adjuntar archivos o fotos (también puedes arrastrarlos o pegar una captura). Las fotos van dentro de tu mensaje al modelo.">📎</button>
+      <button type="button" id="adjuntar" class="sec" title="Adjuntar archivos o fotos (también puedes arrastrarlos o pegar una captura). Las fotos van dentro de tu mensaje al modelo." aria-label="Adjuntar archivo o foto"><span aria-hidden="true">📎</span></button>
       <input type="file" id="archivo" multiple hidden accept=".csv,.tsv,.txt,.xlsx,.xlsm,.xls,.json,.pdf,.docx,.md,.xml,image/*" />
-      <button type="button" id="deshacer" class="sec" disabled title="Revierte las celdas y hojas que cambió el último pedido">↶ Deshacer</button>
-      <button type="button" id="prepararPpt" class="sec" title="Prepara cifras con fuentes para una presentación en PowerPoint" aria-label="Preparar para PPT">PPT</button>
+      <button type="button" id="deshacer" class="sec" disabled title="Revierte las celdas y hojas que cambió el último pedido"><span aria-hidden="true">↶ </span>Deshacer</button>
+      <button type="button" id="prepararPpt" class="sec" title="Prepara las cifras de este modelo, con su celda de origen, para una presentación en PowerPoint">Cifras a PPT</button>
       <span class="espacio"></span>
-      <button type="button" id="detener" class="peligro" hidden>■ Detener</button>
+      <button type="button" id="detener" class="peligro" hidden><span aria-hidden="true">■ </span>Detener</button>
       <button type="submit" id="enviar">Enviar</button>
     </div>
   </form>
