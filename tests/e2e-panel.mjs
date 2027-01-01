@@ -112,6 +112,12 @@ function proveedor() {
       res.end(JSON.stringify({ choices: [{ finish_reason: "stop", message: { role: "assistant", content: "```csv\nConcepto,Importe\nAlquiler,1500\nLuz,120.5\n```\nDudas: ninguna." } }], usage: { prompt_tokens: 1200, completion_tokens: 30 } }));
       return;
     }
+    // Prueba de conexión del botón «Modelo»: respuesta corta sin streaming.
+    if (b.stream === false && /Responde solo: ok/.test(JSON.stringify(b.messages || []))) {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }] }));
+      return;
+    }
     pedidos.push(b);
     const g = elegirGuion(b.messages || []);
     res.writeHead(200, { "Content-Type": "text/event-stream" });
@@ -386,6 +392,16 @@ async function main() {
     afirmar(/^📷recibo\.png3×2 · convertida a PNG/.test(chipWebp), "un WebP pegado se convierte a PNG para ir dentro del mensaje (" + chipWebp.replace(/×$/, "") + ")");
     await pagina.click(".adj button");
     afirmar(await pagina.isHidden("#adjuntos"), "y se puede quitar antes de enviar");
+    console.log("8) Conectar el modelo: «Modelo» muestra la configuración actual y prueba la conexión");
+    await pagina.click("#verConfig");
+    await pagina.waitForSelector("#config:not([hidden])");
+    afirmar(await pagina.inputValue("#cfModelo") === "glm-prueba" && await pagina.inputValue("#cfKey") === "", "muestra el modelo actual y no la key guardada");
+    await pagina.click("#cfProbar");
+    await pagina.waitForSelector("#cfResultado.ok", { timeout: 15000 });
+    afirmar(/Conectado con glm-prueba/.test(await pagina.textContent("#cfResultado")), "la prueba de conexión usa la key guardada y responde");
+    await pagina.screenshot({ path: path.join(CAPTURAS, "10-modelo.png") });
+    await pagina.click("#cfCerrar");
+    afirmar(await pagina.isHidden("#config"), "y se cierra");
     afirmar(erroresConsola.length === 0, "sin errores de JavaScript en la página" + (erroresConsola.length ? ": " + erroresConsola.join(" | ") : ""));
     // La bitácora recibió los eventos del panel y del servidor (los que analizan los agentes con npm run logs).
     await pagina.evaluate(() => new Promise((r) => setTimeout(r, 2500)));

@@ -1,6 +1,6 @@
 # AGENTS.md: guía para agentes de código (Zcode, OpenCode, Claude Code…)
 
-Este repositorio es **GLM para Excel** (glm-excel): un complemento de Office, de código abierto, equivalente a «Claude para Excel» pero con modelos GLM u otros compatibles con la API de OpenAI. Su repositorio hermano es **glm-ppt** (GLM para PowerPoint), que se clona en la carpeta de al lado (`../glm-ppt`). Los dos comparten el formato de logs y los scripts de prueba.
+Este repositorio es **Yupana para Excel** (glm-excel, antes «Asistente GLM»): un complemento de Office, de código abierto, equivalente a «Claude para Excel» pero con modelos GLM u otros compatibles con la API de OpenAI. Su repositorio hermano es **glm-ppt** (Yupana para PowerPoint), que se clona en la carpeta de al lado (`../glm-ppt`). Los dos comparten el formato de logs y los scripts de prueba.
 
 Todo se escribe en español: la interfaz, los mensajes, los prompts, los comentarios y los commits. La persona que usa esto trabaja en Windows con PowerShell.
 
@@ -11,6 +11,8 @@ Todo se escribe en español: la interfaz, los mensajes, los prompts, los comenta
 | `src/agent.js` | Núcleo del agente: prompt (SECCIONES), herramientas (HERRAMIENTAS), ejecutor Office.js (`crearEjecutor`), bucle (`ejecutarAgente`), roles revisor, ejecutor y verificador, confirmaciones (`requiereConfirmacion`) y límites (`validarLimites`), y el puente entre libros (`crearPuente`). Corre en el navegador de Office y en Node, para las pruebas. |
 | `src/analisis.js` | Análisis estructural puro: patrones R1C1 y señales de `diagnostico_libro`, como controles tautológicos, unidades sospechosas y supuestos sin uso. |
 | `src/taskpane.js` / `.html` / `.css` | Panel de chat: interfaz, tarjetas de confirmación, backlog y bitácora del panel. |
+| `src/configuracion.js` | Pantalla «Conecta tu modelo» (botón **Modelo**): proveedor, URL, modelo y key. Usa `POST /api/config` (guarda en `.env` y recarga el proveedor sin reiniciar) y `POST /api/config/probar`. La key nunca vuelve al panel. |
+| `Instalar-Yupana.cmd`, `scripts/instalar.ps1` | Instalador de Windows: Node.js, `.env`, certificado, accesos directos y abrir Excel. No pide la key. |
 | `src/functions.js` | Funciones de celda `=GLM.PREGUNTAR`, `=GLM.CLASIFICAR` y `=GLM.EXTRAER`. |
 | `skills/*/SKILL.md` | Procedimientos por tarea (DCF, tres estados, revisión, estándares…). Se cargan bajo demanda. |
 | `conocimiento/*.md` | Guías de Excel como plataforma: unidades, fórmulas en inglés, Office.js, Perú… |
@@ -41,6 +43,7 @@ Campos comunes: `ts`, `app`, `version`, `sesion` (un arranque del servidor), `or
 |---|---|---|
 | `inicio` | servidor | puerto, https, proveedor, modelo, key (sí/no), python, guias, skills, node |
 | `llamada_modelo` | servidor | modelo, esfuerzo, stream, ms, mensajes, herramientas, tokens_entrada, tokens_salida, tokens_razonamiento, fin, cortado, status y error si falló |
+| `reintento_proveedor` | servidor | modelo, intento, motivo (`http 429`, `http 503`, `red`…): el proveedor limitó o falló y se reintentó con espera |
 | `vision`, `python` | servidor | ms o segundos, ok, error |
 | `entre_libros` | servidor | libro_origen, destino, herramienta, ms, ok, error |
 | `bloqueado` | servidor | ruta y origen del pedido rechazado por la regla de origen. `de_prueba` si lo provocó la prueba integral |
@@ -61,6 +64,7 @@ Campos comunes: `ts`, `app`, `version`, `sesion` (un arranque del servidor), `or
    - la key solo vive en `.env` y en el servidor, nunca en el panel, en los logs ni en git;
    - la regla de origen (`origenPermitido`) no se relaja;
    - las escrituras riesgosas y en otro libro piden confirmación;
+   - Office.js que sale del libro (red, almacenamiento, `eval`) y Python riesgoso se confirman también en el modo «nunca» (`siempreSeConfirma`); `runner.py` corta la red y los archivos del complemento fuera de la carpeta de trabajo;
    - `en_otro_libro` solo acepta las herramientas de `REMOTAS`: sin código ni Python;
    - el panel receptor vuelve a validar cada pedido.
 3. **No subas a git** `.env`, `logs/`, `trabajo/`, `memoria.md` ni `feedback.jsonl`, ni datos de libros del usuario.
