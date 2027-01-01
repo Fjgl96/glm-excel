@@ -20,7 +20,7 @@ function VersionNode {
 Write-Host 'Yupana para Excel: instalación' -ForegroundColor White
 Write-Host "Carpeta: $raiz"
 
-# ---------- 1) Node.js 18 o superior (20.6 si también usas PowerPoint) ----------
+# ---------- 1) Node.js 18 o superior (20.6 si también usas PowerPoint o Word) ----------
 Paso 1 'Node.js'
 $node = VersionNode
 if ($node -lt [version]'18.0') {
@@ -39,8 +39,11 @@ if ($node -lt [version]'18.0') {
   if ($node -lt [version]'18.0') { Fallo 'instala Node.js LTS desde https://nodejs.org y vuelve a abrir Instalar-Yupana.cmd.' }
 }
 Ok "Node.js $node"
+# Word y PowerPoint, si están en carpetas hermanas (como en Yupana-Windows.zip), usan el .env de esta carpeta.
 $ppt = Join-Path (Split-Path -Parent $raiz) 'glm-ppt\Abrir-GLM-PowerPoint.cmd'
+$word = Join-Path (Split-Path -Parent $raiz) 'glm-word\Abrir-Yupana-Word.cmd'
 if ((Test-Path $ppt) -and $node -lt [version]'20.6') { Aviso 'Yupana para PowerPoint necesita Node.js 20.6 o superior. Excel funciona igual.' }
+if ((Test-Path $word) -and $node -lt [version]'20.6') { Aviso 'Yupana para Word necesita Node.js 20.6 o superior. Excel funciona igual.' }
 
 # ---------- 2) Archivo .env (se crea vacío; el panel lo completa) ----------
 Paso 2 'Configuración'
@@ -73,6 +76,7 @@ function Acceso($nombre, $destino) {
 }
 Acceso 'Yupana para Excel' (Join-Path $raiz 'Abrir-Asistente-GLM.cmd')
 Ok 'Escritorio: «Yupana para Excel».'
+if (Test-Path $word) { Acceso 'Yupana para Word' $word; Ok 'Escritorio: «Yupana para Word» (usa la misma configuración).' }
 if (Test-Path $ppt) { Acceso 'Yupana para PowerPoint' $ppt; Ok 'Escritorio: «Yupana para PowerPoint» (usa la misma configuración).' }
 
 # ---------- 5) Abrir Excel con el panel ----------
