@@ -4,7 +4,7 @@
 
 **A free, open source AI assistant inside Excel that works with the model you choose.** It reads your workbook, writes formulas, reviews financial models and analyzes files, step by step and in plain view. Your API key and your files stay on your PC.
 
-[Versión en español](README.md) · [Full guide (Spanish)](docs/guia.md) · [Changelog (Spanish)](CHANGELOG.md) · [Yupana for PowerPoint](https://github.com/Fjgl96/glm-ppt)
+[Versión en español](README.md) · [Full guide (Spanish)](docs/guia.md) · [Changelog (Spanish)](CHANGELOG.md) · [Yupana for PowerPoint](https://github.com/Fjgl96/glm-ppt) · [Yupana for Word](https://github.com/Fjgl96/glm-word)
 
 The panel, the prompts and the guides are in Spanish, and the assistant answers in the language you write in.
 
