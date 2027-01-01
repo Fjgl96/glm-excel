@@ -402,6 +402,27 @@ async function main() {
     await pagina.screenshot({ path: path.join(CAPTURAS, "10-modelo.png") });
     await pagina.click("#cfCerrar");
     afirmar(await pagina.isHidden("#config"), "y se cierra");
+    console.log("9) Sin modelo conectado: avisa antes de empezar y solo manda al botón «Modelo»");
+    const cfgReal = await (await contexto.request.get(url + "/api/config")).json();
+    await pagina.route("**/api/config", (r) => r.request().method() === "GET" ? r.fulfill({ contentType: "application/json", body: JSON.stringify({ ...cfgReal, hasKey: false }) }) : r.continue());
+    await pagina.evaluate(() => document.dispatchEvent(new CustomEvent("yupana-config-guardada")));
+    await pagina.waitForFunction(() => /falta conectar tu modelo/.test(document.getElementById("estado").textContent));
+    if (await pagina.isVisible("#config")) await pagina.click("#cfCerrar");
+    const antes9 = pedidos.length;
+    await pagina.fill("#entrada", "Arma un flujo de caja de 12 meses");
+    await pagina.click("#enviar");
+    const aviso9 = await pagina.waitForSelector(".msg.aviso >> text=conecta tu modelo", { timeout: 5000 });
+    afirmar(/«Modelo»/.test(await aviso9.textContent()) && !/\.env|servidor/.test(await aviso9.textContent()), "el aviso manda solo al botón «Modelo», sin .env ni reiniciar el servidor");
+    afirmar(await pagina.isVisible("#config"), "y abre la configuración del modelo");
+    afirmar(await pagina.inputValue("#entrada") === "Arma un flujo de caja de 12 meses", "el pedido se queda en la caja");
+    await pagina.click("#cfCerrar");
+    await pagina.evaluate(() => document.getElementById("blRevisar").click());
+    await pagina.waitForTimeout(500);
+    afirmar(pedidos.length === antes9, "no llama al modelo ni lee el libro, tampoco con «Revisar modelo»");
+    await pagina.unroute("**/api/config");
+    if (await pagina.isVisible("#config")) await pagina.click("#cfCerrar");
+    await pagina.evaluate(() => document.dispatchEvent(new CustomEvent("yupana-config-guardada")));
+    await pagina.waitForFunction(() => /glm-prueba/.test(document.getElementById("estado").textContent));
     afirmar(erroresConsola.length === 0, "sin errores de JavaScript en la página" + (erroresConsola.length ? ": " + erroresConsola.join(" | ") : ""));
     // La bitácora recibió los eventos del panel y del servidor (los que analizan los agentes con npm run logs).
     await pagina.evaluate(() => new Promise((r) => setTimeout(r, 2500)));
