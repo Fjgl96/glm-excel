@@ -23,3 +23,4 @@
 | 2026-12-07 | [El verificador de números fijos contradice las guías del agente](2026-12-07-verificador-numeros-fijos.md) | glm-excel | Claude (Opus 5.5) | unida en la v0.10.2 (#5) | 2/1 |
 | 2026-12-07 | [Un código escrito como `="…"` queda como fórmula y no como dato](2026-12-07-texto-como-formula.md) | glm-excel | Claude (Opus 5.5) | unida en la v0.10.2 (#5); `cci` 3 de 3 (`d4a7e4f`) | 2/1 |
 | 2026-12-07 | [El prompt y la guía de Perú repiten respuestas de casos del banco](2026-12-07-unidad-sin-conceptos-del-banco.md) | glm-excel | Claude (Opus 5.5) | unida en la v0.10.3 (#7); medida: 24 de 27 (`7d1ab82`), gemelos sin mejora | 3/1 |
+| 2027-01-01 | [ejecutar_officejs cambia datos sin confirmación ni Deshacer](2027-01-01-officejs-lista-blanca.md) | ambos | Claude (Opus 5.5) | en curso (agente/officejs-lista-blanca) | 3/1 |

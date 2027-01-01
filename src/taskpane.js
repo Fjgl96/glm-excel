@@ -555,7 +555,12 @@
     if (nombre === "en_otro_libro") return "Escribe en otro libro («" + (args.libro || "") + "»), que no estás viendo. Podrás deshacerlo desde el panel de ese libro." + (args.argumentos && args.argumentos.sobrescribir ? " Sobrescribe celdas con contenido." : "");
     if (args && args.sobrescribir) return "Sobrescribe celdas que ya tienen contenido.";
     if (nombre === "ejecutar_officejs" && A.siempreSeConfirma && A.siempreSeConfirma(nombre, args)) return "Este código intenta conectarse a internet, al servidor local o al almacenamiento del navegador, o correr otro código. Eso no hace falta para trabajar en el libro: revísalo bien antes de aplicarlo.";
-    if (nombre === "ejecutar_officejs" && A.esRiesgosa(nombre, args)) return "El código modifica, inserta o borra contenido del libro.";
+    if (nombre === "ejecutar_officejs" && A.esRiesgosa(nombre, args)) {
+      var otros = A.metodosNoReconocidos ? A.metodosNoReconocidos(args && args.codigo) : [];
+      return otros.length
+        ? "El código usa operaciones que pueden cambiar datos (" + otros.slice(0, 5).join(", ") + "). Deshacer revierte valores y fórmulas, no el formato."
+        : "El código modifica, inserta o borra contenido del libro. Deshacer revierte valores y fórmulas, no el formato.";
+    }
     if (nombre === "guardar_preferencia") return "La recordaré en todas las conversaciones futuras. Puedes borrarla en el archivo memoria.md.";
     if (nombre === "ejecutar_python") {
       return A.pythonRiesgoso && A.pythonRiesgoso(args && args.codigo)
