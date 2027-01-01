@@ -554,7 +554,14 @@
   function motivoRiesgo(nombre, args) {
     if (nombre === "en_otro_libro") return "Escribe en otro libro («" + (args.libro || "") + "»), que no estás viendo. Podrás deshacerlo desde el panel de ese libro." + (args.argumentos && args.argumentos.sobrescribir ? " Sobrescribe celdas con contenido." : "");
     if (args && args.sobrescribir) return "Sobrescribe celdas que ya tienen contenido.";
-    if (nombre === "ejecutar_officejs" && A.esRiesgosa(nombre, args)) return "El código modifica, inserta o borra contenido del libro.";
+    if (nombre === "ejecutar_officejs" && A.siempreSeConfirma && A.siempreSeConfirma(nombre, args)) return "Este código intenta conectarse a internet, al servidor local o al almacenamiento del navegador, o correr otro código. Eso no hace falta para trabajar en el libro: revísalo bien antes de aplicarlo.";
+    if (nombre === "ejecutar_officejs" && A.esRiesgosa(nombre, args)) {
+      var otros = A.metodosNoReconocidos ? A.metodosNoReconocidos(args && args.codigo) : [];
+      return otros.length
+        ? "El código usa operaciones que pueden cambiar datos (" + otros.slice(0, 5).join(", ") + "). Deshacer revierte valores y fórmulas, no el formato."
+        : "El código modifica, inserta o borra contenido del libro. Deshacer revierte valores y fórmulas, no el formato.";
+    }
+    if (nombre === "guardar_preferencia") return "La recordaré en todas las conversaciones futuras. Puedes borrarla en el archivo memoria.md.";
     if (nombre === "ejecutar_python") {
       return A.pythonRiesgoso && A.pythonRiesgoso(args && args.codigo)
         ? "Este código usa el sistema, la red, módulos poco habituales o rutas fuera de la carpeta de trabajo. Revísalo antes de aplicarlo."
@@ -566,7 +573,7 @@
   function tarjetaConfirmar(vista, nombre, args, lote) {
     return new Promise(function (resolve) {
       var t = agregar(el("div", "tarjeta"), padreTarjeta(vista));
-      t.appendChild(el("strong", null, nombre === "ejecutar_python" ? "¿Ejecuto este código Python?" : nombre === "en_otro_libro" ? "¿Aplico este cambio en «" + (args.libro || "otro libro") + "»?" : "¿Aplico este cambio?"));
+      t.appendChild(el("strong", null, nombre === "ejecutar_python" ? "¿Ejecuto este código Python?" : nombre === "guardar_preferencia" ? "¿Guardo esta preferencia?" : nombre === "en_otro_libro" ? "¿Aplico este cambio en «" + (args.libro || "otro libro") + "»?" : "¿Aplico este cambio?"));
       t.appendChild(el("div", null, describir(nombre, args)));
       var motivo = motivoRiesgo(nombre, args);
       if (motivo) t.appendChild(el("div", "motivo", motivo));
@@ -1438,7 +1445,10 @@
     elegirOpcion($("velocidad"), prefs.velocidad);
     elegirOpcion($("confirmacion"), prefs.confirmacion);
     $("velocidad").addEventListener("change", guardarPrefs);
-    $("confirmacion").addEventListener("change", guardarPrefs);
+    $("confirmacion").addEventListener("change", function () {
+      guardarPrefs();
+      if ($("confirmacion").value === "nunca") mensaje("aviso", "Con «Nunca» aplico los cambios en el libro sin preguntarte. Igual te pregunto antes de correr Python riesgoso o código que se conecte fuera del libro.");
+    });
     $("form").addEventListener("submit", function (e) { e.preventDefault(); enviar(); });
     $("entrada").addEventListener("keydown", function (e) {
       if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); enviar(); }

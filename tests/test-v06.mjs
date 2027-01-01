@@ -5,6 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import http from "node:http";
+import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import {
   createHandler, getConfig, origenPermitido, parsearCSV, convertirCelda, tablaDesdeCSV, nombreArchivoSeguro, resolverTrabajo,
@@ -199,6 +200,18 @@ test("Python: error con la línea que falló, límite de tiempo, ocupado y sin l
     assert.equal(r.j.ok, true, r.j.error);
     assert.match(r.j.salida, /^None None /);
     assert.ok(r.j.salida.trim().endsWith(path.basename(cfg.trabajoDir)), r.j.salida);
+    // Sin red y sin los archivos del complemento (donde está el .env), aunque el código esquive el filtro del panel.
+    const paquete = JSON.stringify(path.resolve(fileURLToPath(new URL("..", import.meta.url)), "package.json"));
+    r = await post(s, "/api/python", { codigo: "try:\n    open(" + paquete + ").read()\n    print('leido')\nexcept PermissionError:\n    print('bloqueado')" });
+    assert.equal(r.j.ok, true, r.j.error);
+    assert.match(r.j.salida, /bloqueado/);
+    r = await post(s, "/api/python", { codigo: "try:\n    open('.' + 'env').read()\nexcept PermissionError:\n    print('sin env')\nexcept FileNotFoundError:\n    print('abierto')" });
+    assert.match(r.j.salida, /sin env/);
+    r = await post(s, "/api/python", { codigo: "import pandas as pd\nwith open('salidas/n.csv', 'w') as f:\n    f.write('a\\n1\\n')\nprint(pd.read_csv('salidas/n.csv')['a'].sum())" });
+    assert.equal(r.j.ok, true, r.j.error);
+    assert.match(r.j.salida, /^1/m, "dentro de la carpeta de trabajo se lee y se escribe normal");
+    r = await post(s, "/api/python", { codigo: "import urllib.request as u\ntry:\n    u.urlopen('http://' + 'example.com', timeout=3)\nexcept Exception as e:\n    print('sin red', 'internet' in str(e))" });
+    assert.match(r.j.salida, /sin red True/);
     // Una ejecución a la vez.
     corto = await levantar({ ...cfg, pythonTimeout: 2 });
     const larga = post(corto, "/api/python", { codigo: "import time\ntime.sleep(4)" });
@@ -439,7 +452,11 @@ test("riesgo y confirmación de Python e importaciones; Detener corta lo que esp
   assert.equal(A.requiereConfirmacion("riesgosas", "importar_tabla", { archivo: "a.csv", hoja: "X", sobrescribir: true }), true);
   assert.equal(A.requiereConfirmacion("siempre", "ejecutar_python", { codigo: "print(1)" }), true);
   assert.equal(A.requiereConfirmacion("siempre", "ver_imagen", { archivo: "a.png" }), false, "leer una foto no cambia nada");
-  assert.equal(A.requiereConfirmacion("nunca", "ejecutar_python", { codigo: "import os" }), false);
+  // Python riesgoso se confirma también en «nunca»; el análisis normal no.
+  assert.equal(A.requiereConfirmacion("nunca", "ejecutar_python", { codigo: "import os" }), true);
+  assert.equal(A.requiereConfirmacion("nunca", "ejecutar_python", { codigo: "df = leer('a.csv')\nmostrar(df)" }), false);
+  assert.equal(A.requiereConfirmacion("riesgosas", "ejecutar_python", { codigo: "open('..' + '/.env').read()" }), true, "«..» suelto");
+  assert.equal(A.requiereConfirmacion("riesgosas", "ejecutar_python", { codigo: "x = leer('.env')" }), true, "el .env");
   assert.match(A.validarLimites("ejecutar_python", { codigo: "x".repeat(A.LIMITES.codigoPython + 1) }), /caracteres/);
   // Las herramientas nuevas están para el chat y las de solo lectura del revisor no escriben.
   const chat = A.herramientasPara(null).map((t) => t.function.name);

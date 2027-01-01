@@ -257,10 +257,57 @@ def _a_json(v):
     return str(v)
 
 
+# ---------- Blindaje del código del modelo ----------
+# El código que escribe el modelo puede venir influido por texto de una celda o de un adjunto. Esto no es un
+# sandbox, pero cierra las dos salidas más directas: la red (ejecutar_python promete «sin internet») y los
+# archivos del complemento, donde está el .env con la key.
+RAIZ = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+
+
+def _dentro(ruta, carpeta):
+    return ruta == carpeta or ruta.startswith(carpeta + os.sep)
+
+
+def _ruta_prohibida(ruta):
+    """True si el código del modelo no debe abrir esa ruta: un .env o un archivo del complemento fuera de la carpeta de trabajo."""
+    if isinstance(ruta, int):
+        return False
+    try:
+        real = os.path.realpath(os.fsdecode(os.fspath(ruta)))
+    except TypeError:
+        return False
+    if os.path.basename(real).lower().startswith(".env"):
+        return True
+    return _dentro(real, RAIZ) and not _dentro(real, TRABAJO)
+
+
+def _blindar():
+    import builtins
+    import socket
+    abrir = builtins.open
+
+    def abrir_seguro(archivo, *args, **kwargs):
+        if _ruta_prohibida(archivo):
+            raise PermissionError("Ese archivo está fuera de la carpeta de trabajo: %s" % archivo)
+        return abrir(archivo, *args, **kwargs)
+
+    builtins.open = abrir_seguro
+    io.open = abrir_seguro
+
+    def sin_red(*args, **kwargs):
+        raise PermissionError("ejecutar_python no tiene internet: trabaja con los archivos de la carpeta de trabajo.")
+
+    socket.socket.connect = sin_red
+    socket.socket.connect_ex = sin_red
+    socket.create_connection = sin_red
+    socket.getaddrinfo = sin_red
+
+
 # ---------- Modos ----------
 def modo_ejecutar(archivo):
     with open(archivo, encoding="utf-8") as f:
         codigo = f.read()
+    _blindar()
     ns = {"__name__": "__main__", "pd": pd, "np": np, "leer": leer, "hojas": hojas, "mostrar": mostrar, "tabla": tabla,
           "ARCHIVOS": ARCHIVOS, "SALIDAS": SALIDAS}
     t0 = time.time()

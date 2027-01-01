@@ -840,6 +840,47 @@
     async function jsonDe(r) { try { return await r.json(); } catch (e) { return {}; } }
     function postJSON(ruta, cuerpo) { return fetchServidor(ruta, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) }); }
     var TIPOS = { todo: "All", formulas: "Formulas", valores: "Values", formatos: "Formats" };
+    // ---- Instantánea para Deshacer el código de ejecutar_officejs ----
+    function hojasDelCodigo(codigo) {
+      var c = String(codigo || ""), m, out = [], re = /\.getItem(?:OrNullObject)?\s*\(\s*(["'])((?:(?!\1)[^\\\n])+)\1\s*\)/g;
+      while ((m = re.exec(c))) if (out.indexOf(m[2]) < 0) out.push(m[2]);
+      // Sin nombres legibles (getActiveWorksheet, variables, bucles sobre hojas) se guarda la hoja activa.
+      return { nombres: out, activa: !out.length || /getActiveWorksheet/.test(c), dinamico: /\.getItem(?:OrNullObject)?\s*\(\s*[^"'\s)]/.test(c) || /\.items\b/.test(c) };
+    }
+    async function instantaneaHojas(ctx, quien) {
+      var nombres = quien.nombres.slice(), notas = [];
+      if (quien.activa) {
+        var act = ctx.workbook.worksheets.getActiveWorksheet(); act.load("name"); await ctx.sync();
+        if (nombres.indexOf(act.name) < 0) nombres.push(act.name);
+      }
+      if (quien.dinamico) notas.push("el código elige hojas que no se pueden leer antes de correrlo");
+      var hojas = [];
+      for (var i = 0; i < nombres.length; i++) {
+        var h = ctx.workbook.worksheets.getItemOrNullObject(nombres[i]); await ctx.sync();
+        if (h.isNullObject) { hojas.push({ hoja: nombres[i], nueva: true }); continue; }
+        var u = h.getUsedRangeOrNullObject(); u.load("address,rowCount,columnCount"); await ctx.sync();
+        if (u.isNullObject) { hojas.push({ hoja: nombres[i], vacia: true }); continue; }
+        if (u.rowCount * u.columnCount > LIMITES.celdasDeshacer) { notas.push("«" + nombres[i] + "» es demasiado grande para guardarla"); continue; }
+        u.load("formulas"); await ctx.sync();
+        hojas.push({ hoja: nombres[i], dir: limpiarDireccion(u.address), formulas: u.formulas });
+      }
+      return { hojas: hojas, notas: notas };
+    }
+    async function registrarInstantanea(ctx, antes) {
+      var despues = [];
+      for (var i = 0; i < antes.hojas.length; i++) {
+        var x = antes.hojas[i];
+        var h = ctx.workbook.worksheets.getItemOrNullObject(x.hoja); await ctx.sync();
+        if (h.isNullObject) continue;
+        if (x.nueva) { despues.push({ tipo: "hoja", hoja: x.hoja }); continue; }
+        var u = h.getUsedRangeOrNullObject(); u.load("address"); await ctx.sync();
+        // Orden: Deshacer revierte del último al primero, así que primero se vacía lo nuevo y luego vuelve lo anterior.
+        if (x.formulas) registrar({ tipo: "formulas", hoja: x.hoja, dir: x.dir, formulas: x.formulas });
+        if (!u.isNullObject) despues.push({ tipo: "vaciar", hoja: x.hoja, dir: limpiarDireccion(u.address) });
+      }
+      despues.forEach(registrar);
+      return { completo: !antes.notas.length, motivo: antes.notas.join("; ") + (antes.notas.length ? " (el formato nunca se revierte)" : "") };
+    }
 
     var impl = {
       libros_abiertos: async function () {
@@ -1199,10 +1240,20 @@
         var f;
         try { f = new AsyncFunction("context", "Excel", String(a.codigo || "")); }
         catch (e) { return Promise.resolve({ error: "Error de sintaxis en el código: " + e.message }); }
+        // Si el código puede cambiar datos, antes se guarda una instantánea de las hojas que nombra (o de la activa),
+        // para que Deshacer también lo revierta: valores y fórmulas vuelven, y lo escrito fuera del rango anterior se vacía.
+        var escribe = officejsRiesgoso(a.codigo);
         return Excel.run(async function (ctx) {
+          var antes = escribe ? await instantaneaHojas(ctx, hojasDelCodigo(a.codigo)) : null;
           var r = await f(ctx, Excel);
           await ctx.sync();
-          return { ok: true, resultado: recortar(r) };
+          var salida = { ok: true, resultado: recortar(r) };
+          if (antes) {
+            var d = await registrarInstantanea(ctx, antes);
+            salida.deshacer = d.completo;
+            if (!d.completo) salida.aviso = "Deshacer no cubre todo este cambio: " + d.motivo + ". Revisa el resultado antes de seguir.";
+          }
+          return salida;
         });
       },
       buscar_objetivo: function (a) {
@@ -1600,7 +1651,10 @@
   }
 
   // ---------- Riesgo y confirmación ----------
-  var RE_CODIGO_RIESGOSO = /\.(delete|clear|insert|remove|unprotect|protect)\s*\(|\.(values|formulas|formulasLocal|formulasR1C1)\s*=(?!=)/;
+  var RE_CODIGO_RIESGOSO = /\.(delete|clear|insert|remove|unprotect|protect)\s*\(|\.(values|formulas|formulasLocal|formulasR1C1)\s*=(?!=)|\[\s*["'](values|formulas|formulasLocal|formulasR1C1)["']\s*\]\s*=(?!=)|\.set\s*\(\s*\{[^}]*\b(values|formulas|formulasLocal|formulasR1C1)\b/;
+  // Office.js que sale del libro (red, otro código): corre con los permisos del panel, que puede llamar al servidor local
+  // (Python incluido) y leer lo que guarda el navegador. Se confirma siempre, también en el modo «nunca».
+  var RE_CODIGO_PELIGROSO = /\b(fetch|importScripts|eval|Function)\s*\(|\bimport\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|localStorage|sessionStorage|indexedDB|document\.cookie|\.(open|postMessage)\s*\(|\bwindow\s*\[|\bglobalThis\b|\bself\s*\[/;
   // Python: es riesgoso todo lo que no sea análisis de datos (sistema, red, rutas fuera de la carpeta de trabajo).
   var PY_SEGUROS = ["pandas", "numpy", "math", "statistics", "datetime", "re", "json", "csv", "decimal", "fractions", "collections", "itertools",
     "functools", "operator", "string", "textwrap", "unicodedata", "calendar", "dateutil", "typing", "dataclasses", "random", "openpyxl",
@@ -1617,19 +1671,67 @@
     if (/\b(rmtree|unlink|rmdir|chmod|chown|popen|startfile|kill)\s*\(/.test(c)) return true;
     if (/["'](?:[A-Za-z]:[\\/]|\\\\|~[\\/]|\/[\w.-]+\/)/.test(c)) return true;       // rutas absolutas
     if (/["'][^"'\n]*\.\.[\\/]/.test(c)) return true;                               // rutas con ..
+    if (/["']\.\.[\\/]?["']/.test(c) || /\.env\b/.test(c)) return true;              // «..» suelto o el .env (la key)
     if (/["'](?:https?|ftp|file|smb):\/\//i.test(c) || /\burlopen\s*\(/.test(c)) return true;   // red
     return false;
+  }
+  // Office.js por lista blanca: además de las palabras prohibidas de arriba, el código se confirma si llama a CUALQUIER
+  // método que no esté en esta lista. Una lista negra deja pasar lo que no nombra (copyFrom, sort.apply, replaceAll,
+  // autoFill, moveTo, merge, rows.add…), y todos esos cambian datos. La lista cubre leer, navegar, dar formato,
+  // inmovilizar paneles y los métodos de JavaScript de uso común.
+  var METODOS_SEGUROS = ["getItem", "getItemOrNullObject", "getItemAt", "getCount", "getRange", "getRangeOrNullObject", "getRangeByIndexes",
+    "getCell", "getUsedRange", "getUsedRangeOrNullObject", "getEntireColumn", "getEntireRow", "getOffsetRange", "getResizedRange",
+    "getBoundingRect", "getIntersection", "getIntersectionOrNullObject", "getLastRow", "getLastColumn", "getLastCell", "getColumn", "getRow",
+    "getActiveWorksheet", "getSelectedRange", "getFirst", "getNext", "getHeaderRowRange", "getDataBodyRange", "getTotalRowRange",
+    "load", "sync", "toJSON", "track", "untrack", "autofitColumns", "autofitRows", "freezeRows", "freezeColumns", "freezeAt", "unfreeze",
+    "activate", "select", "set", "setPosition", "setCellProperties", "setColumnProperties", "setRowProperties", "getImage",
+    // JavaScript
+    "push", "pop", "map", "forEach", "filter", "reduce", "some", "every", "find", "findIndex", "indexOf", "includes", "join", "slice",
+    "concat", "fill", "from", "keys", "values", "entries", "split", "trim", "replace", "toUpperCase", "toLowerCase", "padStart", "padEnd",
+    "toFixed", "toString", "toLocaleString", "startsWith", "endsWith", "charCodeAt", "fromCharCode", "test", "exec", "match", "then",
+    "round", "floor", "ceil", "abs", "min", "max", "pow", "sqrt", "isArray", "isFinite", "isNaN", "parse", "stringify", "assign", "log"];
+  // .add( es seguro solo donde crea formato u objetos de presentación; en rows, columns o tablas con datos escribe.
+  var RE_ADD_SEGURO = /\b(?:conditionalFormats|charts|series|names|worksheets|tables|autoFilter)\s*\.\s*add\s*\(/g;
+  function sinTextos(codigo) {
+    return String(codigo || "").replace(/\/\*[\s\S]*?\*\//g, " ").replace(/\/\/[^\n]*/g, " ")
+      .replace(/`(?:[^`\\]|\\.)*`|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g, '""');
+  }
+  // Métodos del código que no están en la lista blanca (vacío si solo lee o da formato).
+  function metodosNoReconocidos(codigo) {
+    var c = sinTextos(codigo).replace(RE_ADD_SEGURO, "load(").replace(/\bautoFilter\s*\.\s*apply\s*\(/g, "load("), m, out = [];
+    var re = /\.\s*([A-Za-z_$][\w$]*)\s*\(/g;
+    while ((m = re.exec(c))) if (METODOS_SEGUROS.indexOf(m[1]) < 0 && out.indexOf(m[1]) < 0) out.push(m[1]);
+    if (/\]\s*\(/.test(c) && out.indexOf("[…]") < 0) out.push("[…]");   // r[metodo](…): llamada que no se puede leer
+    return out;
+  }
+  function officejsRiesgoso(codigo) {
+    var c = String(codigo || ""), limpio = sinTextos(c);
+    if (RE_CODIGO_RIESGOSO.test(c) || RE_CODIGO_PELIGROSO.test(c) || metodosNoReconocidos(c).length > 0) return true;
+    if (/\.(valuesAsJson|valuesAsJsonLocal)\s*=(?!=)/.test(limpio)) return true;
+    // set({ … }) con valores o fórmulas en cualquier nivel (la regex de arriba se corta en la primera llave que cierra).
+    return /\.\s*set\s*\(/.test(limpio) && /\b(values|formulas|formulasLocal|formulasR1C1|valuesAsJson)\s*:/.test(limpio);
   }
   function esRiesgosa(nombre, a) {
     a = a || {};
     if ((nombre === "escribir_rango" || nombre === "copiar_rango" || nombre === "importar_tabla") && a.sobrescribir) return true;
-    if (nombre === "ejecutar_officejs") return RE_CODIGO_RIESGOSO.test(String(a.codigo || ""));
+    if (nombre === "ejecutar_officejs") return officejsRiesgoso(a.codigo);
     if (nombre === "ejecutar_python") return pythonRiesgoso(a.codigo);
     // Escribir en otro libro: el usuario no lo está viendo, siempre se confirma (salvo modo «nunca»).
     if (nombre === "en_otro_libro") return !!HERRAMIENTAS_ESCRITURA[a.herramienta];
     return false;
   }
+  // Lo que se confirma aunque el modo sea «nunca»: Python riesgoso (sistema, red, rutas fuera de la carpeta) y
+  // Office.js que sale del libro. Un texto inyectado en una celda o un adjunto no debe poder correrlos sin que lo veas.
+  function siempreSeConfirma(nombre, a) {
+    a = a || {};
+    if (nombre === "ejecutar_python") return pythonRiesgoso(a.codigo);
+    if (nombre === "ejecutar_officejs") return RE_CODIGO_PELIGROSO.test(String(a.codigo || ""));
+    return false;
+  }
   function requiereConfirmacion(modo, nombre, a) {
+    if (siempreSeConfirma(nombre, a)) return true;
+    // Una preferencia entra al prompt de todas las sesiones futuras: se confirma salvo en el modo «nunca».
+    if (nombre === "guardar_preferencia") return modo !== "nunca";
     if (!HERRAMIENTAS_ESCRITURA[nombre] || modo === "nunca") return false;
     if (nombre === "en_otro_libro") return esRiesgosa(nombre, a);
     if (modo === "siempre") return true;
@@ -2317,11 +2419,11 @@
   }
 
   var api = {
-    LIMITES: LIMITES, SYSTEM_PROMPT: SYSTEM_PROMPT, HERRAMIENTAS: HERRAMIENTAS, HERRAMIENTAS_ESCRITURA: HERRAMIENTAS_ESCRITURA,
+    LIMITES: LIMITES, SYSTEM_PROMPT: SYSTEM_PROMPT, HERRAMIENTAS: HERRAMIENTAS, HERRAMIENTAS_ESCRITURA: HERRAMIENTAS_ESCRITURA, siempreSeConfirma: siempreSeConfirma,
     construirSystemPrompt: construirSystemPrompt, resumenLibro: resumenLibro, contextoTurno: contextoTurno,
     pidePaquetePresentacion: pidePaquetePresentacion,
     llamarModelo: llamarModelo, leerStream: leerStream, crearEjecutor: crearEjecutor, ejecutarAgente: ejecutarAgente, buscarRaiz: buscarRaiz,
-    prepararMensajes: prepararMensajes, repararHistorial: repararHistorial, esRiesgosa: esRiesgosa, requiereConfirmacion: requiereConfirmacion,
+    prepararMensajes: prepararMensajes, repararHistorial: repararHistorial, esRiesgosa: esRiesgosa, metodosNoReconocidos: metodosNoReconocidos, requiereConfirmacion: requiereConfirmacion,
     validarLimites: validarLimites, elegirEsfuerzo: elegirEsfuerzo, markdownAHtml: markdownAHtml,
     ajustarRango: ajustarRango, limpiarDireccion: limpiarDireccion, normalizarMatriz: normalizarMatriz, dimensiones: dimensiones, erroresEn: erroresEn,
     // Panel de agentes y backlog (v0.5)
