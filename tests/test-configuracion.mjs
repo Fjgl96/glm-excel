@@ -155,6 +155,19 @@ test("el instalador de Windows apunta a archivos que existen y se lee bien en Wi
   assert.equal(abre, cierra, "llaves balanceadas");
 });
 
+test("el paquete de Windows junta Excel, Word y PowerPoint con nombres que el instalador reconoce", () => {
+  const raiz = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
+  const ps = fs.readFileSync(path.join(raiz, "scripts/instalar.ps1"), "utf8");
+  const sh = fs.readFileSync(path.join(raiz, "scripts/armar-paquete.sh"), "utf8");
+  const cmd = fs.readFileSync(path.join(raiz, "scripts/paquete/Instalar-Yupana.cmd"), "utf8");
+  // El instalador busca Word y PowerPoint en carpetas hermanas; el paquete las crea con esos mismos nombres.
+  assert.ok(ps.includes("glm-word\\Abrir-Yupana-Word.cmd") && sh.includes("glm-word/Abrir-Yupana-Word.cmd"), "Word: mismo nombre en instalador y paquete");
+  assert.ok(ps.includes("glm-ppt\\Abrir-GLM-PowerPoint.cmd") && sh.includes("glm-ppt/Abrir-GLM-PowerPoint.cmd"), "PowerPoint: mismo nombre en instalador y paquete");
+  assert.match(cmd, /glm-excel\\Instalar-Yupana\.cmd/, "el instalador de arriba llama al de Excel");
+  assert.match(sh, /git -C "\$raiz" archive/, "Excel sale de git, sin .env ni logs");
+  assert.ok(!/LLM_API_KEY/.test(sh + cmd), "el paquete no toca la key");
+});
+
 test("probarProveedor no espera el cuerpo de una respuesta 2xx lenta", async () => {
   const lento = new ReadableStream({ start(c) { setTimeout(() => { try { c.enqueue(new TextEncoder().encode("{}")); c.close(); } catch { /* cancelado */ } }, 10_000); } });
   const t0 = Date.now();

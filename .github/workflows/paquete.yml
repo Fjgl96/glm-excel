@@ -1,0 +1,39 @@
+name: Paquete de Windows
+# Arma Yupana-Windows.zip (Excel, Word y PowerPoint en carpetas hermanas) y, en main, lo publica
+# en la versión «descarga», para que la landing tenga un solo botón:
+# https://github.com/Fjgl96/glm-excel/releases/latest/download/Yupana-Windows.zip
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  # Cada lunes, para recoger los cambios de glm-word y glm-ppt aunque Excel no cambie.
+  schedule:
+    - cron: "0 12 * * 1"
+permissions:
+  contents: write
+concurrency:
+  group: paquete-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  armar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/armar-paquete.sh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Yupana-Windows
+          path: dist/Yupana-Windows.zip
+      - name: Publicar en la versión «descarga»
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notas="Yupana para Excel, Word y PowerPoint en un solo ZIP. Descomprímelo y abre Instalar-Yupana.cmd. Se actualiza con cada cambio en main (último: ${GITHUB_SHA::7})."
+          if gh release view descarga >/dev/null 2>&1; then
+            gh release edit descarga --title "Yupana para Windows" --notes "$notas" --latest
+          else
+            gh release create descarga --title "Yupana para Windows" --notes "$notas" --latest --target "$GITHUB_SHA"
+          fi
+          gh release upload descarga dist/Yupana-Windows.zip --clobber

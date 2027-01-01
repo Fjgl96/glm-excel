@@ -14,6 +14,7 @@ Instalación en dos pasos:
 
 - **Instalar-Yupana.cmd**: revisa Node.js (y ofrece instalarlo con winget), crea `.env`, instala el certificado de localhost, crea los accesos directos y abre Excel.
 - **Conectar el modelo desde el panel**: la primera vez, o con el botón **Modelo**, eliges proveedor, URL, modelo y key, con un botón para probar la conexión. Se guarda en `.env` y el servidor la usa sin reiniciar. La key nunca vuelve al panel.
+- **Descarga única**: `Yupana-Windows.zip` trae Excel, Word y PowerPoint en carpetas hermanas, con un `Instalar-Yupana.cmd` arriba. Lo arma `scripts/armar-paquete.sh` y el flujo «Paquete de Windows» lo publica en la versión «descarga» con cada cambio en `main` y cada lunes. El instalador crea también el acceso directo de Word.
 - **Sin modelo conectado, el panel avisa antes de empezar**: un pedido, «Revisar modelo» o «Implementar» no leen el libro ni llaman al modelo; muestran un aviso con el botón **Conectar modelo** y abren la configuración. El pedido se queda en la caja.
 - Las ayudas de error sobre la key, el proveedor o el nombre del modelo mandan al botón **Modelo** y ya no a editar el `.env` y reiniciar el servidor.
 - Rutas nuevas del servidor: `POST /api/config` (guarda solo `LLM_BASE_URL`, `LLM_API_KEY` y `LLM_MODEL`, y respeta el resto del `.env`) y `POST /api/config/probar`. Las dos aceptan solo pedidos del panel, como el resto.
