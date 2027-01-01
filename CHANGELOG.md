@@ -23,6 +23,7 @@ Instalación en dos pasos:
   - El máximo de tokens elegido es la base de cada paso del agente; si el modelo se corta dos veces, sube al doble (hasta 65536, o se queda en tu valor si ya es mayor).
 - Las ayudas de error sobre la key, el proveedor o el nombre del modelo mandan al botón **Modelo** y ya no a editar el `.env` y reiniciar el servidor.
 - Rutas nuevas del servidor: `POST /api/config` (guarda solo `LLM_BASE_URL`, `LLM_API_KEY` y `LLM_MODEL`, y respeta el resto del `.env`) y `POST /api/config/probar`. Las dos aceptan solo pedidos del panel, como el resto.
+- **Base común yupana-core** (carpeta `core/`): la lectura y escritura del `.env`, la validación de «Modelo» y el reintento ante 429 y 5xx ahora vienen de [yupana-core](https://github.com/Fjgl96/yupana-core), la misma copia que usan Word, PowerPoint y el navegador. Mismo comportamiento, y el `.env` ahora acepta la marca BOM que pone el Bloc de notas (antes la primera clave se leía mal).
 
 ## Próxima versión: panel más claro y accesible (24 de diciembre de 2026)
 

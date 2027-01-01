@@ -16,6 +16,7 @@ Todo se escribe en español: la interfaz, los mensajes, los prompts, los comenta
 | `src/functions.js` | Funciones de celda `=GLM.PREGUNTAR`, `=GLM.CLASIFICAR` y `=GLM.EXTRAER`. |
 | `skills/*/SKILL.md` | Procedimientos por tarea (DCF, tres estados, revisión, estándares…). Se cargan bajo demanda. |
 | `conocimiento/*.md` | Guías de Excel como plataforma: unidades, fórmulas en inglés, Office.js, Perú… |
+| `core/` | **Copia de [yupana-core](https://github.com/Fjgl96/yupana-core)**: `.env`, validación de «Modelo», reintentos, cifras y la política de confirmación común de las cuatro apps. No se edita aquí: se cambia en yupana-core y se copia con `node scripts/sincronizar.mjs ../glm-excel`. `tests/test-core.mjs` falla si alguien la edita a mano. |
 | `bitacora.mjs` | Logs estructurados. **Es el mismo archivo en glm-ppt.** |
 | `scripts/prueba-integral.mjs`, `scripts/ver-logs.mjs` | **Son los mismos archivos en glm-ppt.** |
 | `tests/` | Pruebas de Node con un Excel simulado (`excel-falso.js`) y la prueba del panel en un navegador real (`e2e-panel.mjs`). |

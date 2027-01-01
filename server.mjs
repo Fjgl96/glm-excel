@@ -8,6 +8,9 @@
 // Solo atiende al panel: rechaza pedidos de otras páginas web (Origin) y de otros nombres de host.
 import https from "node:https";
 import { crearBitacora } from "./bitacora.mjs";
+import { leerEnv, escribirEnv } from "./core/env-node.mjs";
+import { validarProveedor } from "./core/proveedor.mjs";
+import { REINTENTABLES, pedirConReintento } from "./core/reintento.mjs";
 import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
@@ -41,20 +44,9 @@ const IDLE_MS = 120_000; // si el proveedor no envía nada en 2 min, se corta
 const MAX_MEMORIA = 20_000;
 
 // ---------- Configuración ----------
-export function loadEnv(file) {
-  const out = {};
-  if (!fs.existsSync(file)) return out;
-  for (const raw of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
-    const line = raw.trim();
-    if (!line || line.startsWith("#")) continue;
-    const i = line.indexOf("=");
-    if (i < 0) continue;
-    let v = line.slice(i + 1).trim();
-    if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) v = v.slice(1, -1);
-    out[line.slice(0, i).trim()] = v;
-  }
-  return out;
-}
+// La lectura y escritura del .env, la validación de «Modelo» y el reintento vienen de yupana-core (core/), igual
+// para las cuatro apps. Se reexportan con sus nombres de siempre para no cambiar el resto del servidor ni las pruebas.
+export const loadEnv = leerEnv;
 
 export function getConfig(env = { ...loadEnv(path.join(ROOT, ".env")), ...process.env }) {
   const baseUrl = (env.LLM_BASE_URL || "https://api.z.ai/api/paas/v4").replace(/\/+$/, "");
@@ -182,46 +174,10 @@ const CLAVES_PANEL = ["LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL"];
 const CAMPOS_PROVEEDOR = ["baseUrl", "host", "apiKey", "model", "sendEffort", "toolStream", "thinking", "clearThinking", "visionModels", "reasoningEffort",
   "campoEsfuerzo", "temperature", "maxTokens", "avanzado"];
 const CLAVES_AVANZADO = ["LLM_TEMPERATURE", "LLM_MAX_TOKENS", "LLM_REASONING_EFFORT", "LLM_SEND_EFFORT"];
-const esHostLocal = (h) => HOSTS_LOCALES.has(String(h || "").toLowerCase());
 
-export function validarConfigPanel(input = {}, actual = {}) {
-  const url = String(input.baseUrl || "").trim().replace(/\/+$/, "");
-  let u;
-  try { u = new URL(url); } catch { throw new Error("La URL del proveedor no es válida. Debe empezar con https://"); }
-  if (url.length > 300 || /\s/.test(url)) throw new Error("La URL del proveedor no es válida.");
-  if (!(u.protocol === "https:" || (u.protocol === "http:" && esHostLocal(u.hostname)))) throw new Error("La URL tiene que empezar con https:// (o http://localhost para un modelo en tu PC).");
-  const model = String(input.model || "").trim();
-  if (!/^[\w.:/@+-]{1,120}$/.test(model)) throw new Error("Escribe el nombre exacto del modelo, sin espacios (p. ej. glm-5.4).");
-  let apiKey = String(input.apiKey || "").trim();
-  if (apiKey && !/^[\x21-\x7e]{1,512}$/.test(apiKey)) throw new Error("La API key tiene caracteres no válidos o espacios.");
-  if (!apiKey) {
-    if (actual.apiKey && actual.host === u.host) apiKey = actual.apiKey;        // mismo proveedor: se mantiene la key guardada
-    else if (esHostLocal(u.hostname)) apiKey = "ollama";                          // un modelo local no pide key
-    else throw new Error("Pega la API key de tu proveedor.");
-  }
-  return { baseUrl: url, model, apiKey, host: u.host };
-}
+export function validarConfigPanel(input = {}, actual = {}) { return validarProveedor(input, actual); }
 
-export function escribirEnv(file, cambios, plantilla = "") {
-  const base = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : (plantilla && fs.existsSync(plantilla) ? fs.readFileSync(plantilla, "utf8") : "");
-  const eol = base.includes("\r\n") ? "\r\n" : "\n";
-  const lineas = base ? base.split(/\r?\n/) : [];
-  for (const [k, v] of Object.entries(cambios)) {
-    if (/[\r\n]/.test(String(v))) throw new Error("Valor no válido para " + k);
-    const i = lineas.findIndex((l) => new RegExp("^\\s*" + k + "\\s*=").test(l));
-    if (i >= 0) lineas[i] = `${k}=${v}`;
-    else {
-      if (lineas.length && lineas[lineas.length - 1] === "") lineas.splice(lineas.length - 1, 0, `${k}=${v}`);
-      else lineas.push(`${k}=${v}`);
-    }
-  }
-  let texto = lineas.join(eol);
-  if (!texto.endsWith(eol)) texto += eol;
-  const tmp = file + ".tmp";
-  fs.writeFileSync(tmp, texto, "utf8");
-  fs.renameSync(tmp, file);
-  return texto;
-}
+export { escribirEnv };
 
 // Pide una respuesta corta al proveedor para saber si la URL, el modelo y la key sirven.
 export async function probarProveedor(fetchImpl, { baseUrl, model, apiKey, host }, timeoutMs = 25_000) {
@@ -830,26 +786,8 @@ export function crearRelevo({ vivoMs = 45_000, esperaMs = 25_000, respuestaMs = 
 
 // Reintento ante límites y caídas del proveedor: 429 y 5xx, o un fallo de red, se reintentan hasta 2 veces más,
 // esperando lo que pida Retry-After (máximo 20 s) o 1 s y luego 3 s. Un 4xx distinto de 429 no se reintenta: no se
-// arregla solo. Detener (signal) corta la espera. Irá a core/ en la etapa 2; hoy es igual en los tres servidores.
-export const REINTENTABLES = new Set([429, 500, 502, 503, 504]);
-export async function pedirConReintento(pedir, { esperar = (ms) => new Promise((r) => setTimeout(r, ms)), intentos = 3, alReintentar, signal } = {}) {
-  for (let i = 1; ; i++) {
-    let r;
-    try { r = await pedir(); }
-    catch (error) {
-      if (i >= intentos || signal?.aborted || error?.name === "AbortError" || error?.name === "TimeoutError") throw error;
-      if (alReintentar) alReintentar({ intento: i, motivo: "red" });
-      await esperar(i === 1 ? 1000 : 3000);
-      continue;
-    }
-    if (!REINTENTABLES.has(r.status) || i >= intentos || signal?.aborted) return r;
-    const pide = Number(r.headers?.get?.("retry-after"));
-    try { await r.body?.cancel?.(); } catch { /* sin cuerpo */ }
-    if (alReintentar) alReintentar({ intento: i, motivo: "http " + r.status });
-    await esperar(Number.isFinite(pide) && pide > 0 ? Math.min(pide, 20) * 1000 : i === 1 ? 1000 : 3000);
-    if (signal?.aborted) { const e = new Error("Detenido por el usuario"); e.name = "AbortError"; throw e; }
-  }
-}
+// arregla solo. Detener (signal) corta la espera. Viene de yupana-core (core/reintento.mjs).
+export { REINTENTABLES, pedirConReintento };
 
 export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKILLS_DIR, guiasDir = GUIAS_DIR) {
   let pythonOcupado = false;
