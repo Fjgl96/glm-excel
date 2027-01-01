@@ -142,12 +142,14 @@
 
   // ---------- Estado del servidor ----------
   var temporizadorEstado = null;
+  var configActual = null;        // último /api/config: dice si hay modelo conectado (hasKey)
   function ponerEstado(texto, clase) { var e = $("estado"); e.textContent = texto; e.className = "estado " + (clase || ""); }
   async function verEstado() {
     clearTimeout(temporizadorEstado);
     try {
       var r = await fetch("/api/config", { cache: "no-store" });
       var c = await r.json();
+      configActual = c;
       var py = c.python || {};
       if (c.hasKey) ponerEstado(c.model + " · " + c.provider + (py.disponible === false ? " · sin Python" : ""), "ok");
       else ponerEstado("falta conectar tu modelo", "mal");
@@ -798,12 +800,13 @@
 
   function ayudaPara(msg) {
     if (/11434|ollama/i.test(msg) && /fetch failed|ECONNREFUSED|connect/i.test(msg)) return "No encuentro Ollama. Ábrelo (o ejecuta «ollama serve») y pulsa Reintentar.";
-    if (/servidor local|Failed to fetch|NetworkError|Load failed/i.test(msg)) return "Abre «Abrir-Asistente-GLM.cmd» en la carpeta del complemento (o ejecuta npm start ahí) y pulsa Reintentar.";
-    if (/fetch failed|ECONNREFUSED|ENOTFOUND|ETIMEDOUT/i.test(msg)) return "El servidor local no llegó a tu proveedor. Revisa tu internet y LLM_BASE_URL en el archivo .env.";
-    if (/LLM_API_KEY|\b40[13]\b|api[ _-]?key|unauthori|authenticat/i.test(msg)) return "Revisa LLM_API_KEY en el archivo .env y vuelve a abrir el servidor.";
+    if (/servidor local|Failed to fetch|NetworkError|Load failed/i.test(msg)) return "Abre el acceso directo «Yupana para Excel» del escritorio (o Abrir-Asistente-GLM.cmd en la carpeta del complemento) y pulsa Reintentar.";
+    if (/fetch failed|ECONNREFUSED|ENOTFOUND|ETIMEDOUT/i.test(msg)) return "El servidor local no llegó a tu proveedor. Revisa tu internet y, con el botón «Modelo», que el proveedor sea el correcto.";
+    if (/Falta LLM_API_KEY/.test(msg)) return "";   // el mensaje ya dice qué hacer
+    if (/LLM_API_KEY|\b40[13]\b|api[ _-]?key|unauthori|authenticat/i.test(msg)) return "Tu proveedor no aceptó la key. Revísala con el botón «Modelo» y pulsa Probar conexión.";
     if (/\b429\b|rate|quota|insufficient|balance|saldo|cuota/i.test(msg)) return "El proveedor limitó las llamadas o no hay saldo. Espera un momento o revisa tu cuenta. Los modelos gratis suelen tener un límite diario bajo.";
-    if (/tool|function call/i.test(msg) && /support|not|unsupported|no admite/i.test(msg)) return "Este modelo no usa herramientas (tool calling) y el asistente las necesita. Elige otro modelo en LLM_MODEL.";
-    if (/model/i.test(msg) && /not|exist|invalid|no existe/i.test(msg)) return "Revisa LLM_MODEL en el archivo .env: tiene que ser el nombre exacto que da tu proveedor (por ejemplo glm-5.4 en Z.ai).";
+    if (/tool|function call/i.test(msg) && /support|not|unsupported|no admite/i.test(msg)) return "Este modelo no usa herramientas (tool calling) y el asistente las necesita. Elige otro modelo con el botón «Modelo».";
+    if (/model/i.test(msg) && /not|exist|invalid|no existe/i.test(msg)) return "Revisa el nombre del modelo con el botón «Modelo»: tiene que ser el nombre exacto que da tu proveedor (por ejemplo glm-5.4 en Z.ai).";
     return "";
   }
 
@@ -996,6 +999,18 @@
     }
   }
 
+  // Sin modelo conectado no se empieza nada: se avisa antes de leer el libro y solo se manda al botón «Modelo».
+  function faltaModelo() {
+    if (!configActual || configActual.hasKey) return false;
+    quitarBienvenida();
+    var t = mensaje("aviso", "Antes de empezar, conecta tu modelo: pulsa «Modelo», elige tu proveedor y pega tu API key. ");
+    t.appendChild(boton("Conectar modelo", "chico", function () { if (window.YupanaConfig) window.YupanaConfig.abrir(configActual); }));
+    alFinal();
+    anunciar("Antes de empezar, conecta tu modelo con el botón Modelo.");
+    if (window.YupanaConfig) window.YupanaConfig.abrir(configActual);
+    return true;
+  }
+
   async function enviar(textoDado) {
     var desdeCaja = textoDado == null;
     var texto = String(desdeCaja ? $("entrada").value : textoDado).trim();
@@ -1007,6 +1022,7 @@
       if (preg && desdeCaja && texto) { $("entrada").value = ""; ajustarAltura(); preg.responder(texto); }
       return;
     }
+    if (faltaModelo()) return;      // el texto se queda en la caja para enviarlo después
     if (desdeCaja) { $("entrada").value = ""; ajustarAltura(); }
     var lista = [];
     if (conAdjuntos) { lista = adjuntos; adjuntos = []; pintarAdjuntos(); }
@@ -1066,6 +1082,7 @@
 
   // Revisión: rol revisor con contexto propio; deja el backlog en la hoja «Backlog».
   function revisar(texto) {
+    if (faltaModelo()) return;
     var foco = texto && !/^revis(a|ar)\s+(este|el)\s+modelo(\s+y\s+arma(r)?\s+(el\s+)?backlog)?\.?$/i.test(texto.trim()) ? texto : "";
     return correr(texto || "Revisar el modelo y armar el backlog", async function (vista, t0) {
       var ctx = await contextoRoles();
@@ -1098,6 +1115,7 @@
 
   // Implementación: por cada ítem, ejecutor → verificador independiente (→ un reintento) → estado.
   function implementar(ids, texto) {
+    if (faltaModelo()) return;
     return correr(texto || "Implementar " + ids.join(", "), async function (vista, t0) {
       await refrescarBacklog();
       var porId = {}, lista = [], avisos = [];
