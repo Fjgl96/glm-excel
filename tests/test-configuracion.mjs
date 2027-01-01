@@ -154,3 +154,11 @@ test("el instalador de Windows apunta a archivos que existen y se lee bien en Wi
   const abre = (ps.match(/\{/g) || []).length, cierra = (ps.match(/\}/g) || []).length;
   assert.equal(abre, cierra, "llaves balanceadas");
 });
+
+test("probarProveedor no espera el cuerpo de una respuesta 2xx lenta", async () => {
+  const lento = new ReadableStream({ start(c) { setTimeout(() => { try { c.enqueue(new TextEncoder().encode("{}")); c.close(); } catch { /* cancelado */ } }, 10_000); } });
+  const t0 = Date.now();
+  const r = await probarProveedor(async () => new Response(lento, { status: 200 }), { baseUrl: "https://a.test/v1", model: "m", apiKey: "k", host: "a.test" });
+  assert.equal(r.ok, true);
+  assert.ok(Date.now() - t0 < 2000, "responde sin esperar el cuerpo");
+});

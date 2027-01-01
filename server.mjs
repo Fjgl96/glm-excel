@@ -162,9 +162,13 @@ export async function probarProveedor(fetchImpl, { baseUrl, model, apiKey, host 
     return { ok: false, error: `No pude conectar con ${host}: ${limpiar(e && (e.cause?.code || e.message))}. Revisa la URL y tu internet.` };
   }
   const ms = Date.now() - t0;
+  // Con 2xx basta: no se espera el cuerpo (un proveedor lento o que responde en streaming haría esperar de más).
+  if (r.ok) {
+    try { await r.body?.cancel(); } catch { /* ya cerrado */ }
+    return { ok: true, ms, mensaje: `Conectado con ${model} en ${host} (${(ms / 1000).toFixed(1)} s).` };
+  }
   let detalle = "";
   try { const j = await r.json(); detalle = j?.error?.message || j?.message || ""; } catch { /* sin cuerpo JSON */ }
-  if (r.ok) return { ok: true, ms, mensaje: `Conectado con ${model} en ${host} (${(ms / 1000).toFixed(1)} s).` };
   const d = detalle ? ` ${limpiar(detalle)}` : "";
   if (r.status === 401 || r.status === 403) return { ok: false, error: `${host} rechazó la key (HTTP ${r.status}).${d}` };
   if (r.status === 404) return { ok: false, error: `No encontré esa URL o ese modelo (HTTP 404). Revisa el nombre exacto del modelo.${d}` };

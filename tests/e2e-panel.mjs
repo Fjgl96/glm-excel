@@ -112,6 +112,12 @@ function proveedor() {
       res.end(JSON.stringify({ choices: [{ finish_reason: "stop", message: { role: "assistant", content: "```csv\nConcepto,Importe\nAlquiler,1500\nLuz,120.5\n```\nDudas: ninguna." } }], usage: { prompt_tokens: 1200, completion_tokens: 30 } }));
       return;
     }
+    // Prueba de conexión del botón «Modelo»: respuesta corta sin streaming.
+    if (b.stream === false && /Responde solo: ok/.test(JSON.stringify(b.messages || []))) {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }] }));
+      return;
+    }
     pedidos.push(b);
     const g = elegirGuion(b.messages || []);
     res.writeHead(200, { "Content-Type": "text/event-stream" });
