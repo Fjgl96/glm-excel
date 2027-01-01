@@ -1,8 +1,10 @@
-# GLM Assistant for Excel
+# Yupana for Excel
+
+*Formerly «Asistente GLM».*
 
 **A free, open source AI assistant inside Excel that works with the model you choose.** It reads your workbook, writes formulas, reviews financial models and analyzes files, step by step and in plain view. Your API key and your files stay on your PC.
 
-[Versión en español](README.md) · [Full guide (Spanish)](docs/guia.md) · [Changelog (Spanish)](CHANGELOG.md) · [GLM for PowerPoint](https://github.com/Fjgl96/glm-ppt)
+[Versión en español](README.md) · [Full guide (Spanish)](docs/guia.md) · [Changelog (Spanish)](CHANGELOG.md) · [Yupana for PowerPoint](https://github.com/Fjgl96/glm-ppt)
 
 The panel, the prompts and the guides are in Spanish, and the assistant answers in the language you write in.
 
@@ -22,7 +24,7 @@ AI assistants for Excel usually come with a subscription and a fixed model. This
 - **Analyzes files and photos.** Attach an Excel, CSV, PDF or Word file, or paste a screenshot, and it analyzes it with Python on your PC before bringing the result into the workbook.
 - **Knows Excel as a platform**: column widths in characters versus points, formulas in English, codes with leading zeros, dates and API limits.
 - **Knows Peru**: IGV (VAT), income tax, gratificaciones, CTS and EsSalud.
-- **Sends figures to PowerPoint** with [GLM for PowerPoint](https://github.com/Fjgl96/glm-ppt), and works across several open workbooks.
+- **Sends figures to PowerPoint** with [Yupana for PowerPoint](https://github.com/Fjgl96/glm-ppt), and works across several open workbooks.
 
 ## Which models it works with
 
@@ -39,11 +41,12 @@ Small local models may struggle with tool calling. With GLM, use the general pay
 
 ## Installation
 
-It runs on Windows with Microsoft 365 Excel. You need [Node.js](https://nodejs.org) 18 or later. Python 3 with pandas (Anaconda includes it) is optional and is used to analyze files.
+It runs on Windows with Microsoft 365 Excel. Python 3 with pandas (Anaconda includes it) is optional and is used to analyze files.
 
-1. **Download the add-in**: **Code > Download ZIP** on this page, or `git clone https://github.com/Fjgl96/glm-excel.git`.
-2. **Set your provider and key**: copy `.env.example` to `.env` and fill in `LLM_API_KEY` (plus `LLM_BASE_URL` and `LLM_MODEL` if you don't use GLM).
-3. **Open it**: in that folder run `npm run certs` once, then open **Abrir-Asistente-GLM.cmd**. Excel opens with the panel under **Home > Asistente GLM > Abrir chat**.
+1. **Download and run the installer**: **Code > Download ZIP** on this page, unzip it and open **Instalar-Yupana.cmd**. It checks Node.js (and offers to install it), installs the localhost certificate, creates a "Yupana para Excel" desktop shortcut and opens Excel.
+2. **Connect your model**: the first time, the panel asks for your provider and API key, with a button to test the connection. The key stays on your PC, in `.env`. To change it later, use the **Modelo** button in the panel.
+
+From then on, open Yupana from the desktop shortcut: the panel is under **Home > Yupana > Abrir chat**.
 
 Detailed steps, updating and troubleshooting are in the [full guide](docs/guia.md#instalación-windows-con-excel-de-microsoft-365) (Spanish).
 
