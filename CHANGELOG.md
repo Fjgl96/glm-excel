@@ -2,6 +2,16 @@
 
 Las versiones más nuevas van primero. Cada cambio de comportamiento del agente se mide con GLM real en el [banco de escenarios](docs/guia.md#banco-de-escenarios-con-el-modelo-real) antes de unirse a `main`.
 
+## v0.13.1 (24 de diciembre de 2026)
+
+Cierra dos caminos para que un texto inyectado en una celda o un adjunto corra código sin que lo veas (revisión de seguridad del 24-dic).
+
+- Office.js que se conecta fuera del libro (`fetch`, `XMLHttpRequest`, `localStorage`, `eval`, `import()`…) pide confirmación siempre, también en el modo «Nunca». También se confirman las escrituras escritas como `r["values"] =` o `r.set({ values })`.
+- Python riesgoso se confirma también en «Nunca», y el filtro detecta `".."` suelto y el `.env`.
+- El código Python del modelo ya no tiene red ni puede abrir archivos del complemento fuera de la carpeta de trabajo (donde está el `.env`). No es un sandbox: es una segunda capa.
+- Guardar una preferencia para siempre pide confirmación (salvo en «Nunca»), porque entra al prompt de todas las sesiones.
+- Al elegir «Nunca» el panel avisa qué se sigue preguntando.
+
 ## v0.13.0 (12 de diciembre de 2026)
 
 Busca puntos de quiebre sin tocar los supuestos ([propuesta y medición](docs/propuestas/2026-12-12-buscar-objetivo-y-mapa.md)).

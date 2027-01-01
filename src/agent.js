@@ -1600,7 +1600,10 @@
   }
 
   // ---------- Riesgo y confirmación ----------
-  var RE_CODIGO_RIESGOSO = /\.(delete|clear|insert|remove|unprotect|protect)\s*\(|\.(values|formulas|formulasLocal|formulasR1C1)\s*=(?!=)/;
+  var RE_CODIGO_RIESGOSO = /\.(delete|clear|insert|remove|unprotect|protect)\s*\(|\.(values|formulas|formulasLocal|formulasR1C1)\s*=(?!=)|\[\s*["'](values|formulas|formulasLocal|formulasR1C1)["']\s*\]\s*=(?!=)|\.set\s*\(\s*\{[^}]*\b(values|formulas|formulasLocal|formulasR1C1)\b/;
+  // Office.js que sale del libro (red, otro código): corre con los permisos del panel, que puede llamar al servidor local
+  // (Python incluido) y leer lo que guarda el navegador. Se confirma siempre, también en el modo «nunca».
+  var RE_CODIGO_PELIGROSO = /\b(fetch|importScripts|eval|Function)\s*\(|\bimport\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|localStorage|sessionStorage|indexedDB|document\.cookie|\.(open|postMessage)\s*\(|\bwindow\s*\[|\bglobalThis\b|\bself\s*\[/;
   // Python: es riesgoso todo lo que no sea análisis de datos (sistema, red, rutas fuera de la carpeta de trabajo).
   var PY_SEGUROS = ["pandas", "numpy", "math", "statistics", "datetime", "re", "json", "csv", "decimal", "fractions", "collections", "itertools",
     "functools", "operator", "string", "textwrap", "unicodedata", "calendar", "dateutil", "typing", "dataclasses", "random", "openpyxl",
@@ -1617,19 +1620,31 @@
     if (/\b(rmtree|unlink|rmdir|chmod|chown|popen|startfile|kill)\s*\(/.test(c)) return true;
     if (/["'](?:[A-Za-z]:[\\/]|\\\\|~[\\/]|\/[\w.-]+\/)/.test(c)) return true;       // rutas absolutas
     if (/["'][^"'\n]*\.\.[\\/]/.test(c)) return true;                               // rutas con ..
+    if (/["']\.\.[\\/]?["']/.test(c) || /\.env\b/.test(c)) return true;              // «..» suelto o el .env (la key)
     if (/["'](?:https?|ftp|file|smb):\/\//i.test(c) || /\burlopen\s*\(/.test(c)) return true;   // red
     return false;
   }
   function esRiesgosa(nombre, a) {
     a = a || {};
     if ((nombre === "escribir_rango" || nombre === "copiar_rango" || nombre === "importar_tabla") && a.sobrescribir) return true;
-    if (nombre === "ejecutar_officejs") return RE_CODIGO_RIESGOSO.test(String(a.codigo || ""));
+    if (nombre === "ejecutar_officejs") return RE_CODIGO_RIESGOSO.test(String(a.codigo || "")) || RE_CODIGO_PELIGROSO.test(String(a.codigo || ""));
     if (nombre === "ejecutar_python") return pythonRiesgoso(a.codigo);
     // Escribir en otro libro: el usuario no lo está viendo, siempre se confirma (salvo modo «nunca»).
     if (nombre === "en_otro_libro") return !!HERRAMIENTAS_ESCRITURA[a.herramienta];
     return false;
   }
+  // Lo que se confirma aunque el modo sea «nunca»: Python riesgoso (sistema, red, rutas fuera de la carpeta) y
+  // Office.js que sale del libro. Un texto inyectado en una celda o un adjunto no debe poder correrlos sin que lo veas.
+  function siempreSeConfirma(nombre, a) {
+    a = a || {};
+    if (nombre === "ejecutar_python") return pythonRiesgoso(a.codigo);
+    if (nombre === "ejecutar_officejs") return RE_CODIGO_PELIGROSO.test(String(a.codigo || ""));
+    return false;
+  }
   function requiereConfirmacion(modo, nombre, a) {
+    if (siempreSeConfirma(nombre, a)) return true;
+    // Una preferencia entra al prompt de todas las sesiones futuras: se confirma salvo en el modo «nunca».
+    if (nombre === "guardar_preferencia") return modo !== "nunca";
     if (!HERRAMIENTAS_ESCRITURA[nombre] || modo === "nunca") return false;
     if (nombre === "en_otro_libro") return esRiesgosa(nombre, a);
     if (modo === "siempre") return true;
@@ -2317,7 +2332,7 @@
   }
 
   var api = {
-    LIMITES: LIMITES, SYSTEM_PROMPT: SYSTEM_PROMPT, HERRAMIENTAS: HERRAMIENTAS, HERRAMIENTAS_ESCRITURA: HERRAMIENTAS_ESCRITURA,
+    LIMITES: LIMITES, SYSTEM_PROMPT: SYSTEM_PROMPT, HERRAMIENTAS: HERRAMIENTAS, HERRAMIENTAS_ESCRITURA: HERRAMIENTAS_ESCRITURA, siempreSeConfirma: siempreSeConfirma,
     construirSystemPrompt: construirSystemPrompt, resumenLibro: resumenLibro, contextoTurno: contextoTurno,
     pidePaquetePresentacion: pidePaquetePresentacion,
     llamarModelo: llamarModelo, leerStream: leerStream, crearEjecutor: crearEjecutor, ejecutarAgente: ejecutarAgente, buscarRaiz: buscarRaiz,

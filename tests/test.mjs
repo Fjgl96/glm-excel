@@ -225,6 +225,18 @@ test("riesgo y confirmación según el modo", () => {
   assert.equal(A.requiereConfirmacion("siempre", "escribir_rango", w), true);
   assert.equal(A.requiereConfirmacion("siempre", "leer_rango", {}), false);
   assert.equal(A.requiereConfirmacion("nunca", "ejecutar_officejs", { codigo: "x.delete()" }), false);
+  // Escrituras escritas de otra forma.
+  assert.equal(A.requiereConfirmacion("riesgosas", "ejecutar_officejs", { codigo: "r['values'] = [[1]];" }), true);
+  assert.equal(A.requiereConfirmacion("riesgosas", "ejecutar_officejs", { codigo: "r.set({ formulas: [['=1']] });" }), true);
+  assert.equal(A.requiereConfirmacion("riesgosas", "ejecutar_officejs", { codigo: "r.set({ format: { fill: { color: '#fff' } } });" }), false, "formato no");
+  // Código que sale del libro: se confirma siempre, también en «nunca».
+  for (const codigo of ["await fetch('/api/python', { method: 'POST' });", "new XMLHttpRequest()", "localStorage.getItem('x')", "eval('1')", "await import('https://x.example/a.js')", "window['fe' + 'tch']('x')", "navigator.sendBeacon('/x')"]) {
+    assert.equal(A.requiereConfirmacion("nunca", "ejecutar_officejs", { codigo }), true, codigo);
+  }
+  assert.equal(A.siempreSeConfirma("ejecutar_officejs", { codigo: "s.getRange('A1').format.font.bold = true;" }), false);
+  // Una preferencia entra al prompt de todas las sesiones: se confirma salvo en «nunca».
+  assert.equal(A.requiereConfirmacion("riesgosas", "guardar_preferencia", { texto: "Moneda: soles" }), true);
+  assert.equal(A.requiereConfirmacion("nunca", "guardar_preferencia", { texto: "Moneda: soles" }), false);
 });
 
 test("esfuerzo por paso: bajo por defecto, alto tras un error o en modo profundo", () => {
