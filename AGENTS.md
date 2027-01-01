@@ -11,6 +11,8 @@ Todo se escribe en español: la interfaz, los mensajes, los prompts, los comenta
 | `src/agent.js` | Núcleo del agente: prompt (SECCIONES), herramientas (HERRAMIENTAS), ejecutor Office.js (`crearEjecutor`), bucle (`ejecutarAgente`), roles revisor, ejecutor y verificador, confirmaciones (`requiereConfirmacion`) y límites (`validarLimites`), y el puente entre libros (`crearPuente`). Corre en el navegador de Office y en Node, para las pruebas. |
 | `src/analisis.js` | Análisis estructural puro: patrones R1C1 y señales de `diagnostico_libro`, como controles tautológicos, unidades sospechosas y supuestos sin uso. |
 | `src/taskpane.js` / `.html` / `.css` | Panel de chat: interfaz, tarjetas de confirmación, backlog y bitácora del panel. |
+| `src/configuracion.js` | Pantalla «Conecta tu modelo» (botón **Modelo**): proveedor, URL, modelo y key. Usa `POST /api/config` (guarda en `.env` y recarga el proveedor sin reiniciar) y `POST /api/config/probar`. La key nunca vuelve al panel. |
+| `Instalar-Yupana.cmd`, `scripts/instalar.ps1` | Instalador de Windows: Node.js, `.env`, certificado, accesos directos y abrir Excel. No pide la key. |
 | `src/functions.js` | Funciones de celda `=GLM.PREGUNTAR`, `=GLM.CLASIFICAR` y `=GLM.EXTRAER`. |
 | `skills/*/SKILL.md` | Procedimientos por tarea (DCF, tres estados, revisión, estándares…). Se cargan bajo demanda. |
 | `conocimiento/*.md` | Guías de Excel como plataforma: unidades, fórmulas en inglés, Office.js, Perú… |

@@ -150,7 +150,8 @@
       var c = await r.json();
       var py = c.python || {};
       if (c.hasKey) ponerEstado(c.model + " · " + c.provider + (py.disponible === false ? " · sin Python" : ""), "ok");
-      else ponerEstado("falta la API key en .env", "mal");
+      else ponerEstado("falta conectar tu modelo", "mal");
+      if (window.YupanaConfig) { window.YupanaConfig.actualizar(c); if (!c.hasKey) window.YupanaConfig.abrir(c, true); }
       fotosDirectas = c.imagenesDirectas !== false;
       var tip = "Yupana" + (c.version ? " v" + c.version : "") + " · modelo " + c.model +
         (fotosDirectas ? " · fotos dentro del mensaje" + (c.vision ? " (respaldo: " + c.vision + ")" : "") : c.vision ? " · fotos con " + c.vision : "") + "\n";
@@ -165,6 +166,9 @@
       temporizadorEstado = setTimeout(verEstado, 8000);
     }
   }
+
+  // Al guardar proveedor, modelo o key desde «Modelo», se refresca la línea de estado.
+  document.addEventListener("yupana-config-guardada", function () { verEstado(); });
 
   // ---------- Conversación ----------
   function promptSistema() { return A.construirSystemPrompt(skills, memoria, guias); }

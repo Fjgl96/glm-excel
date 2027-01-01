@@ -10,6 +10,12 @@ El complemento pasa a llamarse **Yupana para Excel** (antes «Asistente GLM»).
 - No cambian el archivo `Abrir-Asistente-GLM.cmd`, el nombre del repositorio, la carpeta ni las funciones de celda `=GLM.PREGUNTAR`, `=GLM.CLASIFICAR` y `=GLM.EXTRAER`, para no romper accesos directos ni libros que ya las usan.
 - El prompt del agente todavía se presenta como «Asistente GLM»: cambiarlo requiere medirlo antes y después con el banco.
 
+Instalación en dos pasos:
+
+- **Instalar-Yupana.cmd**: revisa Node.js (y ofrece instalarlo con winget), crea `.env`, instala el certificado de localhost, crea los accesos directos y abre Excel.
+- **Conectar el modelo desde el panel**: la primera vez, o con el botón **Modelo**, eliges proveedor, URL, modelo y key, con un botón para probar la conexión. Se guarda en `.env` y el servidor la usa sin reiniciar. La key nunca vuelve al panel.
+- Rutas nuevas del servidor: `POST /api/config` (guarda solo `LLM_BASE_URL`, `LLM_API_KEY` y `LLM_MODEL`, y respeta el resto del `.env`) y `POST /api/config/probar`. Las dos aceptan solo pedidos del panel, como el resto.
+
 ## Próxima versión: panel más claro y accesible (24 de diciembre de 2026)
 
 Sale del panel de revisión de interfaz del 24-dic (hallazgos 7, 8, 11 a 14).

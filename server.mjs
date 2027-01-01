@@ -99,6 +99,83 @@ export function getConfig(env = { ...loadEnv(path.join(ROOT, ".env")), ...proces
   };
 }
 
+// ---------- Conectar el modelo desde el panel (sin editar .env a mano) ----------
+// Solo se tocan LLM_BASE_URL, LLM_API_KEY y LLM_MODEL; el resto del .env (comentarios y otras
+// variables) queda igual. La key nunca vuelve al panel.
+const CLAVES_PANEL = ["LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL"];
+const CAMPOS_PROVEEDOR = ["baseUrl", "host", "apiKey", "model", "sendEffort", "toolStream", "thinking", "clearThinking", "visionModels", "reasoningEffort"];
+const esHostLocal = (h) => HOSTS_LOCALES.has(String(h || "").toLowerCase());
+
+export function validarConfigPanel(input = {}, actual = {}) {
+  const url = String(input.baseUrl || "").trim().replace(/\/+$/, "");
+  let u;
+  try { u = new URL(url); } catch { throw new Error("La URL del proveedor no es válida. Debe empezar con https://"); }
+  if (url.length > 300 || /\s/.test(url)) throw new Error("La URL del proveedor no es válida.");
+  if (!(u.protocol === "https:" || (u.protocol === "http:" && esHostLocal(u.hostname)))) throw new Error("La URL tiene que empezar con https:// (o http://localhost para un modelo en tu PC).");
+  const model = String(input.model || "").trim();
+  if (!/^[\w.:/@+-]{1,120}$/.test(model)) throw new Error("Escribe el nombre exacto del modelo, sin espacios (p. ej. glm-5.4).");
+  let apiKey = String(input.apiKey || "").trim();
+  if (apiKey && !/^[\x21-\x7e]{1,512}$/.test(apiKey)) throw new Error("La API key tiene caracteres no válidos o espacios.");
+  if (!apiKey) {
+    if (actual.apiKey && actual.host === u.host) apiKey = actual.apiKey;        // mismo proveedor: se mantiene la key guardada
+    else if (esHostLocal(u.hostname)) apiKey = "ollama";                          // un modelo local no pide key
+    else throw new Error("Pega la API key de tu proveedor.");
+  }
+  return { baseUrl: url, model, apiKey, host: u.host };
+}
+
+export function escribirEnv(file, cambios, plantilla = "") {
+  const base = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : (plantilla && fs.existsSync(plantilla) ? fs.readFileSync(plantilla, "utf8") : "");
+  const eol = base.includes("\r\n") ? "\r\n" : "\n";
+  const lineas = base ? base.split(/\r?\n/) : [];
+  for (const [k, v] of Object.entries(cambios)) {
+    if (/[\r\n]/.test(String(v))) throw new Error("Valor no válido para " + k);
+    const i = lineas.findIndex((l) => new RegExp("^\\s*" + k + "\\s*=").test(l));
+    if (i >= 0) lineas[i] = `${k}=${v}`;
+    else {
+      if (lineas.length && lineas[lineas.length - 1] === "") lineas.splice(lineas.length - 1, 0, `${k}=${v}`);
+      else lineas.push(`${k}=${v}`);
+    }
+  }
+  let texto = lineas.join(eol);
+  if (!texto.endsWith(eol)) texto += eol;
+  const tmp = file + ".tmp";
+  fs.writeFileSync(tmp, texto, "utf8");
+  fs.renameSync(tmp, file);
+  return texto;
+}
+
+// Pide una respuesta corta al proveedor para saber si la URL, el modelo y la key sirven.
+export async function probarProveedor(fetchImpl, { baseUrl, model, apiKey, host }, timeoutMs = 25_000) {
+  const esZai = /(^|\.)z\.ai$|bigmodel\.cn$/.test(host);
+  const body = { model, messages: [{ role: "user", content: "Responde solo: ok" }], max_tokens: 64, stream: false };
+  if (esZai) body.thinking = { type: "disabled" };
+  const t0 = Date.now();
+  const limpiar = (t) => String(t || "").split(apiKey).join("…").replace(/\s+/g, " ").slice(0, 240);
+  let r;
+  try {
+    r = await fetchImpl(`${baseUrl}/chat/completions`, {
+      method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (e) {
+    return { ok: false, error: `No pude conectar con ${host}: ${limpiar(e && (e.cause?.code || e.message))}. Revisa la URL y tu internet.` };
+  }
+  const ms = Date.now() - t0;
+  // Con 2xx basta: no se espera el cuerpo (un proveedor lento o que responde en streaming haría esperar de más).
+  if (r.ok) {
+    try { await r.body?.cancel(); } catch { /* ya cerrado */ }
+    return { ok: true, ms, mensaje: `Conectado con ${model} en ${host} (${(ms / 1000).toFixed(1)} s).` };
+  }
+  let detalle = "";
+  try { const j = await r.json(); detalle = j?.error?.message || j?.message || ""; } catch { /* sin cuerpo JSON */ }
+  const d = detalle ? ` ${limpiar(detalle)}` : "";
+  if (r.status === 401 || r.status === 403) return { ok: false, error: `${host} rechazó la key (HTTP ${r.status}).${d}` };
+  if (r.status === 404) return { ok: false, error: `No encontré esa URL o ese modelo (HTTP 404). Revisa el nombre exacto del modelo.${d}` };
+  if (r.status === 429) return { ok: false, error: `La key responde, pero la cuenta no tiene saldo o llegó a su límite (HTTP 429).${d}` };
+  return { ok: false, error: `${host} respondió HTTP ${r.status}.${d}` };
+}
+
 // ---------- Skills: carpetas skills/<nombre>/SKILL.md con frontmatter (name, description) ----------
 export function listarSkills(dir = SKILLS_DIR) {
   if (!fs.existsSync(dir)) return [];
@@ -786,12 +863,42 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
       if (url.pathname === "/api/config" && req.method === "GET") {
         const py = await Promise.race([detectarPython(cfg), new Promise((r) => setTimeout(() => r({ detectando: true }), 3000))]);
         return send(res, 200, {
-          model: cfg.model, provider: cfg.host, hasKey: Boolean(cfg.apiKey), effort: cfg.sendEffort, maxTokens: cfg.maxTokens, version: VERSION,
+          model: cfg.model, provider: cfg.host, baseUrl: cfg.baseUrl, hasKey: Boolean(cfg.apiKey),
+          // Si alguna variable de entorno manda sobre el .env, lo que se guarde desde el panel no tendría efecto.
+          envManda: CLAVES_PANEL.some((k) => process.env[k] !== undefined && process.env[k] !== ""), effort: cfg.sendEffort, maxTokens: cfg.maxTokens, version: VERSION,
           python: py.disponible ? { disponible: true, version: py.version, libs: py.libs } : py.detectando ? { detectando: true } : { disponible: false, ayuda: AYUDA_PYTHON },
           vision: cfg.visionModels[0] || "",
           // Si el panel puede mandar las fotos dentro del mensaje (si no, el modelo las lee con ver_imagen).
           imagenesDirectas: cfg.imagenes !== "no" && !sinFotos.has(cfg.model),
         });
+      }
+
+      // ----- Conectar el modelo desde el panel -----
+      if (url.pathname === "/api/config/probar" && req.method === "POST") {
+        const input = await leerJSON(req, 10_000);
+        let datos;
+        try { datos = validarConfigPanel(input, cfg); } catch (e) { return send(res, 400, { error: e.message }); }
+        const r = await probarProveedor(fetchImpl, datos);
+        bit.escribir({ tipo: "config_probar", nivel: r.ok ? "info" : "aviso", proveedor: datos.host, modelo: datos.model, ok: r.ok, error: r.ok ? undefined : recortar(r.error, 300) });
+        console.log(`[${hora()}] Prueba de conexión · ${datos.model} en ${datos.host} · ${r.ok ? "ok" : "falló"}`);
+        return send(res, 200, r);
+      }
+      if (url.pathname === "/api/config" && req.method === "POST") {
+        const input = await leerJSON(req, 10_000);
+        let datos;
+        try { datos = validarConfigPanel(input, cfg); } catch (e) { return send(res, 400, { error: e.message }); }
+        const envFile = cfg.envFile || path.join(ROOT, ".env");
+        try {
+          escribirEnv(envFile, { LLM_BASE_URL: datos.baseUrl, LLM_API_KEY: datos.apiKey, LLM_MODEL: datos.model }, path.join(ROOT, ".env.example"));
+        } catch (e) { return send(res, 500, { error: "No pude guardar el archivo .env: " + e.message }); }
+        const nuevo = getConfig({ ...loadEnv(envFile), ...process.env });
+        for (const k of CAMPOS_PROVEEDOR) cfg[k] = nuevo[k];
+        sinFotos.clear();
+        const envManda = CLAVES_PANEL.some((k) => process.env[k] !== undefined && process.env[k] !== "");
+        bit.escribir({ tipo: "config_guardada", proveedor: cfg.host, modelo: cfg.model, env_manda: envManda || undefined });
+        console.log(`[${hora()}] Configuración guardada desde el panel · ${cfg.model} en ${cfg.host}`);
+        return send(res, 200, { ok: true, model: cfg.model, provider: cfg.host, baseUrl: cfg.baseUrl, hasKey: Boolean(cfg.apiKey),
+          aviso: envManda ? "Se guardó en .env, pero una variable de entorno de Windows manda sobre él. Bórrala para que este cambio tenga efecto." : undefined });
       }
 
       // ----- Archivos y fotos (carpeta de trabajo) -----
@@ -866,7 +973,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
 
       // ----- Visión: leer una imagen de la carpeta de trabajo -----
       if (url.pathname === "/api/vision" && req.method === "POST") {
-        if (!cfg.apiKey) return send(res, 500, { error: "Falta LLM_API_KEY en el archivo .env" });
+        if (!cfg.apiKey) return send(res, 500, { error: "Falta LLM_API_KEY: conecta tu modelo con el botón «Modelo» del panel." });
         const input = await leerJSON(req, 100_000);
         const ruta = resolverTrabajo(cfg.trabajoDir, input.archivo);
         const ext = ruta ? path.extname(ruta).toLowerCase() : "";
@@ -1020,7 +1127,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
       }
 
       if (url.pathname === "/api/chat" && req.method === "POST") {
-        if (!cfg.apiKey) return send(res, 500, { error: "Falta LLM_API_KEY en el archivo .env" });
+        if (!cfg.apiKey) return send(res, 500, { error: "Falta LLM_API_KEY: conecta tu modelo con el botón «Modelo» del panel." });
         const input = await leerJSON(req);
         if (!Array.isArray(input.messages)) return send(res, 400, { error: "Faltan los mensajes" });
         let payload = construirPayload(cfg, input);
@@ -1114,7 +1221,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   server.listen(cfg.port, "127.0.0.1", () => {
     const scheme = certs ? "https" : "http";
     console.log(`Yupana listo en ${scheme}://localhost:${cfg.port}`);
-    console.log(`Proveedor: ${cfg.host} · modelo: ${cfg.model} · máx. salida ${cfg.maxTokens} · key ${cfg.apiKey ? "cargada" : "FALTA (edita .env)"}`);
+    console.log(`Proveedor: ${cfg.host} · modelo: ${cfg.model} · máx. salida ${cfg.maxTokens} · key ${cfg.apiKey ? "cargada" : "FALTA (conéctala desde el botón «Modelo» del panel)"}`);
     if (!certs) console.log("Aviso: sin certificados HTTPS. Ejecuta 'npm run certs' (Excel exige HTTPS).");
     console.log("Deja esta ventana abierta mientras uses el complemento. Aquí verás el tiempo y los tokens de cada llamada.");
     try { asegurarTrabajo(cfg.trabajoDir); } catch (e) { console.log("Aviso: no pude crear la carpeta de trabajo " + cfg.trabajoDir + ": " + e.message); }

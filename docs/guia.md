@@ -126,11 +126,23 @@ La [política de uso de Z.ai](https://docs.z.ai/devpack/usage-policy) limita el 
 
 ## Instalación (Windows con Excel de Microsoft 365)
 
-Requisitos: Node.js 18 o superior. Para archivos: Python 3 con pandas y openpyxl (Anaconda ya los trae); para PDF, `pdfplumber`, y para Word, `python-docx`. Sin Python el chat funciona igual, pero no analiza archivos.
+Requisitos: Node.js 18 o superior (el instalador lo revisa y ofrece instalarlo con winget). Para archivos: Python 3 con pandas y openpyxl (Anaconda ya los trae); para PDF, `pdfplumber`, y para Word, `python-docx`. Sin Python el chat funciona igual, pero no analiza archivos.
+
+**Con el instalador (recomendado).** Abre **Instalar-Yupana.cmd** en la carpeta del complemento. Hace cinco cosas y dice en cada una si salió bien:
+
+1. Revisa que tengas Node.js 18 o superior. Si no, ofrece instalar Node.js LTS con winget.
+2. Crea `.env` a partir de `.env.example`, si no existe. Si ya existe, no lo toca.
+3. Instala el certificado HTTPS de localhost (Windows muestra un aviso: acéptalo).
+4. Crea en el escritorio el acceso directo «Yupana para Excel» y, si `glm-ppt` está en la carpeta de al lado, «Yupana para PowerPoint».
+5. Abre Excel con el panel.
+
+La primera vez, el panel muestra **Conecta tu modelo**: eliges el proveedor (Z.ai, DeepSeek, OpenRouter, Ollama u otro compatible con OpenAI), revisas la URL y el modelo, pegas tu API key y pulsas **Probar conexión** y **Guardar**. Se guarda en `.env` y el servidor la usa al momento, sin reiniciar. Para cambiar de modelo o de key, usa el botón **Modelo** de la cabecera. Si solo cambias el modelo del mismo proveedor, deja la key vacía y se mantiene la guardada. Yupana para PowerPoint lee este mismo `.env`, pero toma el cambio cuando reinicias su ventana.
+
+**A mano.** Si prefieres no usar el instalador:
 
 ```bash
 cd glm-excel
-copy .env.example .env      # luego edita .env y pon LLM_API_KEY
+copy .env.example .env      # opcional: la key también se puede poner desde el panel
 npm run certs               # certificado HTTPS local de confianza (una sola vez)
 ```
 
@@ -154,7 +166,8 @@ Los cambios del panel se cargan al cerrar y volver a abrir el panel. Si cambió 
 | Ves | Qué hacer |
 |---|---|
 | «servidor local apagado» | Abre `Abrir-Asistente-GLM.cmd` o tu acceso directo (o `npm start`). |
-| «falta la API key en .env» | Pon `LLM_API_KEY` en `.env` y reinicia la ventana del servidor. |
+| «falta conectar tu modelo» | Pulsa **Modelo**, elige el proveedor, pega tu key y pulsa **Guardar**. |
+| Al guardar: «una variable de entorno manda sobre el .env» | Tienes `LLM_BASE_URL`, `LLM_API_KEY` o `LLM_MODEL` como variable de entorno de Windows. Bórrala y reinicia la ventana del servidor. |
 | Error 401 o 403 | La key es incorrecta o no tiene acceso al modelo. |
 | Error 429 o de saldo | El proveedor limitó las llamadas o no hay saldo. |
 | «Pausé aquí…» con botón Continuar | El modelo intentó hacer demasiado de una vez varias veces. Pulsa Continuar o divide el pedido. |
