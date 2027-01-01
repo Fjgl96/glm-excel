@@ -2159,7 +2159,7 @@
         estado.recuperaciones++;
         estado.recuperando = true;
         // Desde el segundo corte seguido se le da el doble de margen de salida.
-        if (estado.recuperaciones >= 2) estado.maxTokensExtra = Math.min(maxTokens * 2, 65536);
+        if (estado.recuperaciones >= 2) estado.maxTokensExtra = Math.min(maxTokens * 2, Math.max(65536, maxTokens));
         historial.push({ role: "user", _interno: true, content: argsRotos ? AVISOS.largoHerramienta : AVISOS.largoRazonamiento });
         if (hooks.alAviso) hooks.alAviso(argsRotos ? "La acción era demasiado grande; le pido que la divida." : "Pensó demasiado sin actuar; le pido que avance por partes.");
         continue;
@@ -2301,7 +2301,7 @@
     return o;
   }
   function opcionesBase(opciones, extra) {
-    var o = { velocidad: opciones.velocidad, confirmacion: opciones.confirmacion, signal: opciones.signal, fetch: opciones.fetch, baseUrl: opciones.baseUrl, stream: opciones.stream };
+    var o = { velocidad: opciones.velocidad, confirmacion: opciones.confirmacion, signal: opciones.signal, fetch: opciones.fetch, baseUrl: opciones.baseUrl, stream: opciones.stream, max_tokens: opciones.max_tokens };
     Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; });
     return o;
   }

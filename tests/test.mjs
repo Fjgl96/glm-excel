@@ -574,6 +574,15 @@ test("agente: nunca termina en error por tokens; pausa con «Continuar» y da m�
   assert.deepEqual(f.enviados.map((b) => b.max_tokens), [32768, 32768, 65536, 65536]);
 });
 
+test("agente: el máximo de tokens elegido en Avanzado es la base de cada paso y nunca baja al cortarse", async () => {
+  const f = modeloFalso(Array.from({ length: 4 }, () => ({ finish_reason: "length", reasoning_content: "..." })));
+  await A.ejecutarAgente(hist(), async () => ({}), { fetch: f, max_tokens: 16384 });
+  assert.deepEqual(f.enviados.map((b) => b.max_tokens), [16384, 16384, 32768, 32768]);
+  const g = modeloFalso(Array.from({ length: 4 }, () => ({ finish_reason: "length", reasoning_content: "..." })));
+  await A.ejecutarAgente(hist(), async () => ({}), { fetch: g, max_tokens: 100000 });
+  assert.deepEqual(g.enviados.map((b) => b.max_tokens), [100000, 100000, 100000, 100000]);
+});
+
 test("agente: acciones demasiado grandes vuelven como error al modelo sin tocar el libro", async () => {
   const x = libroDatos();
   const grande = Array.from({ length: 60 }, (_, i) => [i]);
