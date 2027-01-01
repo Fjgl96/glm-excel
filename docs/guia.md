@@ -1,4 +1,4 @@
-# Guía completa del Asistente GLM para Excel
+# Guía completa de Yupana para Excel
 
 Esta guía tiene el detalle de cada función, la instalación manual, los límites y el banco de escenarios. La presentación corta está en el [README](../README.md) y el historial de versiones en el [CHANGELOG](../CHANGELOG.md).
 
@@ -110,7 +110,7 @@ Diferencia con `skills/`: una skill es un procedimiento para una tarea (armar un
 
 **Más funciones**
 
-- **Trabajo entre libros** (como «trabajar entre aplicaciones» de Claude). Abre el panel de GLM en cada libro y, desde cualquiera, pide por ejemplo «trae las ventas mensuales de Ventas 2027.xlsx a la hoja Supuestos». El agente usa `libros_abiertos` y `en_otro_libro`: el panel del otro libro ejecuta la lectura o la escritura en su libro, porque Office.js solo toca el libro de su propio panel, y muestra en su chat qué se hizo. Las reglas:
+- **Trabajo entre libros** (como «trabajar entre aplicaciones» de Claude). Abre el panel de Yupana en cada libro y, desde cualquiera, pide por ejemplo «trae las ventas mensuales de Ventas 2027.xlsx a la hoja Supuestos». El agente usa `libros_abiertos` y `en_otro_libro`: el panel del otro libro ejecuta la lectura o la escritura en su libro, porque Office.js solo toca el libro de su propio panel, y muestra en su chat qué se hizo. Las reglas:
   - Escribir en otro libro siempre pide confirmación, salvo que hayas elegido «nunca confirmar». El cambio se deshace desde el panel de ese libro.
   - En otro libro solo se puede leer, buscar, diagnosticar, exportar y escribir con las herramientas que se validan. No se puede ejecutar código Office.js ni Python. El panel que recibe el pedido lo vuelve a validar.
   - El agente no abre, crea ni cierra libros: deben estar abiertos con el panel. Lleva los datos como valores y anota la fuente, sin crear vínculos externos, salvo que se lo pidas.
@@ -134,10 +134,10 @@ copy .env.example .env      # luego edita .env y pon LLM_API_KEY
 npm run certs               # certificado HTTPS local de confianza (una sola vez)
 ```
 
-Para usarlo, abre **Abrir-Asistente-GLM.cmd** o el acceso directo **«Excel con Asistente GLM»** del escritorio:
+Para usarlo, abre **Abrir-Asistente-GLM.cmd** o tu acceso directo del escritorio:
 
-1. Arranca el servidor en una ventana negra llamada «Asistente GLM». Déjala abierta: ahí ves el tiempo y los tokens de cada llamada.
-2. Abre Excel con el complemento cargado. En Excel ve a **Inicio > Asistente GLM > Abrir chat**.
+1. Arranca el servidor en una ventana negra llamada «Yupana». Déjala abierta: ahí ves el tiempo y los tokens de cada llamada.
+2. Abre Excel con el complemento cargado. En Excel ve a **Inicio > Yupana > Abrir chat**.
 
 Si prefieres hacerlo a mano: `npm start` en una terminal y `npm run sideload` en otra. Si el sideload falla, en Excel ve a **Inicio > Complementos > Más complementos > Mis complementos > Cargar mi complemento** y elige `manifest.xml`.
 
@@ -147,13 +147,13 @@ Si prefieres hacerlo a mano: `npm start` en una terminal y `npm run sideload` en
 git pull
 ```
 
-Los cambios del panel se cargan al cerrar y volver a abrir el panel. Si cambió `server.mjs` (la v0.10 lo cambia), cierra también la ventana negra «Asistente GLM» y vuelve a abrir el acceso directo. Al arrancar, esa ventana dice qué Python encontró.
+Los cambios del panel se cargan al cerrar y volver a abrir el panel. Si cambió `server.mjs` (la v0.10 lo cambia), cierra también la ventana negra «Yupana» y vuelve a abrir el acceso directo. Al arrancar, esa ventana dice qué Python encontró.
 
 ## Solución de problemas
 
 | Ves | Qué hacer |
 |---|---|
-| «servidor local apagado» | Abre el acceso directo «Excel con Asistente GLM» (o `npm start`). |
+| «servidor local apagado» | Abre `Abrir-Asistente-GLM.cmd` o tu acceso directo (o `npm start`). |
 | «falta la API key en .env» | Pon `LLM_API_KEY` en `.env` y reinicia la ventana del servidor. |
 | Error 401 o 403 | La key es incorrecta o no tiene acceso al modelo. |
 | Error 429 o de saldo | El proveedor limitó las llamadas o no hay saldo. |
@@ -223,7 +223,7 @@ Las recetas de las skills también se recalcularon en una hoja de cálculo real 
 
 ## Hoja de ruta
 
-1. **Complemento hermano para Word.** PowerPoint ya está conectado: [GLM para PowerPoint](https://github.com/Fjgl96/glm-ppt) recibe el paquete de cifras por el relevo de este servidor y usa la misma key. Falta Word, por el mismo camino.
+1. **Complemento hermano para Word.** PowerPoint ya está conectado: [Yupana para PowerPoint](https://github.com/Fjgl96/glm-ppt) recibe el paquete de cifras por el relevo de este servidor y usa la misma key. Falta Word, por el mismo camino.
 2. **Puente MCP.** El servidor expondría las herramientas del libro para que Claude Desktop u otros clientes trabajen sobre el Excel abierto.
 3. **Modo colaborativo.** Un backend opcional y autoalojado con sesiones compartidas, cola de tareas e historial de cambios hechos por la IA.
 4. **Más skills con receta**: flujo de caja mensual, conciliación y presupuesto vs. real.
@@ -273,8 +273,8 @@ Al restablecerse el proveedor, `--reanudar docs/pruebas/<detalle-de-corrida>.jso
 
 Pide un análisis financiero, un modelo de estados integrados, una valuación o una evaluación de M&A. El procedimiento [`modelo-banca-inversion`](../skills/modelo-banca-inversion/SKILL.md) organiza el libro por fuentes, operación, supuestos, escenarios, estados, valuación y controles. Sus [criterios de referencia](referencias-modelado.md) cubren modelos por geografía, modelos industriales y modelos por apoyos financieros.
 
-Para llevar el resumen a PowerPoint, pulsa **PPT** en el panel o escribe «Prepara una presentación de este modelo para un comité». Revisa las cifras y la celda de origen en la tarjeta y descarga `paquete-glm-presentacion.json`. En el complemento GLM para PowerPoint, adjunta el paquete y selecciona el objetivo de la presentación. El archivo se prepara en el panel de Excel y tú decides cuándo cargarlo en PowerPoint.
+Para llevar el resumen a PowerPoint, pulsa **PPT** en el panel o escribe «Prepara una presentación de este modelo para un comité». Revisa las cifras y la celda de origen en la tarjeta y descarga `paquete-glm-presentacion.json`. En Yupana para PowerPoint, adjunta el paquete y selecciona el objetivo de la presentación. El archivo se prepara en el panel de Excel y tú decides cuándo cargarlo en PowerPoint.
 
-Desde la v0.11, si GLM para PowerPoint está abierto, la misma tarjeta muestra **Enviar a PowerPoint**. El paquete viaja por el servidor local (sin archivo de por medio) y queda en el panel de PowerPoint para que lo revises: allí escribes el objetivo, generas el borrador y decides qué insertar. Nada se inserta solo. Si hay más de una presentación con el panel abierto, el botón pide dejar abierta solo una. PowerPoint aparece en «Conectados» del panel, pero no es un libro: `en_otro_libro` no lo usa y el modelo no puede enviar el paquete por su cuenta.
+Desde la v0.11, si Yupana para PowerPoint está abierto, la misma tarjeta muestra **Enviar a PowerPoint**. El paquete viaja por el servidor local (sin archivo de por medio) y queda en el panel de PowerPoint para que lo revises: allí escribes el objetivo, generas el borrador y decides qué insertar. Nada se inserta solo. Si hay más de una presentación con el panel abierto, el botón pide dejar abierta solo una. PowerPoint aparece en «Conectados» del panel, pero no es un libro: `en_otro_libro` no lo usa y el modelo no puede enviar el paquete por su cuenta.
 
 Con ambos repositorios hermanos, `npm run prueba-traspaso-ma` verifica los dos perfiles con un Excel sintético y PowerPoint simulado. Usa `-- --ppt <ruta>` si tu checkout de PowerPoint está en otra carpeta. El modo `-- --real --env <ruta-al-env>` usa el modelo configurado con el mismo libro sintético.

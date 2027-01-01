@@ -1,6 +1,6 @@
 # AGENTS.md: guía para agentes de código (Zcode, OpenCode, Claude Code…)
 
-Este repositorio es **GLM para Excel** (glm-excel): un complemento de Office, de código abierto, equivalente a «Claude para Excel» pero con modelos GLM u otros compatibles con la API de OpenAI. Su repositorio hermano es **glm-ppt** (GLM para PowerPoint), que se clona en la carpeta de al lado (`../glm-ppt`). Los dos comparten el formato de logs y los scripts de prueba.
+Este repositorio es **Yupana para Excel** (glm-excel, antes «Asistente GLM»): un complemento de Office, de código abierto, equivalente a «Claude para Excel» pero con modelos GLM u otros compatibles con la API de OpenAI. Su repositorio hermano es **glm-ppt** (Yupana para PowerPoint), que se clona en la carpeta de al lado (`../glm-ppt`). Los dos comparten el formato de logs y los scripts de prueba.
 
 Todo se escribe en español: la interfaz, los mensajes, los prompts, los comentarios y los commits. La persona que usa esto trabaja en Windows con PowerShell.
 

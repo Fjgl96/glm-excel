@@ -1,4 +1,4 @@
-/* Panel de chat del Asistente GLM.
+/* Panel de chat de Yupana para Excel.
    Muestra en vivo el razonamiento, el texto y cada acción sobre el libro; permite Detener,
    Deshacer, responder preguntas con opciones y confirmar los cambios riesgosos. */
 (function () {
@@ -108,7 +108,7 @@
       enviar.disabled = false;
       bitacora("paquete_powerpoint", { nivel: r && r.error ? "aviso" : "info", ok: !(r && r.error), metricas: paquete.metricas.length, error: r && r.error ? String(r.error).slice(0, 300) : undefined });
     });
-    enviar.title = "Lo manda al panel de GLM para PowerPoint abierto. PowerPoint no inserta nada hasta que lo revises.";
+    enviar.title = "Lo manda al panel de Yupana para PowerPoint abierto. PowerPoint no inserta nada hasta que lo revises.";
     tarjeta.appendChild(enviar);
     agregar(tarjeta, padre);
   }
@@ -133,7 +133,7 @@
       if (c.hasKey) ponerEstado(c.model + " · " + c.provider + (py.disponible === false ? " · sin Python" : ""), "ok");
       else ponerEstado("falta la API key en .env", "mal");
       fotosDirectas = c.imagenesDirectas !== false;
-      var tip = "Asistente GLM" + (c.version ? " v" + c.version : "") + " · modelo " + c.model +
+      var tip = "Yupana" + (c.version ? " v" + c.version : "") + " · modelo " + c.model +
         (fotosDirectas ? " · fotos dentro del mensaje" + (c.vision ? " (respaldo: " + c.vision + ")" : "") : c.vision ? " · fotos con " + c.vision : "") + "\n";
       if (py.disponible) {
         var libs = py.libs || {};
@@ -753,7 +753,7 @@
   }
 
   function ayudaPara(msg) {
-    if (/servidor local|Failed to fetch|NetworkError|Load failed/i.test(msg)) return "Abre el acceso directo «Excel con Asistente GLM» del escritorio (o ejecuta npm start en la carpeta del complemento) y pulsa Reintentar.";
+    if (/servidor local|Failed to fetch|NetworkError|Load failed/i.test(msg)) return "Abre Abrir-Asistente-GLM.cmd o tu acceso directo del escritorio (o ejecuta npm start en la carpeta del complemento) y pulsa Reintentar.";
     if (/\b40[13]\b|api key|unauthori|authenticat/i.test(msg)) return "Revisa LLM_API_KEY en el archivo .env y vuelve a abrir el servidor.";
     if (/\b429\b|rate|quota|insufficient|balance|saldo|cuota/i.test(msg)) return "El proveedor limitó las llamadas o no hay saldo. Espera un momento o revisa tu cuenta.";
     if (/model/i.test(msg) && /not|exist|invalid|no existe/i.test(msg)) return "Revisa LLM_MODEL en .env (por ejemplo glm-5.4 o glm-5.3).";
@@ -1403,8 +1403,8 @@
     if (ppt) partes.push("PowerPoint");
     c.hidden = !partes.length;
     c.textContent = partes.length ? "↔ " + partes.join(", ") : "";
-    c.title = (libros.length ? "Libros abiertos con el panel de GLM. Puedes pedir datos de ellos o escribir en ellos desde aquí. " : "") +
-      (ppt ? "GLM para PowerPoint está abierto: puedes enviarle el paquete de cifras desde su tarjeta." : "");
+    c.title = (libros.length ? "Libros abiertos con el panel de Yupana. Puedes pedir datos de ellos o escribir en ellos desde aquí. " : "") +
+      (ppt ? "Yupana para PowerPoint está abierto: puedes enviarle el paquete de cifras desde su tarjeta." : "");
   }
   // Pedido de otro panel: se ejecuta en ESTE libro y queda a la vista en este chat.
   async function ejecutarRemoto(nombre, args) {

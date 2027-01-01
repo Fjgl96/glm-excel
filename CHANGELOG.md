@@ -2,6 +2,14 @@
 
 Las versiones más nuevas van primero. Cada cambio de comportamiento del agente se mide con GLM real en el [banco de escenarios](docs/guia.md#banco-de-escenarios-con-el-modelo-real) antes de unirse a `main`.
 
+## Próxima versión
+
+El complemento pasa a llamarse **Yupana para Excel** (antes «Asistente GLM»).
+
+- El panel, la cinta de Excel, la ventana del servidor y los README usan el nombre nuevo.
+- No cambian el archivo `Abrir-Asistente-GLM.cmd`, el nombre del repositorio, la carpeta ni las funciones de celda `=GLM.PREGUNTAR`, `=GLM.CLASIFICAR` y `=GLM.EXTRAER`, para no romper accesos directos ni libros que ya las usan.
+- El prompt del agente todavía se presenta como «Asistente GLM»: cambiarlo requiere medirlo antes y después con el banco.
+
 ## v0.13.0 (12 de diciembre de 2026)
 
 Busca puntos de quiebre sin tocar los supuestos ([propuesta y medición](docs/propuestas/2026-12-12-buscar-objetivo-y-mapa.md)).

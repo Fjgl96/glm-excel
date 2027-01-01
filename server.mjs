@@ -1087,7 +1087,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   });
   server.listen(cfg.port, "127.0.0.1", () => {
     const scheme = certs ? "https" : "http";
-    console.log(`Asistente GLM listo en ${scheme}://localhost:${cfg.port}`);
+    console.log(`Yupana listo en ${scheme}://localhost:${cfg.port}`);
     console.log(`Proveedor: ${cfg.host} · modelo: ${cfg.model} · máx. salida ${cfg.maxTokens} · key ${cfg.apiKey ? "cargada" : "FALTA (edita .env)"}`);
     if (!certs) console.log("Aviso: sin certificados HTTPS. Ejecuta 'npm run certs' (Excel exige HTTPS).");
     console.log("Deja esta ventana abierta mientras uses el complemento. Aquí verás el tiempo y los tokens de cada llamada.");
