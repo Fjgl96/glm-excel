@@ -8,7 +8,7 @@
   <Version>1.0.0.0</Version>
   <ProviderName>Proyecto Automatizacion y agentes</ProviderName>
   <DefaultLocale>es-ES</DefaultLocale>
-  <DisplayName DefaultValue="Asistente GLM"/>
+  <DisplayName DefaultValue="Yupana"/>
   <Description DefaultValue="Chat con tu propio modelo (GLM u otro compatible con OpenAI) que lee y edita el libro."/>
   <IconUrl DefaultValue="https://localhost:3000/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="https://localhost:3000/icon-80.png"/>
@@ -99,12 +99,12 @@
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="Functions.Namespace" DefaultValue="GLM"/>
-        <bt:String id="GetStarted.Title" DefaultValue="Asistente GLM listo"/>
-        <bt:String id="Group.Label" DefaultValue="Asistente GLM"/>
+        <bt:String id="GetStarted.Title" DefaultValue="Yupana listo"/>
+        <bt:String id="Group.Label" DefaultValue="Yupana"/>
         <bt:String id="Button.Label" DefaultValue="Abrir chat"/>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="GetStarted.Description" DefaultValue="Abre el chat desde Inicio &gt; Asistente GLM, o usa =GLM.PREGUNTAR() en una celda."/>
+        <bt:String id="GetStarted.Description" DefaultValue="Abre el chat desde Inicio &gt; Yupana, o usa =GLM.PREGUNTAR() en una celda."/>
         <bt:String id="Button.Tooltip" DefaultValue="Abre el chat que lee y edita el libro con tu propio modelo."/>
       </bt:LongStrings>
     </Resources>

@@ -1874,7 +1874,7 @@
       });
     } catch (e) {
       if (opciones.signal && opciones.signal.aborted) throw errorAbortado();
-      throw new Error("No hay conexión con el servidor local. ¿Está abierta la ventana «Asistente GLM»? (" + ((e && e.message) || e) + ")");
+      throw new Error("No hay conexión con el servidor local. ¿Está abierta la ventana «Yupana»? (" + ((e && e.message) || e) + ")");
     }
     var tipo = (resp.headers && resp.headers.get && resp.headers.get("content-type")) || "";
     if (!resp.ok) {

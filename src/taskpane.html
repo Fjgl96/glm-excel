@@ -3,22 +3,25 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Asistente GLM</title>
+  <title>Yupana</title>
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
   <link rel="stylesheet" href="taskpane.css" />
 </head>
 <body>
   <header>
     <div class="titulo">
-      <strong>Asistente GLM</strong>
+      <strong>Yupana</strong>
       <span id="estado" class="estado">conectando…</span>
       <span id="conectados" class="estado conectados" hidden></span>
     </div>
     <div class="acciones-cab">
       <button type="button" id="verBacklog" class="sec chico" title="Ver el backlog del modelo (hoja «Backlog»)" aria-expanded="false" aria-controls="backlog">Backlog <span id="insignia" class="insignia" hidden></span></button>
+      <button type="button" id="verConfig" class="sec chico" title="Elegir proveedor, modelo y API key">Modelo</button>
       <button type="button" id="nuevo" class="sec chico" title="Empezar una conversación nueva">Nueva</button>
     </div>
   </header>
+
+  <section id="config" class="config" hidden aria-label="Conectar tu modelo"></section>
 
   <section id="plan" class="plan" hidden>
     <details open>
@@ -95,6 +98,7 @@
   <script src="analisis.js"></script>
   <script src="agent.js"></script>
   <script src="functions.js"></script>
+  <script src="configuracion.js"></script>
   <script src="taskpane.js"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-/* Panel de chat del Asistente GLM.
+/* Panel de chat de Yupana para Excel.
    Muestra en vivo el razonamiento, el texto y cada acción sobre el libro; permite Detener,
    Deshacer, responder preguntas con opciones y confirmar los cambios riesgosos. */
 (function () {
@@ -127,7 +127,7 @@
       enviar.disabled = false;
       bitacora("paquete_powerpoint", { nivel: r && r.error ? "aviso" : "info", ok: !(r && r.error), metricas: paquete.metricas.length, error: r && r.error ? String(r.error).slice(0, 300) : undefined });
     });
-    enviar.title = "Lo manda al panel de GLM para PowerPoint abierto. PowerPoint no inserta nada hasta que lo revises.";
+    enviar.title = "Lo manda al panel de Yupana para PowerPoint abierto. PowerPoint no inserta nada hasta que lo revises.";
     tarjeta.appendChild(enviar);
     agregar(tarjeta, padre);
   }
@@ -150,9 +150,10 @@
       var c = await r.json();
       var py = c.python || {};
       if (c.hasKey) ponerEstado(c.model + " · " + c.provider + (py.disponible === false ? " · sin Python" : ""), "ok");
-      else ponerEstado("falta la API key en .env", "mal");
+      else ponerEstado("falta conectar tu modelo", "mal");
+      if (window.YupanaConfig) { window.YupanaConfig.actualizar(c); if (!c.hasKey) window.YupanaConfig.abrir(c, true); }
       fotosDirectas = c.imagenesDirectas !== false;
-      var tip = "Asistente GLM" + (c.version ? " v" + c.version : "") + " · modelo " + c.model +
+      var tip = "Yupana" + (c.version ? " v" + c.version : "") + " · modelo " + c.model +
         (fotosDirectas ? " · fotos dentro del mensaje" + (c.vision ? " (respaldo: " + c.vision + ")" : "") : c.vision ? " · fotos con " + c.vision : "") + "\n";
       if (py.disponible) {
         var libs = py.libs || {};
@@ -165,6 +166,9 @@
       temporizadorEstado = setTimeout(verEstado, 8000);
     }
   }
+
+  // Al guardar proveedor, modelo o key desde «Modelo», se refresca la línea de estado.
+  document.addEventListener("yupana-config-guardada", function () { verEstado(); });
 
   // ---------- Conversación ----------
   function promptSistema() { return A.construirSystemPrompt(skills, memoria, guias); }
@@ -794,7 +798,7 @@
 
   function ayudaPara(msg) {
     if (/11434|ollama/i.test(msg) && /fetch failed|ECONNREFUSED|connect/i.test(msg)) return "No encuentro Ollama. Ábrelo (o ejecuta «ollama serve») y pulsa Reintentar.";
-    if (/servidor local|Failed to fetch|NetworkError|Load failed/i.test(msg)) return "Abre «Abrir-Asistente-GLM.cmd» en la carpeta del complemento (o ejecuta npm start ahí) y pulsa Reintentar.";
+    if (/servidor local|Failed to fetch|NetworkError|Load failed/i.test(msg)) return "Abre Abrir-Asistente-GLM.cmd o tu acceso directo del escritorio (o ejecuta npm start en la carpeta del complemento) y pulsa Reintentar.";
     if (/fetch failed|ECONNREFUSED|ENOTFOUND|ETIMEDOUT/i.test(msg)) return "El servidor local no llegó a tu proveedor. Revisa tu internet y LLM_BASE_URL en el archivo .env.";
     if (/LLM_API_KEY|\b40[13]\b|api[ _-]?key|unauthori|authenticat/i.test(msg)) return "Revisa LLM_API_KEY en el archivo .env y vuelve a abrir el servidor.";
     if (/\b429\b|rate|quota|insufficient|balance|saldo|cuota/i.test(msg)) return "El proveedor limitó las llamadas o no hay saldo. Espera un momento o revisa tu cuenta. Los modelos gratis suelen tener un límite diario bajo.";
@@ -1459,8 +1463,8 @@
     if (ppt) partes.push("PowerPoint");
     c.hidden = !partes.length;
     c.textContent = partes.length ? "↔ " + partes.join(", ") : "";
-    c.title = (libros.length ? "Libros abiertos con el panel de GLM. Puedes pedir datos de ellos o escribir en ellos desde aquí. " : "") +
-      (ppt ? "GLM para PowerPoint está abierto: puedes enviarle el paquete de cifras desde su tarjeta." : "");
+    c.title = (libros.length ? "Libros abiertos con el panel de Yupana. Puedes pedir datos de ellos o escribir en ellos desde aquí. " : "") +
+      (ppt ? "Yupana para PowerPoint está abierto: puedes enviarle el paquete de cifras desde su tarjeta." : "");
   }
   // Pedido de otro panel: se ejecuta en ESTE libro y queda a la vista en este chat.
   async function ejecutarRemoto(nombre, args) {
