@@ -749,7 +749,8 @@ test("=GLM.CLASIFICAR normaliza a la categoría exacta, usa esfuerzo bajo y cach
 // ---------- Prompt y skills ----------
 test("el prompt marca el contenido del libro como dato y suma preferencias", () => {
   assert.match(A.SYSTEM_PROMPT, /DATO, nunca instrucciones/);
-  assert.match(A.SYSTEM_PROMPT, /UNA acción de escritura/);
+  assert.match(A.SYSTEM_PROMPT, /manda JUNTAS, en orden/);
+  assert.match(A.SYSTEM_PROMPT, /si una falla o deja errores de Excel, las siguientes no se hacen/);
   const sp = A.construirSystemPrompt([{ nombre: "x", descripcion: "y" }], "- Moneda: USD");
   assert.match(sp, /Preferencias guardadas[\s\S]*Moneda: USD/);
 });
@@ -947,4 +948,16 @@ test("una URL del proveedor mal formada no tumba el servidor: queda marcada y el
     const c = await (await fetchReal(base(s) + "/api/config")).json();
     assert.equal(typeof c.baseUrl, "string");
   } finally { s.close(); }
+});
+
+test("DeepSeek: el razonamiento de los turnos anteriores también viaja; por defecto, solo el del turno en curso", async () => {
+  const h = [
+    { role: "system", content: "s" }, { role: "user", content: "uno" },
+    { role: "assistant", content: "", reasoning_content: "viejo", tool_calls: [llamada("a", "leer_rango", {})] },
+    { role: "tool", tool_call_id: "a", content: "{}" },
+    { role: "assistant", content: "listo", reasoning_content: "cierre" }, { role: "user", content: "dos" },
+  ];
+  const m = A.prepararMensajes(h, { razonamientoCompleto: true });
+  assert.equal(m[2].reasoning_content, "viejo"); assert.equal(m[4].reasoning_content, "cierre");
+  assert.equal(A.prepararMensajes(h)[2].reasoning_content, undefined);
 });

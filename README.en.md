@@ -18,7 +18,7 @@ AI assistants for Excel usually come with a subscription and a fixed model. This
 
 ## What it does
 
-- **Works live, one step at a time.** It plans a step, makes a small change to the workbook, checks the result and moves on. You can stop it at any time and undo what it did.
+- **Works live, one step at a time.** It shows every action in the workbook, stops if one fails and checks the result before finishing. You can stop it at any time and undo what it did.
 - **Builds financial models** from tested recipes: discounted cash flow, three integrated financial statements, and real estate projects with NPV and IRR.
 - **Reviews other people's models** like a senior reviewer. It writes a backlog into the workbook with the cell that proves each finding, and an independent verifier checks every fix.
 - **Analyzes files and photos.** Attach an Excel, CSV, PDF or Word file, or paste a screenshot, and it analyzes it with Python on your PC before bringing the result into the workbook.
@@ -33,8 +33,8 @@ Any OpenAI-compatible provider that supports tool calling. You choose it in the 
 | Provider | `LLM_BASE_URL` | Example `LLM_MODEL` |
 |---|---|---|
 | Z.ai (GLM), default | `https://api.z.ai/api/paas/v4` | `glm-5.4` |
-| DeepSeek | `https://api.deepseek.com/v1` | `deepseek-chat` |
-| OpenRouter | `https://openrouter.ai/api/v1` | `z-ai/glm-4.6` |
+| DeepSeek | `https://api.deepseek.com/v1` | `deepseek-flash` |
+| OpenRouter | `https://openrouter.ai/api/v1` | `deepseek/deepseek-v4.1-flash-1214` |
 | Ollama on your PC | `http://localhost:11434/v1` | `qwen2.5:14b` |
 
 Small local models may struggle with tool calling. With GLM, use the general pay-as-you-go API, not the GLM Coding Plan: [Z.ai's policy](https://docs.z.ai/devpack/usage-policy) doesn't allow it here.

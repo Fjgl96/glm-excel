@@ -16,7 +16,7 @@ Los asistentes de IA para Excel suelen pedir una suscripción y un modelo fijo. 
 
 ## Qué hace
 
-- **Trabaja en vivo y por partes.** Piensa un paso, hace un cambio pequeño en el libro, revisa el resultado y sigue. Lo puedes detener cuando quieras y deshacer lo que hizo.
+- **Trabaja en vivo y por partes.** Muestra cada acción en el libro, se detiene si una falla y revisa el resultado antes de terminar. Lo puedes detener cuando quieras y deshacer lo que hizo.
 - **Construye modelos financieros** con recetas probadas: flujo de caja descontado, tres estados financieros integrados y proyectos inmobiliarios con VAN y TIR.
 - **Revisa modelos ajenos** como un revisor senior. Deja un backlog en el libro con la celda que prueba cada hallazgo, y un verificador independiente comprueba cada arreglo.
 - **Analiza archivos y fotos.** Adjuntas un Excel, CSV, PDF, Word o una captura, y lo analiza con Python en tu PC antes de llevar el resultado al libro.
@@ -31,8 +31,8 @@ Con cualquier proveedor compatible con la API de OpenAI que soporte herramientas
 | Proveedor | `LLM_BASE_URL` | Ejemplo de `LLM_MODEL` |
 |---|---|---|
 | Z.ai (GLM), por defecto | `https://api.z.ai/api/paas/v4` | `glm-5.4` |
-| DeepSeek | `https://api.deepseek.com/v1` | `deepseek-chat` |
-| OpenRouter | `https://openrouter.ai/api/v1` | `z-ai/glm-4.6` |
+| DeepSeek | `https://api.deepseek.com/v1` | `deepseek-flash` |
+| OpenRouter | `https://openrouter.ai/api/v1` | `deepseek/deepseek-v4.1-flash-1214` |
 | Ollama en tu PC | `http://localhost:11434/v1` | `qwen2.5:14b` |
 
 Los modelos locales pequeños pueden fallar al usar herramientas. Con GLM, usa la API general de pago por uso y no el GLM Coding Plan: la [política de Z.ai](https://docs.z.ai/devpack/usage-policy) no permite usarlo aquí.
@@ -70,6 +70,7 @@ En total, 211 de 213. Los informes con cada corrida están en [`docs/pruebas`](d
 
 - **Tu key no sale de tu PC.** Vive cifrada en tu carpeta de usuario (en Windows solo tu usuario en esa PC puede descifrarla) y la usa solo el servidor local, que reenvía las llamadas a tu proveedor. Otras páginas web no pueden usar ese servidor.
 - **Tus archivos tampoco.** Quedan en la carpeta `trabajo/`. Al modelo le llega lo que Python imprime y una vista previa. Las fotos que adjuntas sí se envían a tu proveedor.
+- **Lo que se lee del libro sí va a tu proveedor.** Cada pedido lleva un resumen del libro y, si la hoja activa es pequeña (hasta 400 celdas), su contenido completo.
 - **Los cambios riesgosos piden confirmación** por defecto: sobrescribir celdas, código que borra y cualquier escritura en otro libro.
 - **Python no es un sandbox**: corre con tus permisos, en una carpeta de trabajo y sin tu key en el entorno.
 

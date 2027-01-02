@@ -2,6 +2,7 @@
 
 | Fecha | Propuesta | Repos | Autor | Estado | Prioridad (impacto/esfuerzo) |
 |---|---|---|---|---|---|
+| 2027-01-02 | [Yupana mira lo que hizo, da menos vueltas y edita lo que ya existe](2027-01-02-criterio-vista-y-velocidad.md) | glm-excel, glm-word, glm-ppt, yupana-core | Claude (Opus 5.6) | propuesta | 3/3 |
 | 2027-01-01 | [Detectar descuadres que devuelven un número](2027-01-01-criterio-office.md) | glm-excel | Codex | en curso | 3/2 |
 | 2026-12-12 | [El agente no sabe buscar un punto de quiebre sin tocar los supuestos](2026-12-12-buscar-objetivo-y-mapa.md) | glm-excel | Claude (Opus 5.5) | unida en v0.13.0: 211 de 213, +4.8 % tokens | 3/2 |
 | 2026-12-11 | [El agente no avisa cuando un resultado depende casi todo de un dato](2026-12-11-peso-de-un-componente.md) | glm-excel | Claude (Opus 5.5) | unida en v0.12.1: 203 de 207, valor terminal 3 de 3 | 2/1 |
