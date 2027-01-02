@@ -9,6 +9,7 @@
 import https from "node:https";
 import { crearBitacora } from "./bitacora.mjs";
 import { leerEnv, escribirEnv, cargarEntorno, llaveroPorDefecto, moverKeyAlLlavero } from "./core/env-node.mjs";
+import { guardarProveedor, probarProveedor } from "./core/config-node.mjs";
 import { validarProveedor, sinSecreto, normalizarFin, origenProveedor } from "./core/proveedor.mjs";
 import { errorDiagnostico, errorPublico } from "./core/errores.mjs";
 import { REINTENTABLES, pedirConReintento } from "./core/reintento.mjs";
@@ -22,6 +23,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const STATIC_DIR = path.join(ROOT, "src");
+const PANEL_COMUN = ["/panel.css", "/panel-config.js"];
 const SKILLS_DIR = path.join(ROOT, "skills");
 const GUIAS_DIR = path.join(ROOT, "conocimiento");
 const RUNNER = path.join(ROOT, "python", "runner.py");
@@ -212,36 +214,7 @@ export function validarConfigPanel(input = {}, actual = {}) { return validarProv
 
 export { escribirEnv };
 
-// Pide una respuesta corta al proveedor para saber si la URL, el modelo y la key sirven.
-export async function probarProveedor(fetchImpl, { baseUrl, model, apiKey, host }, timeoutMs = 25_000) {
-  const esZai = /(^|\.)z\.ai$|bigmodel\.cn$/.test(host);
-  const body = { model, messages: [{ role: "user", content: "Responde solo: ok" }], max_tokens: 64, stream: false };
-  if (esZai) body.thinking = { type: "disabled" };
-  const t0 = Date.now();
-  const limpiar = (t) => sinSecreto(t, apiKey, 240);
-  let r;
-  try {
-    r = await fetchImpl(`${baseUrl}/chat/completions`, {
-      method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs),
-    });
-  } catch (e) {
-    return { ok: false, error: `No pude conectar con ${host}: ${limpiar(e && (e.cause?.code || e.message))}. Revisa la URL y tu internet.` };
-  }
-  const ms = Date.now() - t0;
-  // Con 2xx basta: no se espera el cuerpo (un proveedor lento o que responde en streaming haría esperar de más).
-  if (r.ok) {
-    try { await r.body?.cancel(); } catch { /* ya cerrado */ }
-    return { ok: true, ms, mensaje: `Conectado con ${model} en ${host} (${(ms / 1000).toFixed(1)} s).` };
-  }
-  let detalle = "";
-  try { const j = await r.json(); detalle = j?.error?.message || j?.message || ""; } catch { /* sin cuerpo JSON */ }
-  const d = detalle ? ` ${limpiar(detalle)}` : "";
-  if (r.status === 401 || r.status === 403) return { ok: false, error: `${host} rechazó la key (HTTP ${r.status}).${d}` };
-  if (r.status === 404) return { ok: false, error: `No encontré esa URL o ese modelo (HTTP 404). Revisa el nombre exacto del modelo.${d}` };
-  if (r.status === 429) return { ok: false, error: `La key responde, pero la cuenta no tiene saldo o llegó a su límite (HTTP 429).${d}` };
-  return { ok: false, error: `${host} respondió HTTP ${r.status}.${d}` };
-}
+export { probarProveedor };
 
 // ---------- Skills: carpetas skills/<nombre>/SKILL.md con frontmatter (name, description) ----------
 export function listarSkills(dir = SKILLS_DIR) {
@@ -314,7 +287,7 @@ const MIME = {
 };
 
 function send(res, status, body, type = "application/json; charset=utf-8") {
-  res.writeHead(status, { "Content-Type": type, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+  res.writeHead(status, { "Content-Type": type, "Cache-Control": type === "image/png" ? "public, max-age=3600" : "no-store", "X-Content-Type-Options": "nosniff" });
   res.end(typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
 const recortar = (t, n) => { t = String(t == null ? "" : t); return t.length > n ? t.slice(0, n) + "…" : t; };
@@ -947,6 +920,24 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
   }
   const fotosTexto = (p) => { const n = contarImagenes(p.messages); return n ? ` · ${n} foto${n === 1 ? "" : "s"}` : ""; };
 
+  // Word y PowerPoint guardan el proveedor en este mismo .env: si cambió, se toma aquí sin reiniciar. Una configuración
+  // ilegible o incompleta no reemplaza a la que está en uso.
+  const archivoEnv = () => cfg.envFile || path.join(ROOT, ".env");
+  const firmaDe = () => { try { const e = fs.statSync(archivoEnv()); return e.mtimeMs + ":" + e.size; } catch { return ""; } };
+  let firmaEnv = firmaDe();
+  const tomarCambios = () => {
+    const f = firmaDe();
+    if (!f || f === firmaEnv) return;
+    firmaEnv = f;
+    try {
+      const nuevo = getConfig(entornoExcel(path.dirname(archivoEnv()), process.env, cfg.llavero === undefined ? llaveroPorDefecto() : cfg.llavero));
+      if (nuevo.urlInvalida || nuevo.sinKeyPorProveedor || !nuevo.apiKey) return;
+      for (const k of CAMPOS_PROVEEDOR) cfg[k] = nuevo[k];
+      sinFotos.clear();
+      console.log(`[${hora()}] Configuración actualizada desde otro panel · ${cfg.model} en ${cfg.host}`);
+    } catch { /* sigue la que está en uso */ }
+  };
+
   handler.bitacora = bit;
   return handler;
   async function handler(req, res) {
@@ -958,6 +949,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         return send(res, 403, { error: "Solo el panel del complemento puede usar este servidor." });
       }
       if (req.method === "OPTIONS") return send(res, 204, "");
+      if (url.pathname.startsWith("/api/")) tomarCambios();
 
       if (url.pathname === "/api/config" && req.method === "GET") {
         const py = await Promise.race([detectarPython(cfg), new Promise((r) => setTimeout(() => r({ detectando: true }), 3000))]);
@@ -998,51 +990,16 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         let avanzado = null;
         try { datos = validarConfigPanel(input, cfg); if (input.avanzado) avanzado = validarAvanzado(input.avanzado); } catch (e) { return send(res, 400, { error: e.message }); }
         const envFile = cfg.envFile || path.join(ROOT, ".env");
-        // La key va al llavero (cifrada) y el .env queda sin ella. El llavero y el .env se guardan como una sola
-        // operación: antes se copian los dos, y si algo falla (el cifrado, el .env, o una variable de entorno que no
-        // deja usar la key) se vuelven los dos a como estaban y la configuración activa no cambia.
-        // Si el cifrado falla, no se guarda nada: la key nunca cae al .env en texto plano sin que la persona lo pida.
+        // Guardar es una sola operación (core/config-node.mjs): si algo falla, el .env y el llavero vuelven a como estaban
+        // y la configuración activa no cambia. La key nunca cae al .env en texto plano.
         const llavero = cfg.llavero === undefined ? llaveroPorDefecto() : cfg.llavero;
-        const conLlavero = Boolean(llavero && llavero.archivo && datos.apiKey);
-        const limpiar = (e, largo = 160) => errorDiagnostico(e, { secretos: [datos.apiKey, ...secretos()], stack: false, largo });
-        let copiaEnv = null, copiaLlavero = null;
-        try {
-          copiaEnv = fs.existsSync(envFile) ? fs.readFileSync(envFile, "utf8") : null;
-          if (conLlavero) copiaLlavero = llavero.respaldo();
-        } catch (e) { return send(res, 500, { error: "No pude leer la configuración actual para guardarla con seguridad: " + limpiar(e) + ". No cambié nada." }); }
-        const volverAtras = () => {
-          const fallas = [];
-          try { if (copiaEnv === null) fs.rmSync(envFile, { force: true }); else { fs.writeFileSync(envFile + ".tmp", copiaEnv, "utf8"); fs.renameSync(envFile + ".tmp", envFile); } } catch (e) { fallas.push(".env: " + limpiar(e, 80)); }
-          try { if (conLlavero) llavero.restaurar(copiaLlavero); } catch (e) { fallas.push("key: " + limpiar(e, 80)); }
-          if (fallas.length) bit.escribir({ tipo: "config_vuelta_atras", nivel: "error", error: fallas.join(" · ") });
-          return fallas.length === 0;
-        };
-        if (conLlavero) {
-          try { llavero.guardar({ baseUrl: datos.baseUrl, apiKey: datos.apiKey }); }
-          catch (e) {
-            bit.escribir({ tipo: "llavero_error", nivel: "aviso", error: limpiar(e, 200) });
-            return send(res, 500, { error: "No pude guardar la key cifrada en esta PC (" + recortar(limpiar(e, 120), 120) + "). No guardé nada y tu configuración anterior sigue igual. Vuelve a intentarlo en un momento." });
-          }
-        }
-        try {
-          escribirEnv(envFile, { LLM_BASE_URL: datos.baseUrl, LLM_API_KEY: conLlavero ? "" : datos.apiKey, LLM_MODEL: datos.model, ...(avanzado ? cambiosAvanzado(avanzado) : {}) }, path.join(ROOT, ".env.example"));
-        } catch (e) {
-          const ok = volverAtras();
-          return send(res, 500, { error: "No pude guardar el archivo .env: " + limpiar(e) + (ok ? ". No cambié nada." : ". No pude volver todo atrás: revisa la configuración desde «Modelo».") });
-        }
-        let nuevo;
-        try { nuevo = getConfig(entornoExcel(path.dirname(envFile), process.env, llavero)); }
-        catch (e) { volverAtras(); return send(res, 500, { error: "No pude leer la configuración recién guardada: " + limpiar(e) + ". Dejé la anterior." }); }
-        // Una variable de entorno puede mandar sobre el .env: si apunta a otro proveedor o a una URL que no sirve, la
-        // key recién guardada no se usa con ella. Se vuelve atrás y se sigue con la configuración anterior.
-        if (nuevo.urlInvalida || nuevo.sinKeyPorProveedor || (datos.apiKey && !nuevo.apiKey)) {
-          volverAtras();
-          return send(res, 409, { error: nuevo.urlInvalida
-            ? "No guardé el cambio: la variable de entorno LLM_BASE_URL tiene una URL que no sirve (tiene que ser https://). Quítala o corrígela y reinicia Yupana. Tu configuración anterior sigue igual."
-            : "No guardé el cambio: la variable de entorno LLM_BASE_URL apunta a otro proveedor, así que esta key no se usaría con él. Quita esa variable o pon también LLM_API_KEY en el entorno, y reinicia Yupana. Tu configuración anterior sigue igual." });
-        }
+        const g = guardarProveedor({ envFile, plantilla: path.join(ROOT, ".env.example"), llavero, datos, cambios: avanzado ? cambiosAvanzado(avanzado) : {}, secretos: secretos(),
+          leer: () => getConfig(entornoExcel(path.dirname(envFile), process.env, llavero)), anotar: (e) => bit.escribir(e) });
+        if (g.error) return send(res, g.status, { error: g.error });
+        const nuevo = g.nuevo;
         for (const k of CAMPOS_PROVEEDOR) cfg[k] = nuevo[k];
         sinFotos.clear();
+        firmaEnv = firmaDe();
         const envManda = CLAVES_PANEL.some((k) => process.env[k] !== undefined && process.env[k] !== "");
         const avanzadoManda = avanzado && CLAVES_AVANZADO.some((k) => process.env[k] !== undefined && process.env[k] !== "");
         bit.escribir({ tipo: "config_guardada", proveedor: cfg.host, modelo: cfg.model, env_manda: envManda || avanzadoManda || undefined,
@@ -1355,6 +1312,8 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
       // Archivos estáticos
       let rel = decodeURIComponent(url.pathname);
       if (rel === "/") rel = "/taskpane.html";
+      // El diseño y el formulario de conexión son los mismos de Word y PowerPoint: vienen de yupana-core.
+      if (PANEL_COMUN.includes(rel)) return send(res, 200, fs.readFileSync(path.join(ROOT, "core", rel)), MIME[path.extname(rel)]);
       const file = path.normalize(path.join(STATIC_DIR, rel));
       if (!file.startsWith(STATIC_DIR) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return send(res, 404, { error: "No encontrado" });
       return send(res, 200, fs.readFileSync(file), MIME[path.extname(file)] || "application/octet-stream");

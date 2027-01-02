@@ -5,13 +5,13 @@
            xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
            xsi:type="TaskPaneApp">
   <Id>6b0f3d2e-5c1a-4f7e-9a62-3d8e1c2b7f41</Id>
-  <Version>1.0.0.0</Version>
+  <Version>1.0.2.0</Version>
   <ProviderName>Proyecto Automatizacion y agentes</ProviderName>
   <DefaultLocale>es-ES</DefaultLocale>
   <DisplayName DefaultValue="Yupana"/>
   <Description DefaultValue="Chat con tu propio modelo (GLM u otro compatible con OpenAI) que lee y edita el libro."/>
-  <IconUrl DefaultValue="https://localhost:3000/icon-32.png"/>
-  <HighResolutionIconUrl DefaultValue="https://localhost:3000/icon-80.png"/>
+  <IconUrl DefaultValue="https://localhost:3000/icon-32.png?v=2"/>
+  <HighResolutionIconUrl DefaultValue="https://localhost:3000/icon-80.png?v=2"/>
   <SupportUrl DefaultValue="https://localhost:3000/taskpane.html"/>
   <AppDomains>
     <AppDomain>https://localhost:3000</AppDomain>
@@ -88,9 +88,9 @@
     </Hosts>
     <Resources>
       <bt:Images>
-        <bt:Image id="Icon.16" DefaultValue="https://localhost:3000/icon-16.png"/>
-        <bt:Image id="Icon.32" DefaultValue="https://localhost:3000/icon-32.png"/>
-        <bt:Image id="Icon.80" DefaultValue="https://localhost:3000/icon-80.png"/>
+        <bt:Image id="Icon.16" DefaultValue="https://localhost:3000/icon-16.png?v=2"/>
+        <bt:Image id="Icon.32" DefaultValue="https://localhost:3000/icon-32.png?v=2"/>
+        <bt:Image id="Icon.80" DefaultValue="https://localhost:3000/icon-80.png?v=2"/>
       </bt:Images>
       <bt:Urls>
         <bt:Url id="Taskpane.Url" DefaultValue="https://localhost:3000/taskpane.html"/>
@@ -101,7 +101,7 @@
         <bt:String id="Functions.Namespace" DefaultValue="GLM"/>
         <bt:String id="GetStarted.Title" DefaultValue="Yupana listo"/>
         <bt:String id="Group.Label" DefaultValue="Yupana"/>
-        <bt:String id="Button.Label" DefaultValue="Abrir chat"/>
+        <bt:String id="Button.Label" DefaultValue="Abrir Yupana"/>
       </bt:ShortStrings>
       <bt:LongStrings>
         <bt:String id="GetStarted.Description" DefaultValue="Abre el chat desde Inicio &gt; Yupana, o usa =GLM.PREGUNTAR() en una celda."/>

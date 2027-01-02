@@ -6,6 +6,11 @@ Las versiones más nuevas van primero. Cada cambio de comportamiento del agente 
 
 **Controles de cierre** con yupana-core 0.3.0. Se avisa si una fórmula identificada como control de cuadre se desvía de cero en más de 0,01. El [evaluador financiero](docs/propuestas/2027-01-01-criterio-office.md) permite contrastar diez casos sin abrir Excel.
 
+**Una sola interfaz** con yupana-core 0.4.0. Excel, Word y PowerPoint comparten el diseño del panel y el formulario de proveedor; el botón de la cinta se llama **Abrir Yupana** y lleva el logo. Los accesos directos dejan el pedido escrito en la caja, para revisarlo antes de enviarlo.
+
+- Con un gráfico seleccionado, el asistente ya no falla al leer la selección (`InvalidSelection`).
+- Para usar una versión nueva del panel hay que cerrar y volver a abrir el libro: cerrar solo el panel no recarga el código.
+
 **La key, cifrada fuera del `.env`** (etapa 3 del roadmap, yupana-core 0.2.0):
 
 - El botón **Modelo** guarda la key en `%APPDATA%\Yupana\key.json`, cifrada con la protección de datos de Windows: solo tu usuario, en esa PC, la puede descifrar. El `.env` queda con la URL y el modelo. Word y PowerPoint la usan igual que antes.

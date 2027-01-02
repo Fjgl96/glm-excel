@@ -567,13 +567,26 @@
   function jsonValido(t) { if (t == null || t === "") return true; try { JSON.parse(t); return true; } catch (e) { return false; } }
 
   // ---------- Contexto del libro ----------
+  // Con un gráfico o una forma seleccionados (por ejemplo, justo después de crear un gráfico) no hay rango y Excel
+  // responde InvalidSelection: se lee aparte y eso no tumba el resto. Devuelve null cuando no hay celdas seleccionadas.
+  var SIN_CELDAS = "ninguna celda: hay un gráfico u objeto seleccionado";
+  async function rangoSeleccionado(ctx, propiedades) {
+    try {
+      var r = ctx.workbook.getSelectedRange(); r.load(propiedades);
+      await ctx.sync();
+      return r;
+    } catch (e) {
+      if (/InvalidSelection/.test(String(e && e.code) + " " + String(e && e.message))) return null;
+      throw e;
+    }
+  }
   async function resumenLibro(Excel) {
     return Excel.run(async function (ctx) {
       var wb = ctx.workbook;
       var hojas = wb.worksheets; hojas.load("items/name,items/visibility");
       var activa = wb.worksheets.getActiveWorksheet(); activa.load("name");
-      var sel = wb.getSelectedRange(); sel.load("address");
       await ctx.sync();
+      var sel = await rangoSeleccionado(ctx, "address");
       var info = hojas.items.map(function (h) {
         var u = h.getUsedRangeOrNullObject(true); u.load("address,rowCount,columnCount");
         var tablas = null, graficos = null;
@@ -592,7 +605,7 @@
       });
       await ctx.sync();
       var resultado = {
-        hoja_activa: activa.name, seleccion: limpiarDireccion(sel.address),
+        hoja_activa: activa.name, seleccion: sel ? limpiarDireccion(sel.address) : SIN_CELDAS,
         hojas: info.map(function (x, k) {
           var o = { hoja: x.h.name };
           if (x.h.visibility && x.h.visibility !== "Visible") o.visibilidad = x.h.visibility;
@@ -680,10 +693,11 @@
   async function contextoTurno(Excel) {
     return Excel.run(async function (ctx) {
       var h = ctx.workbook.worksheets.getActiveWorksheet(); h.load("name");
-      var r = ctx.workbook.getSelectedRange(); r.load("address,rowCount,columnCount");
       await ctx.sync();
-      var o = { hoja_activa: h.name, seleccion: limpiarDireccion(r.address), filas_seleccion: r.rowCount, columnas_seleccion: r.columnCount };
-      if (r.rowCount * r.columnCount <= 50) {
+      var r = await rangoSeleccionado(ctx, "address,rowCount,columnCount");
+      var o = r ? { hoja_activa: h.name, seleccion: limpiarDireccion(r.address), filas_seleccion: r.rowCount, columnas_seleccion: r.columnCount }
+        : { hoja_activa: h.name, seleccion: SIN_CELDAS };
+      if (r && r.rowCount * r.columnCount <= 50) {
         r.load("values,formulas"); await ctx.sync();
         o.valores_seleccion = r.values;
         var fs = formulasDispersas(r.formulas, r.address);
@@ -911,8 +925,10 @@
       listar_hojas: function () { return resumenLibro(Excel); },
       seleccion_actual: function () {
         return Excel.run(async function (ctx) {
-          var r = ctx.workbook.getSelectedRange(); r.load("address,rowCount,columnCount"); r.worksheet.load("name");
+          var h = ctx.workbook.worksheets.getActiveWorksheet(); h.load("name");
           await ctx.sync();
+          var r = await rangoSeleccionado(ctx, "address,rowCount,columnCount,worksheet/name");
+          if (!r) return { hoja: h.name, aviso: "No hay celdas seleccionadas: hay un gráfico u objeto seleccionado." };
           if (r.rowCount * r.columnCount > LIMITES.celdasLectura) return { hoja: r.worksheet.name, rango: limpiarDireccion(r.address), aviso: "Selección demasiado grande; usa leer_rango por partes." };
           r.load("values,formulas"); await ctx.sync();
           return { hoja: r.worksheet.name, rango: limpiarDireccion(r.address), valores: r.values, formulas: formulasDispersas(r.formulas, r.address) };

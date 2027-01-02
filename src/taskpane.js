@@ -221,7 +221,7 @@
     Array.prototype.forEach.call($("chat").querySelectorAll(".chip"), function (b) {
       b.addEventListener("click", function () {
         if (b.getAttribute("data-adjuntar")) $("archivo").click();
-        else enviar(b.getAttribute("data-texto"));
+        else { $("entrada").value = b.getAttribute("data-texto"); $("entrada").dispatchEvent(new Event("input")); $("entrada").focus(); }
       });
     });
   }
@@ -1233,7 +1233,7 @@
   }
   function pintarBacklog() {
     var abiertos = backlog.items.filter(abierto).length;
-    $("insignia").textContent = String(abiertos);
+    $("insignia").textContent = abiertos ? String(abiertos) : "";
     $("insignia").hidden = !abiertos;
     $("blResumen").textContent = backlog.items.length ? resumenCorto() : "";
     var lista = $("blLista");
