@@ -29,7 +29,12 @@ curl -fsSL "https://nodejs.org/dist/v$version/$archivo" -o "$tmp/$archivo"
 obtenido="$( (sha256sum "$tmp/$archivo" 2>/dev/null || shasum -a 256 "$tmp/$archivo") | cut -d' ' -f1)"
 if [ "$obtenido" != "$esperado" ]; then echo "El SHA-256 de $archivo no coincide con scripts/paquete/node.json" >&2; exit 1; fi
 carpeta_node="${archivo%.zip}"
-(cd "$tmp" && unzip -q "$archivo" "$carpeta_node/node.exe" "$carpeta_node/LICENSE")
+if command -v unzip >/dev/null; then
+  (cd "$tmp" && unzip -q "$archivo" "$carpeta_node/node.exe" "$carpeta_node/LICENSE")
+else
+  # Git Bash en Windows no trae unzip: se usa el de PowerShell.
+  powershell.exe -NoProfile -Command "Expand-Archive -LiteralPath '$(cygpath -w "$tmp/$archivo")' -DestinationPath '$(cygpath -w "$tmp")'"
+fi
 mkdir -p "$dest/node"
 mv "$tmp/$carpeta_node/node.exe" "$tmp/$carpeta_node/LICENSE" "$dest/node/"
 

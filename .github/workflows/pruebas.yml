@@ -104,7 +104,7 @@ jobs:
           node-version: 24
       - name: Armar el paquete
         shell: bash
-        run: glm-excel/scripts/armar-paquete.sh --carpeta "$RUNNER_TEMP/paquete"
+        run: glm-excel/scripts/armar-paquete.sh --carpeta "$(cygpath -u "$RUNNER_TEMP")/paquete"
       - name: Instalar, actualizar y desinstalar
         shell: pwsh
         run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File glm-excel/tests/instalador-windows.ps1 -Paquete "$env:RUNNER_TEMP\paquete\Yupana"
