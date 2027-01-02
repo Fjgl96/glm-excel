@@ -4,6 +4,8 @@ Las versiones más nuevas van primero. Cada cambio de comportamiento del agente 
 
 ## Próxima versión: Yupana
 
+**Controles de cierre** con yupana-core 0.3.0. Se avisa si una fórmula identificada como control de cuadre se desvía de cero en más de 0,01. El [evaluador financiero](docs/propuestas/2027-01-01-criterio-office.md) permite contrastar diez casos sin abrir Excel.
+
 **La key, cifrada fuera del `.env`** (etapa 3 del roadmap, yupana-core 0.2.0):
 
 - El botón **Modelo** guarda la key en `%APPDATA%\Yupana\key.json`, cifrada con la protección de datos de Windows: solo tu usuario, en esa PC, la puede descifrar. El `.env` queda con la URL y el modelo. Word y PowerPoint la usan igual que antes.

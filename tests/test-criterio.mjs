@@ -4,6 +4,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
+import { referencias, evaluar as evaluarFinanzas } from "../scripts/verificar-finanzas.mjs";
+
 const require = createRequire(import.meta.url);
 const AN = require("../src/analisis.js");
 const A = require("../src/agent.js");
@@ -330,4 +332,46 @@ test("escribir_rango devuelve avisos de sentido sin dejar de escribir", async ()
   assert.equal(bien.avisos, undefined);
   const corrida = await ej("escribir_rango", { hoja: "Plan", rango: "B6", valores: [["=B2+B3"]] });
   assert.match(corrida.avisos.join(" "), /B3, que está vacía/);
+});
+
+for (const [id, etiqueta, valor, formula, esperado] of [
+  ['X11 balance', 'Control de balance', 12, '=C36-C40', 'alerta'],
+  ['apertura negativa', 'Descuadre de apertura', -10, '=C7-C11', 'alerta'],
+  ['control explícito', 'Diferencia (debe ser 0)', 0.011, '=C1-C2', 'alerta'],
+  ['umbral', 'Control de balance', 0.01, '=C1-C2', 'acepta'],
+  ['redondeo', 'Control de balance', -0.000002, '=C1-C2', 'acepta'],
+  ['variación comercial', 'Diferencia de ventas', -200, '=C1-C2', 'acepta'],
+  ['dato manual', 'Control', 12, 12, 'acepta'],
+  ['control de texto', 'Validación', 'REVISAR', '=IF(B1=0,"OK","REVISAR")', 'alerta']
+]) {
+  test('controles de cierre · ' + id, () => {
+    const datos = AN.preparar({
+      hoja: 'Caso', direccion: 'A41:B41', valores: [[etiqueta, valor]], formulas: [[etiqueta, formula]],
+    });
+    assert.equal(AN.controles(datos).alertas.some(a => a.celda === 'B41'), esperado === 'alerta');
+  });
+}
+
+test("diez referencias financieras, con anclas independientes de los cálculos", () => {
+  const casos = evaluarFinanzas(referencias);
+  assert.equal(casos.length, 10);
+  assert.ok(casos.every(c => c.estado === "correcto"));
+  const cerca = (x, y, t = 0.0051) => assert.ok(Math.abs(x - y) < t, x + " frente a " + y);
+  cerca(referencias["X-01"].C25, 226.3, 0.051);
+  cerca(referencias["X-01"].B33, 2763.1, 0.051);
+  cerca(referencias["X-01"].B36, 45.26);
+  cerca(referencias["X-02"].B36, 12.60);
+  cerca(referencias["X-15"].B36, 12.92);
+  cerca(referencias["X-05"].cuota, 16461.04);
+  cerca(referencias["X-05"].intereses, 49357.97);
+  cerca(referencias["X-05"].saldo, 351825.51);
+  cerca(referencias["X-06"].wacc, 0.0991, 0.000051);
+  assert.equal(referencias["X-18"].invalidas, 6);
+});
+
+test("evaluador financiero rechaza TEA/12, campos vacíos y casos pendientes", () => {
+  const casos = evaluarFinanzas({ "X-05": { ...referencias["X-05"], tem: 0.12 / 12 }, "X-18": {} });
+  assert.deepEqual(casos.find(c => c.id === "X-05").fallas, ["tem"]);
+  assert.deepEqual(casos.find(c => c.id === "X-18").fallas, ["invalidas"]);
+  assert.equal(casos.filter(c => c.estado === "pendiente").length, 8);
 });
