@@ -7,6 +7,7 @@ Todo se escribe en español: la interfaz, los mensajes, los prompts, los comenta
 ## Arquitectura (lo mínimo para orientarte)
 | Archivo | Qué hace |
 |---|---|
+| `yupana.mjs` | Lanzador único: arranca Excel y luego Word y PowerPoint (carpetas hermanas o dentro de esta) con su `arrancar()`, en el mismo proceso y cada uno en su puerto (3000, 3012, 3011), para que cada panel conserve su origen y no pueda usar la API de otra app. Si una app falta, es vieja o no arranca, avisa y sigue. |
 | `server.mjs` | Servidor local HTTPS (puerto 3000). Guarda la key (`.env`), reenvía al proveedor (`/api/chat`, streaming), corre Python, hace visión, guarda feedback, guías y skills, el relevo entre libros (`/api/paneles`) y la bitácora (`/api/log`, `/api/logs`). |
 | `src/agent.js` | Núcleo del agente: prompt (SECCIONES), herramientas (HERRAMIENTAS), ejecutor Office.js (`crearEjecutor`), bucle (`ejecutarAgente`), roles revisor, ejecutor y verificador, confirmaciones (`requiereConfirmacion`) y límites (`validarLimites`), y el puente entre libros (`crearPuente`). Corre en el navegador de Office y en Node, para las pruebas. |
 | `src/analisis.js` | Análisis estructural puro: patrones R1C1 y señales de `diagnostico_libro`, como controles tautológicos, unidades sospechosas y supuestos sin uso. |
@@ -27,7 +28,8 @@ Todo se escribe en español: la interfaz, los mensajes, los prompts, los comenta
 |---|---|---|
 | `npm test` | nada | Pruebas unitarias y de integración con Excel y proveedor simulados. **Deben pasar siempre.** |
 | `npm run e2e` | Chromium y Playwright | Abre el panel real en un navegador con Excel y modelo simulados. Además comprueba que la bitácora registra eventos. |
-| `npm start` | `.env` con `LLM_API_KEY` y certificados (`npm run certs`) | Arranca el servidor real. |
+| `npm start` | `.env` con `LLM_API_KEY` y certificados (`npm run certs`) | Arranca Yupana completo (`yupana.mjs`): Excel y, si están en carpetas hermanas, Word y PowerPoint, en un solo proceso, cada uno en su puerto. |
+| `npm run solo-excel` | lo mismo | Arranca solo el servidor de Excel (`server.mjs`). |
 | `npm run prueba-integral` | servidores reales corriendo (Excel en 3000 y PowerPoint en 3011) | Revisa el entorno, los dos servidores, la seguridad y una llamada real al modelo. `-- --sin-modelo` no gasta tokens, `-- --solo excel` o `-- --solo ppt` prueba uno solo, y `-- --guardar` escribe el informe en `docs/pruebas/`. |
 | `npm run logs` | logs en `logs/` | Resumen de los logs de **los dos** complementos: llamadas al modelo, turnos, herramientas con más fallas, errores y señales para mejorar. Acepta `-- --dias 7`, `-- --sesion`, `-- --json` (para agentes) y `-- --guardar`. |
 | `npm run arquitectura` | nada | Regenera `docs/arquitectura-modulos.csv`. |

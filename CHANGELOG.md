@@ -4,6 +4,12 @@ Las versiones más nuevas van primero. Cada cambio de comportamiento del agente 
 
 ## Próxima versión: Yupana
 
+**Un solo proceso y una sola ventana para Excel, Word y PowerPoint** (etapa 3 del roadmap):
+
+- `npm start` y el acceso directo de Excel abren `yupana.mjs`, que arranca Excel y, si están en carpetas hermanas (como en `Yupana-Windows.zip`), Word y PowerPoint en el mismo proceso. La ventana dice cuáles quedaron abiertas.
+- Cada app sigue en su puerto (3000, 3012 y 3011) para que cada panel conserve su propio origen: el panel de Word o de PowerPoint no puede usar Python, los archivos ni la memoria de Excel.
+- Si Word o PowerPoint faltan, son de una versión anterior, la PC tiene Node.js anterior a 20.6 o no arrancan, la ventana lo dice y las demás siguen. `npm run solo-excel` abre solo Excel.
+
 El complemento pasa a llamarse **Yupana para Excel** (antes «Asistente GLM»).
 
 - El panel, la cinta de Excel, la ventana del servidor y los README usan el nombre nuevo.
