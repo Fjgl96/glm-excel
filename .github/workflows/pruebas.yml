@@ -94,6 +94,7 @@ jobs:
   instalador-windows:
     # El instalador de verdad en Windows: arma el paquete (con Node.js dentro), instala, comprueba que Yupana
     # responde por HTTPS sin ventana, actualiza, desinstala y reinstala (tests/instalador-windows.ps1).
+    timeout-minutes: 25
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4

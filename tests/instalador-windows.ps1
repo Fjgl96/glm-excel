@@ -11,13 +11,19 @@ $destino = $env:YUPANA_DESTINO
 $instalar = Join-Path $Paquete 'glm-excel\scripts\instalar.ps1'
 $fallos = 0
 function Comprobar($cond, $texto) { if ($cond) { Write-Host "  ✓ $texto" -ForegroundColor Green } else { Write-Host "  ✗ $texto" -ForegroundColor Red; $script:fallos++ } }
+# Solo se captura la salida cuando el instalador debe fallar (antes de arrancar nada). Si arranca Yupana, el
+# vigilante queda corriendo y hereda el tubo de la salida: PowerShell esperaría a que se cierre, y no se cierra.
 function Instalar([switch]$DebeFallar) {
+  if (-not $DebeFallar) {
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $instalar -Prueba
+    if ($LASTEXITCODE -ne 0) { throw "el instalador terminó con $LASTEXITCODE" }
+    return
+  }
   $antes = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
   $salida = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $instalar -Prueba 2>&1 | ForEach-Object { "$_" }
   $ErrorActionPreference = $antes
   $salida | Write-Host
-  if ($DebeFallar) { return ,@($LASTEXITCODE, ($salida -join "`n")) }
-  if ($LASTEXITCODE -ne 0) { throw "el instalador terminó con $LASTEXITCODE" }
+  return ,@($LASTEXITCODE, ($salida -join "`n"))
 }
 function Desinstalar([switch]$Todo) {
   $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $destino 'glm-excel\scripts\desinstalar.ps1'), '-Prueba')
