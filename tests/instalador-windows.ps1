@@ -17,8 +17,11 @@ function Desinstalar([switch]$Todo) {
   & powershell.exe @a; if ($LASTEXITCODE -ne 0) { throw "el desinstalador terminó con $LASTEXITCODE" }
 }
 $node = Join-Path $destino 'node\node.exe'
+# La ruta del módulo va por variable de entorno: si fuera el primer argumento, abrir.mjs se creería llamado
+# desde la línea de comandos y ejecutaría su parte principal.
 function Salud($puerto, $app) {
-  & $node -e "import('file:///' + process.argv[1].replace(/\\/g, '/')).then(async m => process.exit((await m.salud(+process.argv[2], process.argv[3])) ? 0 : 1))" (Join-Path $destino 'glm-excel\scripts\instalador\abrir.mjs') $puerto $app
+  $env:YUPANA_ABRIR = (Join-Path $destino 'glm-excel\scripts\instalador\abrir.mjs')
+  & $node -e "import('file:///' + process.env.YUPANA_ABRIR.replace(/\\/g, '/')).then(async m => process.exit((await m.salud(+process.argv[1], process.argv[2])) ? 0 : 1))" $puerto $app
   return $LASTEXITCODE -eq 0
 }
 function Corriendo { @(Get-Process node -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($destino, [StringComparison]::OrdinalIgnoreCase) }) }
