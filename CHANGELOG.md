@@ -6,6 +6,18 @@ Las versiones más nuevas van primero. Cada cambio de comportamiento del agente 
 
 **Controles de cierre** con yupana-core 0.3.0. Se avisa si una fórmula identificada como control de cuadre se desvía de cero en más de 0,01. El [evaluador financiero](docs/propuestas/2027-01-01-criterio-office.md) permite contrastar diez casos sin abrir Excel.
 
+**Instalador sin pasos de desarrollador** (etapa 3 del roadmap):
+
+- `Yupana-Windows.zip` trae Node.js dentro (versión y SHA-256 fijos en `scripts/paquete/node.json`): no hay que instalar Node ni usar npm.
+- `Instalar-Yupana.cmd` copia Yupana a `%LOCALAPPDATA%\Programs\Yupana`, sin permisos de administrador. Al actualizar conserva el `.env`, la memoria, la carpeta de trabajo, las valoraciones y los logs.
+- El certificado de localhost lo crea Yupana (`scripts/instalador/certificado.mjs`): una autoridad propia que solo puede firmar para localhost, 127.0.0.1 y ::1, cuya clave privada se descarta. Windows pide confirmarlo una vez. Si ya había un certificado válido, no lo toca.
+- Los complementos quedan registrados en Office sin npm. Hay accesos directos en el escritorio y en el menú Inicio y aparece en Configuración > Aplicaciones.
+- Un vigilante arranca con Windows, sin ventana, deja Yupana corriendo y lo vuelve a levantar si se cae (con esperas crecientes si se cae seguido). Así Excel, Word y PowerPoint, abiertos desde su ícono de siempre, lo encuentran listo. La salida va a `%LOCALAPPDATA%\Yupana\yupana.log`. Si otro programa ocupa el puerto 3000, lo avisa una vez.
+- Antes de copiar, el instalador cierra cualquier Yupana anterior que esté abierto (la ventana negra o el de la carpeta del ZIP), lo reconoce por lo que contesta en su puerto, y se detiene diciendo qué programa es si otro ocupa los puertos 3000, 3011 o 3012. Encuentra la carpeta anterior por los accesos directos viejos y el registro de Office, trae de ahí el `.env`, la memoria y el trabajo, y quita el registro viejo. La key cifrada no se toca.
+- `scripts/desinstalar.ps1` quita todo y pregunta antes de borrar la configuración, la key y el trabajo; si la persona dice que no, quedan guardados y la próxima instalación los recupera.
+- Word y PowerPoint, que no arrancan sin key, se abren solos en cuanto la persona guarda la key en el panel de Excel. Su acceso directo, si todavía no hay key, pide conectarla en Excel en vez de esperar.
+- Excel responde `/api/salud` (nombre, versión y si hay key) para que los accesos directos sepan si Yupana está listo.
+
 **La key, cifrada fuera del `.env`** (etapa 3 del roadmap, yupana-core 0.2.0):
 
 - El botón **Modelo** guarda la key en `%APPDATA%\Yupana\key.json`, cifrada con la protección de datos de Windows: solo tu usuario, en esa PC, la puede descifrar. El `.env` queda con la URL y el modelo. Word y PowerPoint la usan igual que antes.

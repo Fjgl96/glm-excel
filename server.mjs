@@ -958,6 +958,8 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         return send(res, 403, { error: "Solo el panel del complemento puede usar este servidor." });
       }
       if (req.method === "OPTIONS") return send(res, 204, "");
+      // Para los accesos directos del instalador: quién contesta en este puerto y si ya hay key (sí o no, nada más).
+      if (url.pathname === "/api/salud" && req.method === "GET") return send(res, 200, { app: "glm-excel", version: VERSION, key: Boolean(cfg.apiKey) });
 
       if (url.pathname === "/api/config" && req.method === "GET") {
         const py = await Promise.race([detectarPython(cfg), new Promise((r) => setTimeout(() => r({ detectando: true }), 3000))]);
@@ -1048,6 +1050,8 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         bit.escribir({ tipo: "config_guardada", proveedor: cfg.host, modelo: cfg.model, env_manda: envManda || avanzadoManda || undefined,
           avanzado: avanzado ? { temperatura: avanzado.temperatura || undefined, max_tokens: avanzado.maxTokens || undefined, esfuerzo: avanzado.esfuerzo || undefined } : undefined });
         console.log(`[${hora()}] Configuración guardada desde el panel · ${cfg.model} en ${cfg.host}`);
+        // El lanzador de Yupana reintenta abrir Word y PowerPoint si no arrancaron por falta de key.
+        if (typeof handler.alGuardarConfig === "function") setImmediate(() => { try { handler.alGuardarConfig(); } catch { /* el lanzador avisa */ } });
         return send(res, 200, { ok: true, model: cfg.model, provider: cfg.host, baseUrl: cfg.baseUrl, hasKey: Boolean(cfg.apiKey), keyProtegida: cfg.keyProtegida, proteccionKey: proteccionDelLlavero(cfg), avanzado: cfg.avanzado,
           avisoEsfuerzo: await avisoDeEsfuerzo(),
           aviso: envManda || avanzadoManda ? "Se guardó, pero una variable de entorno de Windows manda sobre el .env. Bórrala para que este cambio tenga efecto." : undefined });

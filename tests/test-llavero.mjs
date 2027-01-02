@@ -192,3 +192,22 @@ test("prepararConfig: .env de solo lectura al migrar, el llavero anterior sigue 
   assert.ok(lineas.some((l) => /No pude quitar la key del \.env/.test(l)), lineas.join(" | "));
   assert.ok(lineas.every((l) => !l.includes("sk-vieja-del-env")));
 });
+
+test("POST /api/config avisa al lanzador (alGuardarConfig) solo cuando se guardó", async () => {
+  const d = tmp();
+  const envFile = path.join(d, ".env");
+  fs.writeFileSync(envFile, "LLM_API_KEY=\n");
+  const cfg = { ...getConfig({}), envFile, llavero: llaveroNuevo() };
+  const handler = createHandler(cfg, async () => new Response("{}", { status: 200 }));
+  let avisos = 0;
+  handler.alGuardarConfig = () => { avisos++; };
+  const s = await new Promise((ok) => { const x = http.createServer(handler); x.listen(0, "127.0.0.1", () => ok(x)); });
+  try {
+    const mal = await post(base(s) + "/api/config", { baseUrl: "no es url", model: "m", apiKey: "sk-x" });
+    assert.notEqual(mal.status, 200);
+    const bien = await post(base(s) + "/api/config", { baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat", apiKey: "sk-nueva" });
+    assert.equal(bien.status, 200, await bien.text());
+    await new Promise((r) => setImmediate(r));
+    assert.equal(avisos, 1);
+  } finally { await cerrar(s); }
+});
