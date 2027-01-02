@@ -149,7 +149,7 @@ npm run certs               # certificado HTTPS local de confianza (una sola vez
 Para usarlo, abre **Abrir-Asistente-GLM.cmd** o tu acceso directo del escritorio:
 
 1. Arranca el servidor en una ventana negra llamada «Yupana». Déjala abierta: ahí ves el tiempo y los tokens de cada llamada.
-2. Abre Excel con el complemento cargado. En Excel ve a **Inicio > Yupana > Abrir chat**.
+2. Abre Excel con el complemento cargado. En Excel ve a **Inicio > Yupana > Abrir Yupana**.
 
 Si prefieres hacerlo a mano: `npm start` en una terminal y `npm run sideload` en otra. Si el sideload falla, en Excel ve a **Inicio > Complementos > Más complementos > Mis complementos > Cargar mi complemento** y elige `manifest.xml`.
 

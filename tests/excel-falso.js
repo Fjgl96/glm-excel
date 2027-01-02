@@ -289,6 +289,8 @@
         get name() { return inicial.nombre || "Libro1.xlsx"; },
         load: function () { return this; },
         getSelectedRange: function () {
+          // Con un gráfico seleccionado Excel falla al sincronizar; aquí, al cargar.
+          if (libro.graficoSeleccionado) return { load: function () { throw errorExcel("InvalidSelection", "The current selection is invalid for this operation."); } };
           var s = libro.seleccion || { h: libro.activa, dir: "A1" };
           return rangoDir(s.h, s.dir);
         },

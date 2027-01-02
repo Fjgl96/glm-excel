@@ -225,20 +225,3 @@ button:disabled, button.sec:disabled { background: var(--disabled-bg); color: va
 }
 
 /* Conectar el modelo (configuracion.js) */
-.config { border-bottom: 1px solid var(--line); background: var(--soft); max-height: 70vh; overflow-y: auto; }
-.cf-barra { display: flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 12.5px; }
-.cf-barra .espacio { flex: 1; }
-.cf-form { display: flex; flex-direction: column; gap: 4px; padding: 0 12px 10px; font-size: 12.5px; }
-.cf-form label { font-weight: 600; margin-top: 4px; }
-.cf-form input, .cf-form select { width: 100%; font-size: 13px; }
-.cf-intro, .cf-nota { margin: 0; font-size: 12px; }
-.cf-botones { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-.cf-resultado { margin: 4px 0 0; font-size: 12.5px; min-height: 1em; }
-.cf-avanzado { margin-top: 8px; border-top: 1px solid var(--line-ctl); padding-top: 6px; display: flex; flex-direction: column; gap: 4px; }
-.cf-avanzado > summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
-.cf-avanzado[open] > summary { margin-bottom: 2px; }
-.cf-avanzado label { display: block; }
-.cf-aviso { margin: 2px 0; padding: 6px 8px; font-size: 12.5px; border-left: 4px solid var(--err-strong); color: var(--err-fg); background: var(--err); }
-#cfDefecto { align-self: flex-start; margin-top: 6px; }
-.cf-resultado.ok { color: var(--ok); }
-.cf-resultado.mal { color: var(--err-fg); }

@@ -1,4 +1,4 @@
-/* Conectar el modelo desde el panel: proveedor, URL, modelo y API key.
+/* Conectar el modelo desde el panel, igual en Excel, Word y PowerPoint: proveedor, URL, modelo y API key.
    Guarda en el .env del servidor local (POST /api/config) y prueba la conexión (POST /api/config/probar).
    La key viaja solo al servidor local, que nunca la devuelve. Se abre sola si falta la key. */
 (function () {
@@ -41,6 +41,8 @@
     var sec = $("config");
     if (!sec || sec.dataset.listo) return sec;
     sec.dataset.listo = "1";
+    // «Avanzado» se ajusta en Excel; Word y PowerPoint solo eligen proveedor y modelo, que valen para los tres.
+    estado.simple = !document.body.classList.contains("excel");
     sec.innerHTML =
       '<div class="cf-barra"><strong id="cfTitulo">Conecta tu modelo</strong><span class="espacio"></span>' +
       '<button type="button" id="cfCerrar" class="sec chico" title="Cerrar" aria-label="Cerrar">×</button></div>' +
@@ -68,6 +70,7 @@
       '<div class="cf-botones"><button type="button" id="cfProbar" class="sec">Probar conexión</button><button type="submit" id="cfGuardar">Guardar</button></div>' +
       '<p id="cfResultado" class="cf-resultado" role="status" aria-live="polite"></p>' +
       "</form>";
+    $("cfAvanzado").hidden = estado.simple;
     $("cfProveedor").addEventListener("change", function () { aplicarProveedor(this.value, true); });
     $("cfCerrar").addEventListener("click", cerrar);
     $("cfProbar").addEventListener("click", function () { enviar("/api/config/probar"); });
@@ -125,7 +128,7 @@
     resultado(guardar ? "Guardando…" : "Probando con una pregunta corta…", "");
     try {
       var r = await fetch(ruta, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ baseUrl: $("cfUrl").value, model: $("cfModelo").value, apiKey: $("cfKey").value, avanzado: leerAvanzado() }) });
+        body: JSON.stringify({ baseUrl: $("cfUrl").value, model: $("cfModelo").value, apiKey: $("cfKey").value, avanzado: estado.simple ? undefined : leerAvanzado() }) });
       var j = await r.json().catch(function () { return {}; });
       if (!r.ok) { resultado(j.error || "No se pudo (HTTP " + r.status + ").", "mal"); return; }
       avisoEsfuerzo(j.avisoEsfuerzo || "");
@@ -161,7 +164,7 @@
       : c.proteccionKey === "archivo" ? "en un archivo que solo tu usuario puede leer" : "";
     // Distingue la protección que hay en esta PC de dónde está la key de ahora: si la migración no pudo, la key
     // actual sigue sin cifrar aunque esta PC sí pueda cifrarla.
-    $("cfIntro").textContent = "Yupana es gratis: usa tu propia cuenta de IA. " + (!guarda
+    $("cfIntro").textContent = "Vale para Excel, Word y PowerPoint. Usa tu propia cuenta de IA. " + (!guarda
       ? "La key se guarda solo en tu PC, en el archivo .env."
       : c.hasKey && !c.keyProtegida
         ? "Tu key de ahora está sin cifrar (en el .env o en una variable de entorno). Pégala otra vez y guarda para que quede " + guarda + "."

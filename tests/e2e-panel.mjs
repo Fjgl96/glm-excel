@@ -190,7 +190,9 @@ async function main() {
     await pagina.goto(url + "/taskpane.html");
     await pagina.waitForFunction(() => /glm-prueba/.test(document.getElementById("estado").textContent));
     console.log("1) Pedido completo con la receta inmobiliaria");
-    await pagina.click("text=Modelo inmobiliario pequeño");
+    await pagina.click("text=Modelo inmobiliario");
+    afirmar(/modelo inmobiliario/.test(await pagina.inputValue("#entrada")), "el acceso directo deja el pedido en la caja para revisarlo");
+    await pagina.press("#entrada", "Enter");
     await pagina.waitForSelector("details.razon");
     await pagina.waitForTimeout(700);
     await pagina.screenshot({ path: path.join(CAPTURAS, "1-en-vivo.png") });

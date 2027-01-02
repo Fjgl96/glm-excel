@@ -404,6 +404,22 @@ test("resumen_libro y contexto del turno", async () => {
   assert.deepEqual(c.formulas_seleccion, { C2: "=B2*2" });
 });
 
+test("con un gráfico seleccionado, el libro y el contexto se leen igual", async () => {
+  const { Excel, libro } = libroDatos();
+  libro.graficoSeleccionado = true;
+  const ej = A.crearEjecutor(Excel);
+  const r = await ej("resumen_libro", {});
+  assert.equal(r.hoja_activa, "Datos");
+  assert.match(r.seleccion, /gráfico/);
+  assert.equal(r.hojas[0].rango_usado, "A1:C2");
+  const c = await A.contextoTurno(Excel);
+  assert.equal(c.hoja_activa, "Datos");
+  assert.match(c.seleccion, /gráfico/);
+  const s = await ej("seleccion_actual", {});
+  assert.equal(s.hoja, "Datos");
+  assert.match(s.aviso, /No hay celdas/);
+});
+
 test("lecturas: rango con fórmulas y formatos, CSV, tabla y búsqueda", async () => {
   const { Excel, ctx } = libroDatos();
   ctx.workbook.worksheets.getItem("Datos").getRange("B2:C2").numberFormat = [["#,##0", "#,##0"]];

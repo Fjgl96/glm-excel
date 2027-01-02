@@ -6,22 +6,13 @@
   <title>Yupana</title>
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
   <link rel="stylesheet" href="taskpane.css" />
-</head>
-<body>
-  <header>
-    <div class="titulo">
-      <strong>Yupana</strong>
-      <span id="estado" class="estado">conectando…</span>
-      <span id="conectados" class="estado conectados" hidden></span>
-    </div>
-    <div class="acciones-cab">
-      <button type="button" id="verBacklog" class="sec chico" title="Ver el backlog del modelo (hoja «Backlog»)" aria-expanded="false" aria-controls="backlog">Backlog <span id="insignia" class="insignia" hidden></span></button>
-      <button type="button" id="verConfig" class="sec chico" title="Elegir proveedor, modelo y API key" aria-controls="config">Modelo</button>
-      <button type="button" id="nuevo" class="sec chico" title="Empezar una conversación nueva">Nueva</button>
-    </div>
-  </header>
-
-  <section id="config" class="config" hidden aria-label="Conectar tu modelo"></section>
+<link rel="stylesheet" href="panel.css" /></head>
+<body class="excel y">
+  <header><div class="identidad"><svg class="brand" viewBox="0 0 64 64" aria-hidden="true"><rect x="1" y="1" width="62" height="62" rx="10" fill="#0e6b3a"/><rect x="6.00" y="6" width="10.75" height="52" rx="2.5" fill="#ffffff"/><circle cx="11.38" cy="11.20" r="3.6" fill="#d24726"/><circle cx="11.38" cy="21.60" r="3.6" fill="#d24726"/><circle cx="11.38" cy="32.00" r="3.6" fill="#d24726"/><circle cx="11.38" cy="42.40" r="3.1" fill="none" stroke="#0e6b3a" stroke-width="1.6"/><circle cx="11.38" cy="52.80" r="3.1" fill="none" stroke="#0e6b3a" stroke-width="1.6"/><rect x="19.75" y="6" width="10.75" height="52" rx="2.5" fill="#ffffff"/><circle cx="25.12" cy="21.60" r="3.6" fill="#d24726"/><circle cx="25.12" cy="32.00" r="3.6" fill="#d24726"/><circle cx="25.12" cy="42.40" r="3.1" fill="none" stroke="#0e6b3a" stroke-width="1.6"/><rect x="33.50" y="6" width="10.75" height="52" rx="2.5" fill="#ffffff"/><circle cx="38.88" cy="26.80" r="3.6" fill="#d24726"/><circle cx="38.88" cy="37.20" r="3.1" fill="none" stroke="#0e6b3a" stroke-width="1.6"/><rect x="47.25" y="6" width="10.75" height="52" rx="2.5" fill="#ffffff"/><circle cx="52.62" cy="32.00" r="3.6" fill="#d24726"/></svg><strong>Yupana</strong><span>Excel</span></div>
+<div class="controles"><button type="button" id="verBacklog" class="outil" title="Pendientes del modelo" aria-label="Pendientes del modelo" aria-expanded="false" aria-controls="backlog"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M5 22V4m0 1q4-4 8-1t7 0v10q-4 2-8 0t-7 1"/></svg><span id="insignia" class="insignia" hidden></span></button>
+<button type="button" id="nuevo" class="outil" aria-label="Nueva conversación" title="Nueva conversación"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M13 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8 M10 14l1-4 8-8 3 3-8 8z"/></svg></button></div></header>
+<div class="estadoExcel"><span id="estado" class="estado"></span><span id="conectados" class="estado conectados" hidden></span></div>
+<section id="config" class="config" hidden aria-label="Conectar tu modelo"></section>
 
   <section id="plan" class="plan" hidden>
     <details open>
@@ -32,7 +23,7 @@
 
   <section id="backlog" class="backlog" hidden>
     <div class="bl-barra">
-      <strong>Backlog</strong>
+      <strong>Pendientes</strong>
       <span id="blResumen" class="muted bl-resumen"></span>
       <span class="espacio"></span>
       <button type="button" id="blRefrescar" class="sec chico" title="Volver a leer la hoja «Backlog»" aria-label="Volver a leer el backlog"><span aria-hidden="true">↻</span></button>
@@ -50,23 +41,13 @@
   <div id="anuncios" class="sr-only" role="status" aria-live="polite"></div>
 
   <template id="tplBienvenida">
-    <div class="bienvenida">
-      <p><strong>¿Qué hacemos en tu libro?</strong></p>
-      <p class="muted">Verás cada paso en vivo y puedes detenerme o deshacer lo último que hice.</p>
-      <div class="sugerencias">
-        <button type="button" class="chip" data-texto="Explícame qué hay en este libro y cómo está armado">Explícame este libro</button>
-        <button type="button" class="chip" data-texto="Revisa este modelo y arma el backlog">Revisar este modelo</button>
-        <button type="button" class="chip" data-texto="Hazme un modelo inmobiliario pequeño">Modelo inmobiliario pequeño</button>
-        <button type="button" class="chip" data-adjuntar="1"><span aria-hidden="true">📎 </span>Analizar un archivo o foto</button>
-      </div>
-    </div>
-  </template>
+    <div class="bienvenida" id="inicioY"><svg class="art" aria-hidden="true" viewBox="0 0 68 52"><g transform="rotate(-12 32 28)"><rect x="10" y="8" width="36" height="39" rx="5" fill="currentColor" opacity=".13"/></g><rect x="14" y="6" width="37" height="38" rx="5" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/><path d="M20 14h24v22H20zM20 21h24M20 28h24M28 14v22M36 14v22" stroke-width="1.75" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M52 0 Q53 10 62 10 Q53 11 52 20 Q51 11 42 10 Q51 9 52 0" fill="#c38a36" stroke="var(--bg)" stroke-width="1.1"/></svg><h1>¿Qué quieres analizar?</h1><div class="sugerencias"><button class="chip idea" type="button" data-texto="Explícame qué hay en este libro y cómo está armado"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M18 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M16 15l5 6"/></svg><span>Explorar el libro</span><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></button><button class="chip idea" type="button" data-texto="Revisa este modelo y arma el backlog"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 5h16M4 11h9M4 17h6m3-1 3 3 5-7"/></svg><span>Revisar el modelo</span><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></button><button class="chip idea" type="button" data-texto="Hazme un modelo inmobiliario pequeño"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 3v17h17M8 15v-5m5 5V5m5 10V8"/></svg><span>Modelo inmobiliario</span><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></button><button class="chip idea" type="button" data-adjuntar="1"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M20 11 11 20a6 6 0 0 1-8-8L13 2a4 4 0 0 1 6 6L9 18a2 2 0 0 1-3-3l9-9"/></svg><span>Analizar un archivo</span><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></button></div></div></template>
 
-  <form id="form" autocomplete="off">
+  <form id="form" autocomplete="off"><div class="compositor">
     <div id="adjuntos" class="adjuntos" hidden></div>
-    <textarea id="entrada" rows="2" aria-label="Tu pedido" placeholder="Escribe tu pedido… (Enter envía · Shift+Enter nueva línea · pega o arrastra archivos y fotos)"></textarea>
+    <textarea id="entrada" rows="2" aria-label="Tu pedido" placeholder="Pregunta o pide un cambio en el libro…"></textarea>
     <details class="opciones" id="opciones">
-    <summary>Opciones <span id="opcionesResumen" class="muted"></span></summary>
+    <summary title="Velocidad y confirmación"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 0-4 0 2 2 0 0 0 4 0M17 17a2 2 0 1 0-4 0 2 2 0 0 0 4 0"/></svg> <span id="opcionesResumen" class="muted"></span></summary>
     <div class="fila opciones-cuerpo">
       <label title="Rápido: piensa poco en cada paso. Equilibrado: rápido, y piensa más cuando algo falla. Profundo: piensa más en cada paso (más lento).">Velocidad
         <select id="velocidad">
@@ -85,20 +66,34 @@
     </div>
     </details>
     <div class="fila botones">
-      <button type="button" id="adjuntar" class="sec" title="Adjuntar archivos o fotos (también puedes arrastrarlos o pegar una captura). Las fotos van dentro de tu mensaje al modelo." aria-label="Adjuntar archivo o foto"><span aria-hidden="true">📎</span></button>
+      <button type="button" id="adjuntar" class="sec" title="Adjuntar archivos o fotos (también puedes arrastrarlos o pegar una captura). Las fotos van dentro de tu mensaje al modelo." aria-label="Adjuntar archivo o foto"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M20 11 11 20a6 6 0 0 1-8-8L13 2a4 4 0 0 1 6 6L9 18a2 2 0 0 1-3-3l9-9"/></svg></button>
       <input type="file" id="archivo" multiple hidden accept=".csv,.tsv,.txt,.xlsx,.xlsm,.xls,.json,.pdf,.docx,.md,.xml,image/*" />
-      <button type="button" id="deshacer" class="sec" disabled title="Revierte las celdas y hojas que cambió el último pedido"><span aria-hidden="true">↶ </span>Deshacer</button>
-      <button type="button" id="prepararPpt" class="sec" title="Prepara las cifras de este modelo, con su celda de origen, para una presentación en PowerPoint">Cifras a PPT</button>
-      <span class="espacio"></span>
-      <button type="button" id="detener" class="peligro" hidden><span aria-hidden="true">■ </span>Detener</button>
-      <button type="submit" id="enviar">Enviar</button>
+      <button type="button" aria-label="Deshacer" id="deshacer" class="sec" disabled title="Revierte las celdas y hojas que cambió el último pedido"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M9 5l-6 6 6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg></button>
+      <button type="button" id="prepararPpt" class="sec" title="Prepara las cifras de este modelo, con su celda de origen, para una presentación en PowerPoint" aria-label="Cifras a PowerPoint"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M2 4h20v13H2zM12 17v4M8 21h8M7 12l4-4 3 3 4-4"/></svg></button>
+      <button type="button" class="modeloY" id="verConfig" aria-label="Elegir modelo" title="Elegir modelo" aria-controls="config"><i></i><span id="modeloY">Modelo</span><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" id="detener" class="peligro" hidden><span aria-hidden="true">■ </span>Detener</button>
+      <button type="submit" id="enviar" title="Enviar · Enter" aria-label="Enviar" class="mandar"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button>
     </div>
-  </form>
+  </div></form>
 
   <script src="analisis.js"></script>
   <script src="agent.js"></script>
   <script src="functions.js"></script>
-  <script src="configuracion.js"></script>
-  <script src="taskpane.js"></script>
+  <script src="panel-config.js"></script>
+  <script src="taskpane.js"></script><script>(function(){
+ const $=id=>document.getElementById(id);
+ const form=$('form'), opciones=$('opciones');
+ form.prepend(opciones);
+ const update=()=>{
+  const e=$('estado'), ok=e.classList.contains('ok'), texto=e.textContent;
+  $('modeloY').textContent=ok?texto.split(' · ')[0]:'Modelo';
+  $('verConfig').title=ok?texto+' · Elegir modelo':'Conectar modelo';
+  $('verConfig').classList.toggle('activo',ok);
+  if(ok&&texto.indexOf('sin Python')<0)e.classList.add('soloY');
+  else e.classList.remove('soloY');
+ };
+ new MutationObserver(update).observe($('estado'),{childList:true,subtree:true,characterData:true});update();
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')opciones.open=false;});
+})();
+</script>
 </body>
 </html>

@@ -46,7 +46,7 @@ It runs on Windows with Microsoft 365 Excel. Python 3 with pandas (Anaconda incl
 1. **Download and run the installer**: **Code > Download ZIP** on this page, unzip it and open **Instalar-Yupana.cmd**. It checks Node.js (and offers to install it), installs the localhost certificate, creates a "Yupana para Excel" desktop shortcut and opens Excel.
 2. **Connect your model**: the first time, the panel asks for your provider and API key, with a button to test the connection. The key stays on your PC, in `.env`. To change it later, use the **Modelo** button in the panel.
 
-From then on, open Yupana from the desktop shortcut: the panel is under **Home > Yupana > Abrir chat**.
+From then on, open Yupana from the desktop shortcut: the panel is under **Home > Yupana > Abrir Yupana**.
 
 Detailed steps, updating and troubleshooting are in the [full guide](docs/guia.md#instalación-windows-con-excel-de-microsoft-365) (Spanish).
 
