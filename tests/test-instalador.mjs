@@ -206,8 +206,15 @@ test("Excel responde /api/salud con su nombre, sin datos de la configuración, y
   } finally { s.close(); }
 });
 
+// En Windows el canal del vigilante es un named pipe; en los demás, un socket en una carpeta.
+let nCanal = 0;
+function canalPrueba() {
+  if (process.platform === "win32") return `\\\\.\\pipe\\yupana-prueba-${process.pid}-${++nCanal}`;
+  return path.join(tmp(), "v.sock");
+}
+
 test("vigilar: si Yupana se cae lo vuelve a arrancar, esperando más cada vez que se cae seguido", async () => {
-  const canal = path.join(tmp(), "v.sock");
+  const canal = canalPrueba();
   const esperas = [];
   let t = 0;
   const r = await vigilar({
@@ -223,7 +230,7 @@ test("vigilar: después de un buen rato arriba, la espera vuelve a ser corta", a
   const esperas = [];
   let t = 0;
   await vigilar({
-    canal: path.join(tmp(), "v.sock"), vueltas: 2, revisarSalud: async () => false, libre: async () => true,
+    canal: canalPrueba(), vueltas: 2, revisarSalud: async () => false, libre: async () => true,
     correr: async () => { t += 11 * 60_000; return 1; }, esperar: async (ms) => { esperas.push(ms); }, ahora: () => t,
   });
   assert.deepEqual(esperas, [ESPERA_MIN_MS, ESPERA_MIN_MS]);
@@ -232,13 +239,13 @@ test("vigilar: después de un buen rato arriba, la espera vuelve a ser corta", a
 test("vigilar: si algo ya atiende a Excel no arranca otro, y si otro programa ocupa el puerto avisa una sola vez", async () => {
   let arranques = 0, avisos = [];
   const r = await vigilar({
-    canal: path.join(tmp(), "v.sock"), vueltas: 2, revisarSalud: async () => true, libre: async () => assert.fail("no hace falta mirar"),
+    canal: canalPrueba(), vueltas: 2, revisarSalud: async () => true, libre: async () => assert.fail("no hace falta mirar"),
     correr: async () => { arranques++; }, esperar: async () => {},
   });
   assert.equal(r.arranques, 0);
   const esperas = [];
   await vigilar({
-    canal: path.join(tmp(), "v.sock"), vueltas: 3, revisarSalud: async () => false, libre: async () => false,
+    canal: canalPrueba(), vueltas: 3, revisarSalud: async () => false, libre: async () => false,
     correr: async () => { arranques++; }, aviso: (t) => avisos.push(t), esperar: async (ms) => { esperas.push(ms); },
   });
   assert.equal(arranques, 0);
@@ -248,7 +255,7 @@ test("vigilar: si algo ya atiende a Excel no arranca otro, y si otro programa oc
 });
 
 test("vigilar: no corren dos vigilantes a la vez, y un canal que quedó de uno muerto no estorba", async () => {
-  const canal = path.join(tmp(), "v.sock");
+  const canal = canalPrueba();
   const primero = await tomarCanal(canal);
   assert.ok(primero);
   assert.equal(await vigilanteVivo(canal), true);
@@ -256,7 +263,7 @@ test("vigilar: no corren dos vigilantes a la vez, y un canal que quedó de uno m
   assert.equal(r.motivo, "ya_hay_vigilante");
   await new Promise((ok) => primero.close(ok));
   assert.equal(await vigilanteVivo(canal), false);
-  fs.writeFileSync(canal, "");   // lo que deja un vigilante que murió sin cerrar (fuera de Windows)
+  if (process.platform !== "win32") fs.writeFileSync(canal, "");   // lo que deja un vigilante que murió sin cerrar
   const segundo = await tomarCanal(canal);
   assert.ok(segundo, "toma el canal aunque haya quedado el archivo");
   await new Promise((ok) => segundo.close(ok));
