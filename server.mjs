@@ -8,7 +8,7 @@
 // Solo atiende al panel: rechaza pedidos de otras páginas web (Origin) y de otros nombres de host.
 import https from "node:https";
 import { crearBitacora } from "./bitacora.mjs";
-import { leerEnv, escribirEnv, cargarEntorno } from "./core/env-node.mjs";
+import { leerEnv, escribirEnv, cargarEntorno, llaveroPorDefecto, moverKeyAlLlavero } from "./core/env-node.mjs";
 import { validarProveedor, sinSecreto, normalizarFin, origenProveedor } from "./core/proveedor.mjs";
 import { errorDiagnostico, errorPublico } from "./core/errores.mjs";
 import { REINTENTABLES, pedirConReintento } from "./core/reintento.mjs";
@@ -52,8 +52,19 @@ export const loadEnv = leerEnv;
 // El .env y el entorno se juntan con cargarEntorno del core (sin compartir: Excel es el dueño del .env), que ata cada
 // key a la URL de su misma capa: una LLM_BASE_URL del entorno que apunta a otro proveedor no se lleva la key del .env,
 // y una URL inválida (o http fuera de la PC) no recibe key. getConfig lo informa en urlInvalida y sinKeyPorProveedor.
-export function entornoExcel(raiz = ROOT, entorno = process.env) {
-  return cargarEntorno({ raiz, entorno, compartir: false });
+// La key vive en el llavero (core/llavero-node.mjs): cifrada con la protección de datos de Windows en la carpeta del
+// usuario, no en el .env. Una key en el .env o en el entorno sigue valiendo y manda sobre la del llavero.
+export function entornoExcel(raiz = ROOT, entorno = process.env, llavero = llaveroPorDefecto()) {
+  return cargarEntorno({ raiz, entorno, compartir: false, llavero });
+}
+
+// Al arrancar: si el .env todavía trae la key en texto plano, la pasa al llavero y la borra del .env (solo después
+// de leerla de vuelta). Si no se puede, la deja donde está y lo dice. Devuelve la configuración ya cargada.
+export function prepararConfig({ raiz = ROOT, llavero = llaveroPorDefecto(), log = console.log } = {}) {
+  const r = moverKeyAlLlavero({ archivoEnv: path.join(raiz, ".env"), llavero });
+  if (r.movida) log(`Key: la pasé del .env a ${r.proteccion === "dpapi" ? "un archivo cifrado con la protección de datos de Windows" : "un archivo que solo tu usuario puede leer"} (${llavero.archivo}). El .env ya no la tiene.`);
+  else if (r.error) log("Aviso: " + r.error + " La key sigue en el .env.");
+  return getConfig(entornoExcel(raiz, process.env, llavero));
 }
 
 export function getConfig(env = entornoExcel()) {
@@ -70,6 +81,8 @@ export function getConfig(env = entornoExcel()) {
     urlInvalida: !!env.urlInvalida || !host,
     sinKeyPorProveedor: !!env.sinKeyPorProveedor,
     apiKey: env.LLM_API_KEY || "",
+    keyProtegida: !!env.keyProtegida,
+    llaveroError: env.llaveroError || "",
     model: env.LLM_MODEL || (esZai ? "glm-5.4" : "gpt-4o-mini"),
     port: Number(env.PORT || 3000),
     maxTokens: Number(env.LLM_MAX_TOKENS || 32768),
@@ -184,7 +197,7 @@ export async function soporteEsfuerzo(fetchImpl, { baseUrl, host, model }, nivel
 // Solo se tocan LLM_BASE_URL, LLM_API_KEY y LLM_MODEL; el resto del .env (comentarios y otras
 // variables) queda igual. La key nunca vuelve al panel.
 const CLAVES_PANEL = ["LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL"];
-const CAMPOS_PROVEEDOR = ["baseUrl", "host", "apiKey", "model", "sendEffort", "toolStream", "thinking", "clearThinking", "visionModels", "reasoningEffort",
+const CAMPOS_PROVEEDOR = ["baseUrl", "host", "apiKey", "keyProtegida", "llaveroError", "model", "sendEffort", "toolStream", "thinking", "clearThinking", "visionModels", "reasoningEffort",
   "campoEsfuerzo", "temperature", "maxTokens", "avanzado"];
 const CLAVES_AVANZADO = ["LLM_TEMPERATURE", "LLM_MAX_TOKENS", "LLM_REASONING_EFFORT", "LLM_SEND_EFFORT"];
 
@@ -942,7 +955,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
       if (url.pathname === "/api/config" && req.method === "GET") {
         const py = await Promise.race([detectarPython(cfg), new Promise((r) => setTimeout(() => r({ detectando: true }), 3000))]);
         return send(res, 200, {
-          model: cfg.model, provider: cfg.host, baseUrl: cfg.baseUrl, hasKey: Boolean(cfg.apiKey),
+          model: cfg.model, provider: cfg.host, baseUrl: cfg.baseUrl, hasKey: Boolean(cfg.apiKey), keyProtegida: cfg.keyProtegida,
           // Si alguna variable de entorno manda sobre el .env, lo que se guarde desde el panel no tendría efecto.
           envManda: CLAVES_PANEL.some((k) => process.env[k] !== undefined && process.env[k] !== ""), effort: cfg.sendEffort, maxTokens: cfg.maxTokens, version: VERSION,
           avanzado: cfg.avanzado, avanzadoEnvManda: CLAVES_AVANZADO.some((k) => process.env[k] !== undefined && process.env[k] !== ""),
@@ -978,10 +991,22 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         let avanzado = null;
         try { datos = validarConfigPanel(input, cfg); if (input.avanzado) avanzado = validarAvanzado(input.avanzado); } catch (e) { return send(res, 400, { error: e.message }); }
         const envFile = cfg.envFile || path.join(ROOT, ".env");
+        // La key va al llavero (cifrada) y el .env queda sin ella. Si el llavero no está disponible o falla, va al .env
+        // como antes, y se avisa.
+        const llavero = cfg.llavero === undefined ? llaveroPorDefecto() : cfg.llavero;
+        let keyEnEnv = datos.apiKey;
+        let avisoLlavero;
+        if (llavero && llavero.archivo && datos.apiKey) {
+          try { llavero.guardar({ baseUrl: datos.baseUrl, apiKey: datos.apiKey }); keyEnEnv = ""; }
+          catch (e) {
+            avisoLlavero = "No pude guardar la key cifrada (" + recortar(errorDiagnostico(e, { secretos: [datos.apiKey], stack: false, largo: 120 }), 120) + "): quedó en el archivo .env.";
+            bit.escribir({ tipo: "llavero_error", nivel: "aviso", error: errorDiagnostico(e, { secretos: [datos.apiKey, ...secretos()], stack: false, largo: 200 }) });
+          }
+        }
         try {
-          escribirEnv(envFile, { LLM_BASE_URL: datos.baseUrl, LLM_API_KEY: datos.apiKey, LLM_MODEL: datos.model, ...(avanzado ? cambiosAvanzado(avanzado) : {}) }, path.join(ROOT, ".env.example"));
+          escribirEnv(envFile, { LLM_BASE_URL: datos.baseUrl, LLM_API_KEY: keyEnEnv, LLM_MODEL: datos.model, ...(avanzado ? cambiosAvanzado(avanzado) : {}) }, path.join(ROOT, ".env.example"));
         } catch (e) { return send(res, 500, { error: "No pude guardar el archivo .env: " + e.message }); }
-        const nuevo = getConfig(entornoExcel(path.dirname(envFile)));
+        const nuevo = getConfig(entornoExcel(path.dirname(envFile), process.env, llavero));
         // Una variable de entorno puede mandar sobre el .env: si apunta a otro proveedor o a una URL que no sirve, la
         // key recién guardada no se usa con ella. Se avisa y se sigue con la configuración anterior.
         if (nuevo.urlInvalida || nuevo.sinKeyPorProveedor) {
@@ -996,9 +1021,9 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         bit.escribir({ tipo: "config_guardada", proveedor: cfg.host, modelo: cfg.model, env_manda: envManda || avanzadoManda || undefined,
           avanzado: avanzado ? { temperatura: avanzado.temperatura || undefined, max_tokens: avanzado.maxTokens || undefined, esfuerzo: avanzado.esfuerzo || undefined } : undefined });
         console.log(`[${hora()}] Configuración guardada desde el panel · ${cfg.model} en ${cfg.host}`);
-        return send(res, 200, { ok: true, model: cfg.model, provider: cfg.host, baseUrl: cfg.baseUrl, hasKey: Boolean(cfg.apiKey), avanzado: cfg.avanzado,
+        return send(res, 200, { ok: true, model: cfg.model, provider: cfg.host, baseUrl: cfg.baseUrl, hasKey: Boolean(cfg.apiKey), keyProtegida: cfg.keyProtegida, avanzado: cfg.avanzado,
           avisoEsfuerzo: await avisoDeEsfuerzo(),
-          aviso: envManda || avanzadoManda ? "Se guardó en .env, pero una variable de entorno de Windows manda sobre él. Bórrala para que este cambio tenga efecto." : undefined });
+          aviso: envManda || avanzadoManda ? "Se guardó en .env, pero una variable de entorno de Windows manda sobre él. Bórrala para que este cambio tenga efecto." : avisoLlavero });
       }
 
       // ----- Archivos y fotos (carpeta de trabajo) -----
@@ -1331,7 +1356,7 @@ export function arrancar({ cfg, certs, crearServidor, log = console.log } = {}) 
   const motivo = (e) => String((e && e.message) || e).split("\n")[0];
   let handler, server;
   try {
-    if (!cfg) cfg = getConfig();
+    if (!cfg) cfg = prepararConfig({ log });
     if (certs === undefined) certs = loadCerts();
     handler = createHandler(cfg);
     server = crearServidor ? crearServidor(handler) : certs ? https.createServer(certs, handler) : http.createServer(handler);
@@ -1346,7 +1371,8 @@ export function arrancar({ cfg, certs, crearServidor, log = console.log } = {}) 
       const scheme = certs ? "https" : "http";
       log(`Yupana para Excel listo en ${scheme}://localhost:${server.address().port}`);
       if (cfg.urlInvalida) log(`Aviso: la URL del proveedor (LLM_BASE_URL) no es válida: tiene que empezar con https:// (o http://localhost para un modelo en tu PC). Corrígela desde el botón «Modelo» del panel.`);
-      log(`Proveedor: ${cfg.host || "sin URL válida"} · modelo: ${cfg.model} · máx. salida ${cfg.maxTokens} · key ${cfg.apiKey ? "cargada" : "FALTA (conéctala desde el botón «Modelo» del panel)"}`);
+      log(`Proveedor: ${cfg.host || "sin URL válida"} · modelo: ${cfg.model} · máx. salida ${cfg.maxTokens} · key ${cfg.apiKey ? (cfg.keyProtegida ? "cargada (cifrada en esta PC)" : "cargada") : "FALTA (conéctala desde el botón «Modelo» del panel)"}`);
+      if (cfg.llaveroError) log("Aviso: " + cfg.llaveroError);
       if (!certs && !crearServidor) log("Aviso: sin certificados HTTPS. Ejecuta 'npm run certs' (Excel exige HTTPS).");
       try { asegurarTrabajo(cfg.trabajoDir); } catch (e) { log("Aviso: no pude crear la carpeta de trabajo " + cfg.trabajoDir + ": " + e.message); }
       detectarPython(cfg).then((py) => {

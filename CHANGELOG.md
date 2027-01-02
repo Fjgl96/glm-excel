@@ -4,6 +4,12 @@ Las versiones más nuevas van primero. Cada cambio de comportamiento del agente 
 
 ## Próxima versión: Yupana
 
+**La key, cifrada fuera del `.env`** (etapa 3 del roadmap, yupana-core 0.2.0):
+
+- El botón **Modelo** guarda la key en `%APPDATA%\Yupana\key.json`, cifrada con la protección de datos de Windows: solo tu usuario, en esa PC, la puede descifrar. El `.env` queda con la URL y el modelo. Word y PowerPoint la usan igual que antes.
+- Al arrancar, si el `.env` todavía trae la key, la pasa a ese archivo y la borra del `.env` solo después de leerla de vuelta. Si no puede, la deja y lo dice en la ventana.
+- Si el cifrado falla al guardar, la key queda en el `.env` y el panel lo avisa. Una key puesta a mano en `.env` o en el entorno sigue valiendo y manda.
+
 **Un solo proceso y una sola ventana para Excel, Word y PowerPoint** (etapa 3 del roadmap):
 
 - `npm start` y el acceso directo de Excel abren `yupana.mjs`, que arranca Excel y, si están en carpetas hermanas (como en `Yupana-Windows.zip`), Word y PowerPoint en el mismo proceso. La ventana dice cuáles quedaron abiertas.

@@ -94,7 +94,7 @@
     var host = "";
     try { host = new URL($("cfUrl").value.trim()).host; } catch (e) { /* URL incompleta */ }
     var local = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
-    $("cfKey").placeholder = local ? "No hace falta para un modelo en tu PC" : (c.hasKey && host && host === c.provider ? "Ya hay una key guardada; déjalo vacío para mantenerla" : "Pega aquí tu API key");
+    $("cfKey").placeholder = local ? "No hace falta para un modelo en tu PC" : (c.hasKey && host && host === c.provider ? (c.keyProtegida ? "Ya hay una key guardada y cifrada en esta PC; déjalo vacío para mantenerla" : "Ya hay una key guardada; déjalo vacío para mantenerla") : "Pega aquí tu API key");
   }
 
   function notaEsfuerzo() { $("cfNotaEsfuerzo").textContent = NOTAS_ESFUERZO[$("cfEsfuerzo").value] || ""; }

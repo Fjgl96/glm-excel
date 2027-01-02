@@ -8,11 +8,11 @@ Todo se escribe en español: la interfaz, los mensajes, los prompts, los comenta
 | Archivo | Qué hace |
 |---|---|
 | `yupana.mjs` | Lanzador único: arranca Excel y luego, a la vez y con tiempo máximo, Word y PowerPoint (carpetas hermanas o dentro de esta) con su `arrancar()`, en el mismo proceso y cada uno en su puerto (3000, 3012, 3011), para que cada panel conserve su origen y no pueda usar la API de otra app. Antes de importar una app lee su `package.json` (nombre y `yupana.arranque: 1`). Si una app falta, es vieja o no arranca, lo dice y sigue; si Excel no arranca, o hay una excepción sin atrapar, termina con código 1. |
-| `server.mjs` | Servidor local HTTPS (puerto 3000). Guarda la key (`.env`), reenvía al proveedor (`/api/chat`, streaming), corre Python, hace visión, guarda feedback, guías y skills, el relevo entre libros (`/api/paneles`) y la bitácora (`/api/log`, `/api/logs`). |
+| `server.mjs` | Servidor local HTTPS (puerto 3000). Guarda la key en el llavero (`core/llavero-node.mjs`: cifrada con DPAPI en `%APPDATA%\Yupana`; el `.env` queda con URL y modelo) y al arrancar mueve al llavero la que quede en `.env` (`prepararConfig`), reenvía al proveedor (`/api/chat`, streaming), corre Python, hace visión, guarda feedback, guías y skills, el relevo entre libros (`/api/paneles`) y la bitácora (`/api/log`, `/api/logs`). |
 | `src/agent.js` | Núcleo del agente: prompt (SECCIONES), herramientas (HERRAMIENTAS), ejecutor Office.js (`crearEjecutor`), bucle (`ejecutarAgente`), roles revisor, ejecutor y verificador, confirmaciones (`requiereConfirmacion`) y límites (`validarLimites`), y el puente entre libros (`crearPuente`). Corre en el navegador de Office y en Node, para las pruebas. |
 | `src/analisis.js` | Análisis estructural puro: patrones R1C1 y señales de `diagnostico_libro`, como controles tautológicos, unidades sospechosas y supuestos sin uso. |
 | `src/taskpane.js` / `.html` / `.css` | Panel de chat: interfaz, tarjetas de confirmación, backlog y bitácora del panel. |
-| `src/configuracion.js` | Pantalla «Conecta tu modelo» (botón **Modelo**): proveedor, URL, modelo y key. Usa `POST /api/config` (guarda en `.env` y recarga el proveedor sin reiniciar) y `POST /api/config/probar`. La key nunca vuelve al panel. |
+| `src/configuracion.js` | Pantalla «Conecta tu modelo» (botón **Modelo**): proveedor, URL, modelo y key. Usa `POST /api/config` (URL y modelo en `.env`, key en el llavero, y recarga el proveedor sin reiniciar) y `POST /api/config/probar`. La key nunca vuelve al panel. |
 | `Instalar-Yupana.cmd`, `scripts/instalar.ps1` | Instalador de Windows: Node.js, `.env`, certificado, accesos directos y abrir Excel. No pide la key. |
 | `src/functions.js` | Funciones de celda `=GLM.PREGUNTAR`, `=GLM.CLASIFICAR` y `=GLM.EXTRAER`. |
 | `skills/*/SKILL.md` | Procedimientos por tarea (DCF, tres estados, revisión, estándares…). Se cargan bajo demanda. |
@@ -64,7 +64,7 @@ Campos comunes: `ts`, `app`, `version`, `sesion` (un arranque del servidor), `or
 ## Reglas que no se rompen
 1. **`npm test` pasa antes de cada commit.** Si cambias un comportamiento, cambia o agrega su prueba. Nunca borres ni saltes una prueba para que pase.
 2. **Seguridad** (cada punto tiene pruebas):
-   - la key solo vive en `.env` y en el servidor, nunca en el panel, en los logs ni en git;
+   - la key solo vive en el llavero (o en `.env`/entorno si la persona la pone a mano) y en el servidor, nunca en el panel, en los logs ni en git;
    - la regla de origen (`origenPermitido`) no se relaja;
    - las escrituras riesgosas y en otro libro piden confirmación;
    - Office.js que sale del libro (red, almacenamiento, `eval`) y Python riesgoso se confirman también en el modo «nunca» (`siempreSeConfirma`); `runner.py` corta la red y los archivos del complemento fuera de la carpeta de trabajo;
