@@ -47,7 +47,7 @@ Campos comunes: `ts`, `app`, `version`, `sesion` (un arranque del servidor), `or
 | `inicio` | servidor | puerto, https, proveedor, modelo, key (sí/no), python, guias, skills, node |
 | `llamada_modelo` | servidor | modelo, esfuerzo, stream, ms, mensajes, herramientas, tokens_entrada, tokens_salida, tokens_razonamiento, fin, cortado, status y error si falló |
 | `reintento_proveedor` | servidor | modelo, intento, motivo (`http 429`, `http 503`, `red`…): el proveedor limitó o falló y se reintentó con espera |
-| `vision`, `python` | servidor | ms o segundos, ok, error |
+| `vision`, `python` | servidor | ms o segundos, ok, error; en la revisión visual, `salida: defectos` y cuántos |
 | `entre_libros` | servidor | libro_origen, destino, herramienta, ms, ok, error |
 | `bloqueado` | servidor | ruta y origen del pedido rechazado por la regla de origen. `de_prueba` si lo provocó la prueba integral |
 | `error_servidor` | servidor | ruta y error con su stack |
@@ -55,6 +55,7 @@ Campos comunes: `ts`, `app`, `version`, `sesion` (un arranque del servidor), `or
 | `panel_abierto` | panel | libro, plataforma, version_office, excel_api_1_13 |
 | `turno` | panel | modo (`chat`, `revision`), ok, detenido, segundos, pasos, tokens, herramientas, fallidas, limite, error |
 | `herramienta` | panel | nombre, ok, ms, error, rango; `sub` y `destino` en `en_otro_libro` |
+| `revision_vista` | panel | botón «Revisar cómo se ve»: ok, ms, vista (si se pudo mirar), defectos, medidos, error. Nunca el texto de los defectos |
 | `item_backlog` | panel | id, estado, cumple, intentos |
 | `paquete_powerpoint` | panel | ok, metricas, error; lo registra el libro que envió el paquete a GLM para PowerPoint |
 | `pedido_remoto` | panel | desde, herramienta y ok; lo registra el libro que recibió un pedido de otro |

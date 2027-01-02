@@ -89,12 +89,13 @@ test("el diagnóstico del cierre sigue a la última edición y expone controles 
   const x = crearExcelFalso({ hojas: { Modelo: { A1: "Cobros", B1: 12, A2: "Control de caja", B2: { f: '=IF(B1=B1,"OK","REVISAR")', v: "OK" } } } });
   const g = guionTurno(llamadaTurno("diagnostico_libro"),
     llamadaTurno("escribir_rango", { hoja: "Modelo", rango: "B6", valores: [["=B1"]] }),
-    { content: "Caja calculada." });
+    { content: "Caja calculada." }, { content: "Caja calculada. El control de B2 ya estaba y no puede fallar." });
   const pasos = [];
   const r = await A.ejecutarAgente(historialTurno("Calcula el saldo de caja en Modelo!B6."), A.crearEjecutor(x.Excel), { fetch: g.fetch }, {
     alResultado(nombre) { pasos.push(nombre); },
   });
   assert.deepEqual(pasos, ["diagnostico_libro", "escribir_rango", "diagnostico_libro"]);
+  assert.match(g.cuerpos[3].messages.at(-1).content, /Revisión automática[\s\S]*control_tautologico[\s\S]*Lo que ya estaba así en el libro no lo cambies/);
   assert.match(r.texto, /controles tautológicos/);
 });
 
@@ -138,7 +139,7 @@ test("un cambio después del diagnóstico del modelo lo vuelve a correr al cerra
   await A.ejecutarAgente(historialTurno("Deja en Modelo!B6 la diferencia entre B1 y B2."), A.crearEjecutor(x.Excel), { fetch: g.fetch }, {
     alResultado(nombre) { pasos.push(nombre); },
   });
-  assert.deepEqual(pasos, ["escribir_rango", "diagnostico_libro", "dar_formato", "diagnostico_libro"]);
+  assert.deepEqual(pasos, ["escribir_rango", "diagnostico_libro", "dar_formato", "diagnostico_libro", "revisar_vista"]);
 });
 
 test("escribir solo valores no agrega el diagnóstico final", async () => {

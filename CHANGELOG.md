@@ -11,6 +11,21 @@ Las versiones más nuevas van primero. Cada cambio de comportamiento del agente 
 - Con un gráfico seleccionado, el asistente ya no falla al leer la selección (`InvalidSelection`).
 - Para usar una versión nueva del panel hay que cerrar y volver a abrir el libro: cerrar solo el panel no recarga el código.
 
+**Menos vueltas.** El asistente manda juntas las acciones que ya puede decidir, en lugar de una por respuesta:
+
+- Recibe la hoja activa dentro del pedido si es pequeña (hasta 400 celdas), sin gastar una respuesta en leerla. Ese contenido va al proveedor de IA con cada pedido, aunque no haga falta para responder.
+- Herramientas nuevas: `presentar_tabla` (encabezado, total, formatos y anchos) y `crear_grafico` (completo y sin tapar datos; **Deshacer** lo quita).
+- Si una acción falla, se rechaza o deja errores de Excel, las escrituras siguientes de esa respuesta no se hacen. El panel las marca como pendientes.
+- Al cerrar, la aplicación corre el diagnóstico. Si encuentra señales en las hojas tocadas, se las devuelve una vez al modelo para que corrija lo que causó. El aviso final dice en qué hoja quedaron.
+- El pie del pedido separa el tiempo de trabajo del tiempo que esperó tu respuesta o confirmación.
+
+**Revisión visual.** Yupana mira cómo quedó la hoja y corrige el formato:
+
+- Después de dar formato a una tabla o crear un gráfico, captura esa sección, busca defectos (`####`, textos cortados, números con formatos distintos, gráficos que tapan datos) y se los devuelve una vez al modelo. Luego mira de nuevo y, si algo sigue mal, lo dice. Lo que solo se vio en la captura de las celdas, sin medirlo, queda en el detalle del paso.
+- Botón **Revisar cómo se ve**: revisa la selección o lo que tienes en pantalla, muestra los defectos y espera **Corregir**. Solo cambia formato, nunca cifras ni textos.
+- **Deshacer** devuelve también el formato anterior, salvo los bordes.
+- La captura va a tu proveedor de IA. Necesita un modelo que vea imágenes.
+
 **La key, cifrada fuera del `.env`** (etapa 3 del roadmap, yupana-core 0.2.0):
 
 - El botón **Modelo** guarda la key en `%APPDATA%\Yupana\key.json`, cifrada con la protección de datos de Windows: solo tu usuario, en esa PC, la puede descifrar. El `.env` queda con la URL y el modelo. Word y PowerPoint la usan igual que antes.

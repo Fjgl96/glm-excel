@@ -30,9 +30,11 @@ Si el usuario aún no sabe, deja pendiente la escritura que depende del dato. Si
 |---|---|
 | Escribir datos o fórmulas | `escribir_rango` (protege y revisa fórmulas y tipos) |
 | Extender una fórmula a muchas filas o columnas | `copiar_rango` con tipo `formulas` |
-| Negrita, colores, formato de número, anchos, altos, alineación | `dar_formato` (anchos en caracteres) |
+| Presentar una tabla completa (encabezado, total, formatos, anchos) | `presentar_tabla` |
+| Un gráfico de columnas, barras, líneas, área, circular o dispersión | `crear_grafico` (lo ubica sin tapar datos) |
+| Otros formatos: negrita, colores, formato de número, anchos, altos, alineación | `dar_formato` (anchos en caracteres) |
 | Saber anchos, altos, combinadas, paneles inmovilizados | `leer_dimensiones` |
-| Gráficos, formato condicional, validación, ordenar, nombres, tablas dinámicas | `ejecutar_officejs` |
+| Gráficos combinados o retoques, formato condicional, validación, ordenar, nombres, tablas dinámicas | `ejecutar_officejs` |
 | Dudas sobre unidades, formatos, límites, API, funciones | `leer_guia` antes de actuar |
 
 ## 5. Verificar
@@ -40,7 +42,7 @@ Después de escribir:
 - Lee lo que devuelve la herramienta: `errores_en_celdas`, `avisos`, `texto_forzado`.
 - Comprueba que los totales cuadran y que los controles dan 0.
 - Si escribiste fórmulas extendidas, revisa la primera, una del medio y la última.
-- Ejecuta `diagnostico_libro` tras el último cambio financiero. Un control debe detectar un descuadre independiente. Informa por separado el diagnóstico mecánico y la decisión financiera.
+- Tras escribir fórmulas, la aplicación corre el diagnóstico al cerrar y devuelve las señales de las hojas tocadas. Ejecuta `diagnostico_libro` solo si lo pide el usuario o lo necesitas para decidir. Un control debe detectar un descuadre independiente. Informa por separado el diagnóstico mecánico y la decisión financiera.
 - Si el cálculo está en manual, dilo: los valores pueden no estar actualizados.
 
 ## 6. Informar

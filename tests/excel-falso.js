@@ -102,8 +102,9 @@
       prop(font, "bold", "bold"); prop(font, "italic", "italic"); prop(font, "color", "color"); prop(font, "size", "size"); prop(font, "name", "fuente");
       var fill = { clear: function () { celdas(function (k) { delete estilo(k).fill; }); } };
       prop(fill, "color", "fill");
+      fill.load = function () { return fill; };
       var f = {
-        font: font, fill: fill,
+        font: font, fill: fill, load: function () { return f; },
         set: function (o) { for (var k in o) { if ((k === "font" || k === "fill") && o[k]) { for (var x in o[k]) f[k][x] = o[k][x]; } else f[k] = o[k]; } },
         // Autoajuste aproximado: el texto más largo de cada columna dentro del rango, en caracteres → puntos.
         autofitColumns: function () {
@@ -114,7 +115,11 @@
           }
         },
         autofitRows: function () {},
-        borders: { getItem: function () { return { style: "", color: "" }; } },
+        borders: { getItem: function (lado) {
+          var b = {};
+          ["style", "color"].forEach(function (p) { Object.defineProperty(b, p, { get: function () { var e = h.estilos[numACol(c0) + r0]; return (e && e[lado + "." + p]) || ""; }, set: function (v) { celdas(function (k) { estilo(k)[lado + "." + p] = v; }); } }); });
+          return b;
+        } },
       };
       prop(f, "horizontalAlignment", "halign"); prop(f, "verticalAlignment", "valign"); prop(f, "wrapText", "wrap"); prop(f, "indentLevel", "sangria");
       Object.defineProperty(f, "columnWidth", {
@@ -162,13 +167,20 @@
           var AN = analisis();
           return matriz(filas, cols, function (i, j) { var v = h.celdas[clave(i, j)]; v = v === undefined ? "" : mostrar(v); return AN ? AN.formulaAR1C1(v, r0 + i, c0 + j) : v; });
         },
-        get text() { return matriz(filas, cols, function (i, j) { return String(mostrar(valorDe(h.celdas[clave(i, j)]))); }); },
+        get text() {
+          return matriz(filas, cols, function (i, j) {
+            var v = mostrar(valorDe(h.celdas[clave(i, j)])), t = String(v), a = h.anchos[c0 + j];
+            return typeof v === "number" && a != null && t.length * 5.25 > a ? "####" : t;
+          });
+        },
         get numberFormat() { return matriz(filas, cols, function (i, j) { return h.formatos[clave(i, j)] || "General"; }); },
         set numberFormat(m) { asignar(m, h.formatos, false); },
         format: formatoRango(h, c0, r0, c1, r1),
         getColumn: function (j) { return rango(h, c0 + j, r0, c0 + j, r1); },
         getRow: function (i) { return rango(h, c0, r0 + i, c1, r0 + i); },
         columnHidden: false, rowHidden: false,
+        get left() { var s = 0; for (var c = 1; c < c0; c++) s += h.ancho(c); return s; },
+        get top() { var s = 0; for (var r = 1; r < r0; r++) s += h.alto(r); return s; },
         getMergedAreasOrNullObject: function () { return { isNullObject: true, load: function () { return this; } }; },
         getCell: function (i, j) { return rango(h, c0 + j, r0 + i, c0 + j, r0 + i); },
         getResizedRange: function (df, dc) { return rango(h, c0, r0, c1 + dc, r1 + df); },
@@ -191,6 +203,23 @@
             if (tipo !== "Formulas") h.formatos[k] = x.f;
           });
           libro.escrituras.push({ hoja: h.nombre, dir: direccion(c0, r0, c1, r1), copiaDe: src.address, tipo: tipo });
+        },
+        // Formato por celda, como Range.getCellProperties / setCellProperties. Sin relleno: color blanco y patrón None.
+        getCellProperties: function () {
+          return { value: matriz(filas, cols, function (i, j) {
+            var e = h.estilos[clave(i, j)] || {};
+            return { format: { fill: { color: e.fill || "#FFFFFF", pattern: e.fill ? "Solid" : "None" }, font: { bold: !!e.bold, color: e.color || "#000000", size: e.size || 11 },
+              horizontalAlignment: e.halign || "General", wrapText: !!e.wrap } };
+          }) };
+        },
+        setCellProperties: function (m) {
+          m.forEach(function (f, i) { f.forEach(function (p, j) {
+            var e = h.estilos[clave(i, j)] || (h.estilos[clave(i, j)] = {}), x = p.format || {};
+            if (x.fill) e.fill = x.fill.color;
+            if (x.font) { if ("bold" in x.font) e.bold = x.font.bold; if ("color" in x.font) e.color = x.font.color; if ("size" in x.font) e.size = x.font.size; }
+            if ("horizontalAlignment" in x) e.halign = x.horizontalAlignment;
+            if ("wrapText" in x) e.wrap = x.wrapText;
+          }); });
         },
         clear: function () { for (var i = 0; i < filas; i++) for (var j = 0; j < cols; j++) delete h.celdas[clave(i, j)]; },
         // Celdas usadas dentro de este rango (como Range.getUsedRangeOrNullObject de Office.js).
@@ -261,10 +290,37 @@
           },
         },
         charts: {
-          get items() { return h.graficos.map(function (g) { return { name: g.name, chartType: g.chartType }; }); },
+          get items() { return h.graficos.slice(); },
           load: function () { return this; },
-          add: function (tipo) {
-            var g = { name: "Gráfico " + (h.graficos.length + 1), chartType: tipo, title: {}, legend: {}, axes: { valueAxis: {}, categoryAxis: {} }, setPosition: function () {}, load: function () { return g; } };
+          getItemOrNullObject: function (n) { return h.graficos.filter(function (g) { return g.name === n; })[0] || { isNullObject: true, load: function () { return this; } }; },
+          // Como Excel: si los encabezados o las categorías son texto los separa; si son números, los toma como otra serie.
+          add: function (tipo, datos, orden) {
+            var n = 1; while (h.graficos.some(function (x) { return x.name === "Gráfico " + n; })) n++;
+            function serie(nombre) {
+              var s = { name: nombre || "", setValues: function (r) { s.valores = r.address; }, setXAxisValues: function (r) { s.categorias = r.address; },
+                delete: function () { lista = lista.filter(function (x) { return x !== s; }); } };
+              return s;
+            }
+            var lista = [];
+            if (datos && datos.values) {
+              var v = datos.values, porFilas = orden === "Rows", total = porFilas ? v.length : v[0].length;
+              var cat = porFilas ? v[0] : v.map(function (f) { return f[0]; });
+              var conCategorias = total > 1 && cat.slice(1).every(function (x) { return typeof x === "string"; });
+              for (var k = conCategorias ? 1 : 0; k < total; k++) lista.push(serie(String(porFilas ? v[k][0] : v[0][k])));
+            }
+            var g = {
+              name: "Gráfico " + n, chartType: tipo, title: {}, legend: {}, dataLabels: {}, axes: { valueAxis: {}, categoryAxis: {} }, load: function () { return g; },
+              series: { load: function () { return this; }, get count() { return lista.length; }, get items() { return lista; }, getItemAt: function (k) { return lista[k]; }, add: function (x) { var s = serie(x); lista.push(s); return s; } },
+              setPosition: function (a, z) {
+                g.zona = [String(a.address || a), String((z && z.address) || z || a)].join(":");
+                var p = parsear(g.zona), q = rango(h, p.c0, p.r0, p.c0, p.r0), c, r;
+                g.left = q.left; g.top = q.top; g.width = 0; g.height = 0;
+                for (c = p.c0; c <= p.c1; c++) g.width += h.ancho(c);
+                for (r = p.r0; r <= p.r1; r++) g.height += h.alto(r);
+              },
+              getImage: function () { libro.capturas.push(h.nombre + "!" + g.name); return { value: PNG_1X1 }; },
+              delete: function () { h.graficos = h.graficos.filter(function (x) { return x !== g; }); },
+            };
             h.graficos.push(g);
             return g;
           },

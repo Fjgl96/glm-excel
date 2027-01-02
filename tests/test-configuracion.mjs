@@ -200,7 +200,8 @@ test("Avanzado: un esfuerzo fijo manda sobre «Velocidad» y en OpenRouter va co
   const p = construirPayload(or, { messages: [], reasoning_effort: "low" });
   assert.deepEqual(p.reasoning, { effort: "low" });
   assert.equal(p.reasoning_effort, undefined, "OpenRouter no lee reasoning_effort");
-  const sinEnvio = getConfig({ LLM_BASE_URL: "https://openrouter.ai/api/v1", LLM_API_KEY: "k" });
+  assert.deepEqual(construirPayload(getConfig({ LLM_BASE_URL: "https://openrouter.ai/api/v1", LLM_API_KEY: "k", LLM_MODEL: "moonshotai/kimi-k3.2-flash" }), { messages: [], reasoning_effort: "low" }).reasoning, { effort: "low" }, "OpenRouter: por defecto, el del paso");
+  const sinEnvio = getConfig({ LLM_BASE_URL: "https://otro.test/v1", LLM_API_KEY: "k", LLM_MODEL: "m" });
   const q = construirPayload(sinEnvio, { messages: [], reasoning_effort: "low" });
   assert.equal(q.reasoning, undefined); assert.equal(q.reasoning_effort, undefined);
   const t = getConfig({ LLM_API_KEY: "k", LLM_TEMPERATURE: "0.2", LLM_MAX_TOKENS: "16384" });
@@ -240,7 +241,7 @@ test("POST /api/config guarda Avanzado en el .env, lo aplica en caliente y vuelv
     assert.deepEqual(r.avanzado, { temperatura: "", maxTokens: "", esfuerzo: "" });
     await post(base(s) + "/api/chat", { messages: [{ role: "user", content: "hi" }], reasoning_effort: "low" });
     p = llamadas.at(-1);
-    assert.equal(p.temperature, undefined); assert.equal(p.max_tokens, 32768); assert.equal(p.reasoning, undefined);
+    assert.equal(p.temperature, undefined); assert.equal(p.max_tokens, 32768); assert.deepEqual(p.reasoning, { effort: "low" }, "por defecto, a DeepSeek le llega el del paso");
     assert.match(fs.readFileSync(envFile, "utf8"), /^# mío\n/, "el resto del .env queda igual");
     // Sin el campo avanzado (un panel viejo), no se toca lo avanzado.
     fs.appendFileSync(envFile, "LLM_TEMPERATURE=0.7\n");
@@ -374,4 +375,39 @@ test("un pedido toma la configuración al entrar, aunque «Modelo» cambie mient
     assert.equal(r.status, 200);
     assert.deepEqual(llamadas.map((l) => [l.url.split("/chat")[0], l.auth, l.modelo]), [["https://prov-a.test/v1", "Bearer key-a-aaaa", "modelo-a"]]);
   } finally { console.log = log; s.close(); }
+});
+
+// ---------- DeepSeek ----------
+test("DeepSeek: recibe el esfuerzo de «Velocidad», devuelve todo el razonamiento y lee imágenes con deepseek-flash", () => {
+  const ds = getConfig({ LLM_BASE_URL: "https://api.deepseek.com", LLM_API_KEY: "k", LLM_MODEL: "deepseek-flash" });
+  assert.equal(ds.razonamientoCompleto, true);
+  const p = construirPayload(ds, { messages: [], reasoning_effort: "low", stream: true, tools: [{}] });
+  assert.equal(p.reasoning_effort, "low");
+  assert.equal(p.thinking, undefined); assert.equal(p.tool_stream, undefined, "son campos de Z.ai");
+  assert.deepEqual(getConfig({ LLM_BASE_URL: "https://api.deepseek.com", LLM_API_KEY: "k", LLM_MODEL: "deepseek-v4-pro" }).visionModels, ["deepseek-flash"]);
+  const or = getConfig({ LLM_BASE_URL: "https://openrouter.ai/api/v1", LLM_API_KEY: "k", LLM_MODEL: "deepseek/deepseek-v4.1-flash-1214" });
+  assert.equal(or.razonamientoCompleto, true);
+  assert.deepEqual(construirPayload(or, { messages: [], reasoning_effort: "high" }).reasoning, { effort: "high" });
+  assert.deepEqual(or.visionModels, ["deepseek/deepseek-v4.1-flash-1214"]);
+  assert.equal(getConfig({ LLM_API_KEY: "k" }).razonamientoCompleto, false, "Z.ai sigue igual");
+});
+
+test("DeepSeek: si a un mensaje anterior le falta su razonamiento, se completa vacío y se conserva el esfuerzo", async () => {
+  const d = tmp(), envFile = path.join(d, ".env"), cuerpos = [];
+  fs.writeFileSync(envFile, "LLM_BASE_URL=https://api.deepseek.com\nLLM_MODEL=deepseek-flash\nLLM_API_KEY=k\n");
+  const falso = async (url, init) => {
+    const c = JSON.parse(init.body); cuerpos.push(c);
+    if (c.messages.some((m) => m.role === "assistant" && m.reasoning_content === undefined))
+      return new Response(JSON.stringify({ error: { message: "The `reasoning_content` in the thinking mode must be passed back to the API." } }), { status: 400 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: "ok" }, finish_reason: "stop" }] }), { status: 200 });
+  };
+  const cfg = { ...getConfig(loadEnv(envFile)), logsDir: "", trabajoDir: d };
+  const s = await levantar(cfg, falso);
+  try {
+    const r = await post(base(s) + "/api/chat", { reasoning_effort: "low", messages: [{ role: "user", content: "a" }, { role: "assistant", content: "b" }, { role: "user", content: "c" }] });
+    assert.equal(r.status, 200);
+    assert.equal(cuerpos.length, 2);
+    assert.equal(cuerpos[1].messages[1].reasoning_content, "");
+    assert.equal(cuerpos[1].reasoning_effort, "low");
+  } finally { s.close(); }
 });

@@ -11,6 +11,7 @@ Esta guía tiene el detalle de cada función, la instalación manual, los límit
   - El texto aparece a medida que se escribe.
   - Mientras arma una acción ves «Preparando la escritura · 1.234 caracteres», y al terminarla un ✓ o un ✗ con el detalle.
 - **Plan visible** arriba del chat, que se va marcando (`plan_pasos`).
+  - Un «–» con «Pendiente» marca una acción que no se hizo porque falló una anterior.
 - **Detener**, para cortarlo en cualquier momento. **Deshacer**, que revierte las celdas y hojas que cambió el último pedido. **Continuar**, si se pausó.
 - **Preguntas con botones** cuando falta un dato crítico (`preguntar_usuario`). También puedes responder escribiendo en la caja.
 - **Velocidad**:
@@ -59,6 +60,9 @@ Esta guía tiene el detalle de cada función, la instalación manual, los límit
   - `escribir_rango`: crea la hoja si no existe, no sobrescribe sin permiso y devuelve los errores de Excel que aparecieron. No escribe fórmulas con nombres en español ni con `;`, y pone formato texto a los códigos con ceros a la izquierda o de más de 15 dígitos.
   - `copiar_rango`: extiende fórmulas.
   - `dar_formato`: fuente, relleno, formato de número, alineación, ancho de columnas en caracteres (lo convierte a puntos) y alto de filas.
+  - `presentar_tabla`: encabezado, fila de total, bordes, alineación, formatos por columna y anchos de una tabla, en una sola acción. Conserva el color de encabezado y los anchos del libro.
+  - `crear_grafico`: gráfico completo, ubicado sin tapar datos ni otros gráficos. Deshacer lo quita.
+- **Revisión visual**: `revisar_vista` mide y mira una sección de la hoja, con hasta dos gráficos, y devuelve sus defectos de formato. Corre sola después de dar formato y con el botón **Revisar cómo se ve**, que propone y espera tu aprobación. Mira hasta 60 filas y 20 columnas. La captura va a tu proveedor de IA.
   - `crear_hoja` y `crear_tabla`.
 - `ejecutar_officejs` para todo lo demás: gráficos, tablas dinámicas, validación, formato condicional y formato en lote.
 
@@ -205,7 +209,7 @@ Las recetas de las skills también se recalcularon en una hoja de cálculo real 
 - **Python, por ejecución**: 60 s (configurable), 20.000 caracteres de código y una ejecución a la vez. La salida que ve el modelo se recorta a 8.000 caracteres.
 - **Importar y exportar**: hasta 100.000 y 200.000 celdas por llamada.
 - **Python no es un sandbox.** Corre con tus permisos de usuario. Lo acotan la carpeta de trabajo, el entorno sin credenciales, el límite de tiempo y la confirmación del código riesgoso. Si quieres revisar todo lo que corre, usa «Confirmar: Todos los cambios».
-- **Deshacer** revierte valores, fórmulas y hojas creadas. No revierte el formato.
+- **Deshacer** revierte valores, fórmulas, hojas creadas, gráficos hechos con `crear_grafico` y el formato que cambiaron `dar_formato` y `presentar_tabla`, salvo los bordes.
 - **Uso local**: el servidor escucha solo en `localhost:3000`.
 
 ## Comparación con la arquitectura observable de Claude para Excel

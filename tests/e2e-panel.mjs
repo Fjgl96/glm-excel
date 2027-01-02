@@ -41,6 +41,10 @@ const GUIONES = {
     { razon: "Paso 6: verifico.", texto: "Verifico el resumen.", tools: [tc("plan_pasos", { pasos: plan(5) }), tc("leer_rango", { hoja: "Resumen", rango: "A1:B14" })] },
     { razon: "Todo cuadra.", texto: "Listo. Construí el modelo en tres hojas:\n- **Supuestos** (entradas en azul), **Flujo** (12 trimestres) y **Resumen**.\n- Ventas S/ 5,100,000 y utilidad neta S/ 766,335 (margen 15.0%).\n- VAN ≈ S/ 461,175; TIR anual ≈ 50.8%; exposición máxima S/ 1,060,000.\n- Valida precio por m², costo de construcción y plazos.", tools: [tc("plan_pasos", { pasos: plan(6) })] },
   ],
+  vista: [
+    { razon: "Solo formato.", texto: "", tools: [tc("dar_formato", { hoja: "Hoja1", rango: "B1:B2", formato_numero: "#,##0" })] },
+    { razon: "Listo.", texto: "Puse separador de miles en la columna B.", tools: [] },
+  ],
   pregunta: [
     { razon: "Falta la moneda.", texto: "", tools: [tc("preguntar_usuario", { pregunta: "¿En qué moneda trabajo?", opciones: ["Soles (S/)", "Dólares (USD)"] })] },
     { razon: "Respondió.", texto: "Perfecto, uso la moneda que elegiste.", tools: [] },
@@ -92,7 +96,7 @@ function elegirGuion(mensajes) {
   let iUser = -1;
   mensajes.forEach((m, i) => { if (m.role === "user") iUser = i; });
   const pedido = texto(mensajes[iUser]?.content).toLowerCase();
-  const nombre = /archivos adjuntos/.test(pedido) ? "archivos" : /inmobiliario/.test(pedido) ? "inmobiliario" : /moneda/.test(pedido) ? "pregunta" : /borra/.test(pedido) ? "riesgo" : "lento";
+  const nombre = /defectos de formato/.test(pedido) ? "vista" : /archivos adjuntos/.test(pedido) ? "archivos" : /inmobiliario/.test(pedido) ? "inmobiliario" : /moneda/.test(pedido) ? "pregunta" : /borra/.test(pedido) ? "riesgo" : "lento";
   const paso = mensajes.slice(iUser + 1).filter((m) => m.role === "assistant").length;
   const g = GUIONES[nombre][paso];
   return typeof g === "function" ? g(mensajes) : g || { razon: "", texto: "(fin del guion)", tools: [] };
@@ -100,6 +104,7 @@ function elegirGuion(mensajes) {
 
 const pedidos = [];
 const visiones = [];
+const miradas = [];
 function proveedor() {
   return http.createServer(async (req, res) => {
     let cuerpo = "";
@@ -107,6 +112,13 @@ function proveedor() {
     const b = JSON.parse(cuerpo || "{}");
     // Visión (sin streaming, con la imagen en el mensaje): responde la tabla como CSV.
     if (b.stream === false && JSON.stringify(b.messages || []).includes("image_url")) {
+      // Revisión visual: la primera mirada encuentra un defecto; después de corregir, ninguno.
+      if (/Revisas cómo se ve/.test(JSON.stringify(b.messages[0]))) {
+        miradas.push(b);
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ choices: [{ finish_reason: "stop", message: { role: "assistant", content: JSON.stringify({ defectos: miradas.length > 1 ? [] : [{ que: "La columna B no tiene separador de miles", donde: "Columna B", arreglo: "usar #,##0" }] }) } }] }));
+        return;
+      }
       visiones.push(b);
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ choices: [{ finish_reason: "stop", message: { role: "assistant", content: "```csv\nConcepto,Importe\nAlquiler,1500\nLuz,120.5\n```\nDudas: ninguna." } }], usage: { prompt_tokens: 1200, completion_tokens: 30 } }));
@@ -173,7 +185,7 @@ async function main() {
   const srv = spawn(process.execPath, [path.join(ROOT, "server.mjs")], {
     env: { ...process.env, PORT: String(puerto), LLM_BASE_URL: `http://127.0.0.1:${prov.address().port}/v1`, LLM_API_KEY: "clave-de-prueba", LLM_MODEL: "glm-prueba", MEMORIA_FILE: memoria,
       FEEDBACK_FILE: feedback, TRABAJO_DIR: trabajo, LOGS_DIR: path.join(CAPTURAS, "logs"), LLM_VISION_MODEL: "glm-vision-prueba",
-      LLM_SEND_EFFORT: "true", LLM_TOOL_STREAM: "true", LLM_THINKING: "enabled", LLM_CLEAR_THINKING: "true" },
+      LLM_REASONING_EFFORT: "segun-velocidad", LLM_SEND_EFFORT: "true", LLM_TOOL_STREAM: "true", LLM_THINKING: "enabled", LLM_CLEAR_THINKING: "true" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let salida = "";
@@ -222,6 +234,22 @@ async function main() {
     await esperar(() => pagina.evaluate(() => window.__excel.hojas().join(",") === "Hoja1"), 5000, "deshacer");
     afirmar(true, "Deshacer eliminó las hojas creadas");
     await pagina.screenshot({ path: path.join(CAPTURAS, "3-deshacer.png") });
+
+    console.log("2b) Revisar cómo se ve: propone, espera «Corregir» y vuelve a mirar");
+    miradas.length = 0;
+    await pagina.click("#mirar");
+    await pagina.waitForSelector(".tarjeta .defectos li");
+    afirmar(/separador de miles — Columna B/.test(await pagina.textContent(".tarjeta .defectos")), "muestra el defecto y dónde está");
+    afirmar((await pagina.evaluate(() => window.__excel.formato("Hoja1", "B1"))) !== "#,##0", "no cambia nada antes de aprobar");
+    await pagina.screenshot({ path: path.join(CAPTURAS, "3b-revisar-vista.png") });
+    await pagina.click('.tarjeta button:text-is("Corregir")');
+    await esperar(() => pagina.evaluate(() => /Puse separador/.test(document.querySelector("#chat").textContent) && !document.querySelector("#enviar").hidden), 8000, "corregir formato");
+    afirmar((await pagina.evaluate(() => window.__excel.formato("Hoja1", "B1"))) === "#,##0" && miradas.length === 2, "corrige el formato y mira una vez más");
+    await pagina.click("#deshacer");
+    afirmar(/También devuelvo el formato/.test(await pagina.textContent(".tarjeta >> nth=-1")), "Deshacer avisa que devuelve el formato");
+    await pagina.click('.tarjeta >> nth=-1 >> button:text-is("Deshacer")');
+    await esperar(() => pagina.evaluate(() => window.__excel.formato("Hoja1", "B1") !== "#,##0"), 5000, "deshacer formato");
+    afirmar(true, "y lo devuelve");
 
     console.log("3) Pregunta con opciones");
     await pagina.click("#nuevo");
