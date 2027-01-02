@@ -117,7 +117,7 @@ Diferencia con `skills/`: una skill es un procedimiento para una tarea (armar un
   - Todo pasa por el servidor local de tu PC, y solo el panel del complemento puede usarlo.
 - **Memoria de preferencias.** Si le pides «recuerda que trabajo en soles», lo guarda en `memoria.md` y lo aplica en futuras sesiones.
 - **Funciones de celda**: `=GLM.PREGUNTAR("pregunta"; [rango])`, `=GLM.CLASIFICAR(texto; categorías)` y `=GLM.EXTRAER(texto; "qué dato")`. Las respuestas se guardan en caché.
-- **Tu key no sale de tu PC.** El servidor local (`server.mjs`) la lee de `.env` y reenvía las llamadas al proveedor. Solo el panel del complemento puede usar ese servidor: otras páginas web reciben un 403.
+- **Tu key no sale de tu PC.** El servidor local (`server.mjs`) la guarda cifrada en `%APPDATA%\Yupana\key.json` con la protección de datos de Windows (solo tu usuario, en esa PC, la puede descifrar) y reenvía las llamadas al proveedor. Si tu `.env` todavía tiene la key de una versión anterior, al arrancar la pasa a ese archivo y la borra del `.env`. Una key puesta a mano en `.env` o en una variable de entorno sigue valiendo y manda. Solo el panel del complemento puede usar ese servidor: otras páginas web reciben un 403.
 - **Tus archivos tampoco.** Quedan en `trabajo/`. Al modelo le llega lo que Python imprime y la vista previa. Las fotos sí se envían al proveedor: dentro del mensaje al modelo y, si hace falta, al modelo de visión. Solo van en el pedido en que las adjuntas; después queda una nota con su nombre.
 
 ## Importante sobre el GLM Coding Plan
@@ -136,7 +136,7 @@ Requisitos: Node.js 18 o superior (el instalador lo revisa y ofrece instalarlo c
 4. Crea en el escritorio el acceso directo «Yupana para Excel» y, si `glm-ppt` está en la carpeta de al lado, «Yupana para PowerPoint».
 5. Abre Excel con el panel.
 
-La primera vez, el panel muestra **Conecta tu modelo**: eliges el proveedor (Z.ai, DeepSeek, OpenRouter, Ollama u otro compatible con OpenAI), revisas la URL y el modelo, pegas tu API key y pulsas **Probar conexión** y **Guardar**. Se guarda en `.env` y el servidor la usa al momento, sin reiniciar. Para cambiar de modelo o de key, usa el botón **Modelo** de la cabecera. Si solo cambias el modelo del mismo proveedor, deja la key vacía y se mantiene la guardada. Yupana para PowerPoint lee este mismo `.env`, pero toma el cambio cuando reinicias su ventana.
+La primera vez, el panel muestra **Conecta tu modelo**: eliges el proveedor (Z.ai, DeepSeek, OpenRouter, Ollama u otro compatible con OpenAI), revisas la URL y el modelo, pegas tu API key y pulsas **Probar conexión** y **Guardar**. La URL y el modelo se guardan en `.env` y la key, cifrada, en tu carpeta de usuario; el servidor la usa al momento, sin reiniciar. Para cambiar de modelo o de key, usa el botón **Modelo** de la cabecera. Si solo cambias el modelo del mismo proveedor, deja la key vacía y se mantiene la guardada. Yupana para PowerPoint lee este mismo `.env`, pero toma el cambio cuando reinicias su ventana.
 
 **A mano.** Si prefieres no usar el instalador:
 

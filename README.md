@@ -42,7 +42,7 @@ Los modelos locales pequeños pueden fallar al usar herramientas. Con GLM, usa l
 Funciona en Windows con Excel de Microsoft 365. Python 3 con pandas (Anaconda ya lo trae) es opcional y sirve para analizar archivos.
 
 1. **Descarga y abre el instalador**: baja [Yupana-Windows.zip](https://github.com/Fjgl96/glm-excel/releases/latest/download/Yupana-Windows.zip), que trae Excel, Word y PowerPoint, descomprímelo y abre **Instalar-Yupana.cmd**. Revisa Node.js (y ofrece instalarlo), instala el certificado de localhost, crea los accesos directos de las tres aplicaciones y abre Excel. Si solo quieres Excel, también sirve **Code > Download ZIP** de esta página.
-2. **Conecta tu modelo**: la primera vez, el panel te pide el proveedor y la API key, con un botón para probar la conexión. La key se guarda solo en tu PC, en `.env`. Para cambiarla después, usa el botón **Modelo** del panel.
+2. **Conecta tu modelo**: la primera vez, el panel te pide el proveedor y la API key, con un botón para probar la conexión. La key se guarda solo en tu PC: en Windows, cifrada con la protección de datos del sistema en tu carpeta de usuario (`%APPDATA%\Yupana`), fuera de la carpeta del programa. Para cambiarla después, usa el botón **Modelo** del panel.
 
 Desde ahí, abre Yupana con el acceso directo del escritorio: el panel está en **Inicio > Yupana > Abrir chat**.
 
@@ -68,7 +68,7 @@ En total, 211 de 213. Los informes con cada corrida están en [`docs/pruebas`](d
 
 ## Privacidad y seguridad
 
-- **Tu key no sale de tu PC.** Vive en `.env` y la usa solo el servidor local, que reenvía las llamadas a tu proveedor. Otras páginas web no pueden usar ese servidor.
+- **Tu key no sale de tu PC.** Vive cifrada en tu carpeta de usuario (en Windows solo tu usuario en esa PC puede descifrarla) y la usa solo el servidor local, que reenvía las llamadas a tu proveedor. Otras páginas web no pueden usar ese servidor.
 - **Tus archivos tampoco.** Quedan en la carpeta `trabajo/`. Al modelo le llega lo que Python imprime y una vista previa. Las fotos que adjuntas sí se envían a tu proveedor.
 - **Los cambios riesgosos piden confirmación** por defecto: sobrescribir celdas, código que borra y cualquier escritura en otro libro.
 - **Python no es un sandbox**: corre con tus permisos, en una carpeta de trabajo y sin tu key en el entorno.

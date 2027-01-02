@@ -72,12 +72,16 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install pandas numpy openpyxl pdfplumber pypdf python-docx matplotlib
-      # yupana-core al lado, para comparar core/ con el original (la rama del core si existe, si no main).
+      # yupana-core al lado, para comparar core/ con el original: la rama del core con el mismo nombre que la de
+      # este cambio si existe (un cambio del core y su copia van en ramas con el mismo nombre), si no main.
       - name: Clonar yupana-core
         shell: bash
+        env:
+          RAMA: ${{ github.head_ref || github.ref_name }}
         run: |
           set -euo pipefail
-          if git ls-remote --exit-code --heads https://github.com/Fjgl96/yupana-core agente/core-v0-1 >/dev/null; then rama=agente/core-v0-1; else rama=main; fi
+          if git ls-remote --exit-code --heads https://github.com/Fjgl96/yupana-core "$RAMA" >/dev/null; then rama="$RAMA"; else rama=main; fi
+          echo "yupana-core: rama $rama"
           git clone --depth 1 --branch "$rama" https://github.com/Fjgl96/yupana-core yupana-core
       - name: Pruebas sin saltos
         working-directory: glm-excel
