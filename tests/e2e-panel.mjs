@@ -402,8 +402,22 @@ async function main() {
     await pagina.screenshot({ path: path.join(CAPTURAS, "10-modelo.png") });
     await pagina.click("#cfCerrar");
     afirmar(await pagina.isHidden("#config"), "y se cierra");
-    console.log("9) Sin modelo conectado: avisa antes de empezar y solo manda al botón «Modelo»");
     const cfgReal = await (await contexto.request.get(url + "/api/config")).json();
+    console.log("8b) El texto de «Modelo» distingue la protección de esta PC de dónde está la key de ahora");
+    const intro = async (extra) => {
+      await pagina.route("**/api/config", (r) => r.request().method() === "GET" ? r.fulfill({ contentType: "application/json", body: JSON.stringify({ ...cfgReal, ...extra }) }) : r.continue());
+      await pagina.click("#verConfig");
+      await pagina.waitForSelector("#config:not([hidden])");
+      const t = await pagina.textContent("#cfIntro");
+      await pagina.click("#cfCerrar");
+      await pagina.unroute("**/api/config");
+      return t;
+    };
+    afirmar(/cifrada para tu usuario de Windows/.test(await intro({ hasKey: true, keyProtegida: true, proteccionKey: "dpapi" })), "key cifrada: lo dice");
+    const sinCifrar = await intro({ hasKey: true, keyProtegida: false, proteccionKey: "dpapi" });
+    afirmar(/sin cifrar/.test(sinCifrar) && /Pégala otra vez/.test(sinCifrar), "migración que no pudo: dice que la key de ahora está sin cifrar");
+    afirmar(/archivo \.env/.test(await intro({ hasKey: true, keyProtegida: false, proteccionKey: "" })), "sin llavero: dice .env");
+    console.log("9) Sin modelo conectado: avisa antes de empezar y solo manda al botón «Modelo»");
     await pagina.route("**/api/config", (r) => r.request().method() === "GET" ? r.fulfill({ contentType: "application/json", body: JSON.stringify({ ...cfgReal, hasKey: false }) }) : r.continue());
     await pagina.evaluate(() => document.dispatchEvent(new CustomEvent("yupana-config-guardada")));
     await pagina.waitForFunction(() => /falta conectar tu modelo/.test(document.getElementById("estado").textContent));

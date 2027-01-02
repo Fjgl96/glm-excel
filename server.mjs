@@ -1378,12 +1378,13 @@ export function loadCerts() {
 // (yupana.mjs), que abre Excel, Word y PowerPoint en un solo proceso, cada uno en su puerto: así cada panel sigue
 // en su propio origen y no puede usar la API de otra app (Python, archivos y memoria quedan solo para Excel).
 // Nunca cierra el proceso: devuelve { error } con el mensaje para la persona, o { server, handler } al escuchar.
-export function arrancar({ cfg, certs, crearServidor, log = console.log } = {}) {
+export function arrancar({ cfg, certs, crearServidor, raiz = ROOT, log = console.log } = {}) {
   // Nada de esto lanza: un .env ilegible, un certificado dañado o un puerto inválido vuelven como { error }.
   const motivo = (e) => String((e && e.message) || e).split("\n")[0];
   let handler, server;
+  try { if (!cfg) cfg = prepararConfig({ raiz, log }); }
+  catch (e) { return Promise.resolve({ error: "No pude leer la configuración de Excel (.env o key guardada): " + motivo(e) }); }
   try {
-    if (!cfg) cfg = prepararConfig({ log });
     if (certs === undefined) certs = loadCerts();
     handler = createHandler(cfg);
     server = crearServidor ? crearServidor(handler) : certs ? https.createServer(certs, handler) : http.createServer(handler);

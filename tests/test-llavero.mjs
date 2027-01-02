@@ -161,3 +161,34 @@ test("prepararConfig: si la migración falla, la ventana lo dice sin mostrar la 
   assert.ok(lineas.some((l) => /La key sigue en el \.env/.test(l)));
   assert.ok(lineas.every((l) => !l.includes("sk-plana-secreta")), lineas.join(" | "));
 });
+
+test("arrancar: un error al leer la configuración no se confunde con un certificado dañado", async () => {
+  const { arrancar } = await import("../server.mjs");
+  const raiz = tmp();
+  fs.mkdirSync(path.join(raiz, ".env"));
+  const r = await arrancar({ raiz, certs: null, crearServidor: () => { throw new Error("no debería llegar aquí"); }, log: () => {} });
+  assert.match(r.error, /No pude leer la configuración de Excel/);
+  assert.ok(!/certificado/.test(r.error));
+});
+
+test("prepararConfig: .env de solo lectura al migrar, el llavero anterior sigue y Excel arranca con la key del .env", () => {
+  const raiz = tmp();
+  const archivoEnv = path.join(raiz, ".env");
+  const textoEnv = "LLM_BASE_URL=https://api.deepseek.com/v1\nLLM_API_KEY=sk-vieja-del-env\nLLM_MODEL=deepseek-chat\n";
+  fs.writeFileSync(archivoEnv, textoEnv);
+  const llavero = llaveroNuevo();
+  llavero.guardar({ baseUrl: "https://api.z.ai/api/paas/v4", apiKey: "sk-anterior-cifrada" });
+  const antes = fs.readFileSync(llavero.archivo, "utf8");
+  const lineas = [];
+  const renombrar = fs.renameSync;
+  fs.renameSync = (de, a) => { if (a === archivoEnv) { const e = new Error("EPERM: operation not permitted"); e.code = "EPERM"; throw e; } return renombrar(de, a); };
+  let cfg;
+  try { cfg = prepararConfig({ raiz, llavero, log: (m) => lineas.push(m) }); } finally { fs.renameSync = renombrar; }
+  assert.equal(fs.readFileSync(llavero.archivo, "utf8"), antes, "el llavero queda como estaba");
+  assert.equal(fs.readFileSync(archivoEnv, "utf8"), textoEnv);
+  assert.deepEqual(fs.readdirSync(raiz).filter((f) => f.endsWith(".tmp")), []);
+  assert.equal(cfg.apiKey, "sk-vieja-del-env", "la configuración anterior sigue funcionando");
+  assert.equal(cfg.keyProtegida, false, "y el panel sabrá que la key de ahora no está cifrada");
+  assert.ok(lineas.some((l) => /No pude quitar la key del \.env/.test(l)), lineas.join(" | "));
+  assert.ok(lineas.every((l) => !l.includes("sk-vieja-del-env")));
+});

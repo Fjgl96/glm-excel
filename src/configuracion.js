@@ -157,10 +157,15 @@
     $("cfUrl").value = c.baseUrl || p.url;
     $("cfModelo").value = c.model || p.modelo;
     $("cfTitulo").textContent = c.hasKey ? "Tu modelo" : "Conecta tu modelo";
-    $("cfIntro").textContent = "Yupana es gratis: usa tu propia cuenta de IA. " + (c.proteccionKey === "dpapi"
-      ? "La key se guarda solo en tu PC, cifrada para tu usuario de Windows."
-      : c.proteccionKey === "archivo" ? "La key se guarda solo en tu PC, en un archivo que solo tu usuario puede leer."
-      : "La key se guarda solo en tu PC, en el archivo .env.");
+    var guarda = c.proteccionKey === "dpapi" ? "cifrada para tu usuario de Windows"
+      : c.proteccionKey === "archivo" ? "en un archivo que solo tu usuario puede leer" : "";
+    // Distingue la protección que hay en esta PC de dónde está la key de ahora: si la migración no pudo, la key
+    // actual sigue sin cifrar aunque esta PC sí pueda cifrarla.
+    $("cfIntro").textContent = "Yupana es gratis: usa tu propia cuenta de IA. " + (!guarda
+      ? "La key se guarda solo en tu PC, en el archivo .env."
+      : c.hasKey && !c.keyProtegida
+        ? "Tu key de ahora está sin cifrar (en el .env o en una variable de entorno). Pégala otra vez y guarda para que quede " + guarda + "."
+        : "La key se guarda solo en tu PC, " + guarda + ".");
     ponerAvanzado(c.avanzado);
     avisoEsfuerzo(c.avisoEsfuerzo || "");
     actualizarPlaceholderKey();
