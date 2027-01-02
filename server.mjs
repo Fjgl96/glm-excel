@@ -1366,9 +1366,14 @@ export function arrancar({ cfg, certs, crearServidor, log = console.log } = {}) 
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  // Un error inesperado se registra pero no tumba el servidor.
-  process.on("uncaughtException", (e) => console.error("Error no controlado:", e?.message || e));
-  process.on("unhandledRejection", (e) => console.error("Promesa rechazada:", e?.message || e));
+  // Igual que el lanzador (yupana.mjs): una excepción que nadie atrapó deja el proceso en un estado desconocido, así
+  // que se anota una línea sin la pila y se cierra con código 1. Los errores de cada pedido se atrapan en el handler.
+  const cerrar = (tipo) => (e) => {
+    console.error(`Yupana para Excel se detuvo por un error inesperado (${tipo}): ${String((e && e.message) || e).split("\n")[0]}`);
+    process.exit(1);
+  };
+  process.on("uncaughtException", cerrar("excepción"));
+  process.on("unhandledRejection", cerrar("promesa rechazada"));
   arrancar().then((r) => {
     if (r.error) { console.error(r.error); process.exit(1); }
     console.log("Deja esta ventana abierta mientras uses el complemento. Aquí verás el tiempo y los tokens de cada llamada.");
