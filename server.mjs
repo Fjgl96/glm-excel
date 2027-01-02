@@ -57,14 +57,17 @@ export function entornoExcel(raiz = ROOT, entorno = process.env) {
 }
 
 export function getConfig(env = entornoExcel()) {
-  const baseUrl = (env.LLM_BASE_URL || "https://api.z.ai/api/paas/v4").replace(/\/+$/, "");
-  const host = new URL(baseUrl).host;
+  const baseUrl = String(env.LLM_BASE_URL || "https://api.z.ai/api/paas/v4").trim().replace(/\/+$/, "");
+  // Una URL que no se entiende no tumba el servidor: queda sin host, marcada como inválida y sin key, y el panel y la
+  // ventana del servidor piden corregirla desde «Modelo».
+  let host = "";
+  try { host = new URL(baseUrl).host; } catch { /* URL mal formada */ }
   const esZai = /(^|\.)z\.ai$|bigmodel\.cn$/.test(host);
   const bool = (v, def) => (v === undefined || v === "" ? def : /^(1|true|si|sí|yes)$/i.test(v));
   return {
     baseUrl,
     host,
-    urlInvalida: !!env.urlInvalida,
+    urlInvalida: !!env.urlInvalida || !host,
     sinKeyPorProveedor: !!env.sinKeyPorProveedor,
     apiKey: env.LLM_API_KEY || "",
     model: env.LLM_MODEL || (esZai ? "glm-5.4" : "gpt-4o-mini"),
@@ -1070,6 +1073,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
 
       // ----- Visión: leer una imagen de la carpeta de trabajo -----
       if (url.pathname === "/api/vision" && req.method === "POST") {
+        if (cfg.urlInvalida) return send(res, 500, { error: "La URL del proveedor no es válida: tiene que empezar con https:// (o http://localhost para un modelo en tu PC). Corrígela con el botón «Modelo» del panel." });
         if (!cfg.apiKey) return send(res, 500, { error: "Falta LLM_API_KEY: conecta tu modelo con el botón «Modelo» del panel." });
         const prov = proveedorDelPedido();
         const input = await leerJSON(req, 100_000);
@@ -1225,6 +1229,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
       }
 
       if (url.pathname === "/api/chat" && req.method === "POST") {
+        if (cfg.urlInvalida) return send(res, 500, { error: "La URL del proveedor no es válida: tiene que empezar con https:// (o http://localhost para un modelo en tu PC). Corrígela con el botón «Modelo» del panel." });
         if (!cfg.apiKey) return send(res, 500, { error: "Falta LLM_API_KEY: conecta tu modelo con el botón «Modelo» del panel." });
         // La configuración del pedido se toma al entrar, antes de leer el cuerpo: un cambio en «Modelo» mientras llega
         // el pedido ya no lo alcanza.
@@ -1270,11 +1275,13 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
             medidor.feed(dec.decode(value, { stream: true }));
             res.write(value);
           }
+          // Los avisos de error empiezan con dos saltos de línea: si el proveedor cortó a mitad de una línea, el aviso queda
+          // en un evento propio y no pegado al fragmento (que el panel descartaría sin ver el error).
           // Un flujo que termina sin finish_reason ni [DONE] llegó cortado aunque no haya habido error: se avisa al panel
           // como error, así el agente no ejecuta herramientas a medio escribir y puede volver a intentar.
           if (!medidor.m.finish && !medidor.m.done) {
             registrarLlamada(payload, t0, medidor.m.usage, medidor.m.finish, " · cortado: el flujo terminó sin señal de fin");
-            if (!res.destroyed) res.write(`data: ${JSON.stringify({ error: "La respuesta del proveedor llegó incompleta (terminó sin señal de fin). Vuelve a intentarlo." })}\n\n`);
+            if (!res.destroyed) res.write(`\n\ndata: ${JSON.stringify({ error: "La respuesta del proveedor llegó incompleta (terminó sin señal de fin). Vuelve a intentarlo." })}\n\n`);
           } else registrarLlamada(payload, t0, medidor.m.usage, medidor.m.finish);
         } catch (err) {
           // Antes de empezar el stream, el error va al manejador general (respuesta 500 legible).
@@ -1285,7 +1292,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
             : porInactividad ? "el proveedor dejó de enviar datos" : "se cortó la conexión con el proveedor";
           const diag = ctrl.signal.aborted ? "" : ` (${errorDiagnostico(err, { secretos: [prov.apiKey, ...secretos()], stack: false, largo: 200 })})`;
           registrarLlamada(payload, t0, medidor.m.usage, medidor.m.finish, ` · cortado: ${motivo}${diag}`);
-          if (!res.destroyed) res.write(`data: ${JSON.stringify({ error: `Se interrumpió la respuesta del proveedor (${motivo}).` })}\n\n`);
+          if (!res.destroyed) res.write(`\n\ndata: ${JSON.stringify({ error: `Se interrumpió la respuesta del proveedor (${motivo}).` })}\n\n`);
         } finally {
           clearTimeout(idle);
           if (!res.destroyed && !res.writableEnded) res.end();
@@ -1331,7 +1338,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   server.listen(cfg.port, "127.0.0.1", () => {
     const scheme = certs ? "https" : "http";
     console.log(`Yupana listo en ${scheme}://localhost:${cfg.port}`);
-    console.log(`Proveedor: ${cfg.host} · modelo: ${cfg.model} · máx. salida ${cfg.maxTokens} · key ${cfg.apiKey ? "cargada" : "FALTA (conéctala desde el botón «Modelo» del panel)"}`);
+    if (cfg.urlInvalida) console.log(`Aviso: la URL del proveedor (LLM_BASE_URL) no es válida: tiene que empezar con https:// (o http://localhost para un modelo en tu PC). Corrígela desde el botón «Modelo» del panel.`);
+    console.log(`Proveedor: ${cfg.host || "sin URL válida"} · modelo: ${cfg.model} · máx. salida ${cfg.maxTokens} · key ${cfg.apiKey ? "cargada" : "FALTA (conéctala desde el botón «Modelo» del panel)"}`);
     if (!certs) console.log("Aviso: sin certificados HTTPS. Ejecuta 'npm run certs' (Excel exige HTTPS).");
     console.log("Deja esta ventana abierta mientras uses el complemento. Aquí verás el tiempo y los tokens de cada llamada.");
     try { asegurarTrabajo(cfg.trabajoDir); } catch (e) { console.log("Aviso: no pude crear la carpeta de trabajo " + cfg.trabajoDir + ": " + e.message); }

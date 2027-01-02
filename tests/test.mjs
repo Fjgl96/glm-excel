@@ -898,3 +898,37 @@ test("un finish_reason inventado por el proveedor no llega a la bitácora ni a l
     assert.ok(!consola.join("\n").includes(MARCA));
   } finally { console.log = log; s.close(); }
 });
+
+test("si el proveedor corta a mitad de una línea JSON, el aviso de error llega en su propio evento y el agente rechaza la respuesta", async () => {
+  const cfg = { ...getConfig({ LLM_BASE_URL: "https://ejemplo.test/v1", LLM_API_KEY: "k", LLM_MODEL: "glm-x" }), esperar: async () => {} };
+  // Sin error: el flujo termina con medio JSON y sin salto de línea.
+  const mitad = async () => sse([ev({ choices: [{ delta: { content: "Hola" } }] }), 'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"c1","function":{"name":"escribir","arguments":"{\\"ran']);
+  // Con error: el proveedor se cae a mitad de la línea.
+  const caida = async () => new Response(new ReadableStream({ start(c) { c.enqueue(enc.encode('data: {"choices":[{"delta":{"content":"Ho')); c.error(new Error("socket hang up")); } }), { status: 200, headers: { "content-type": "text/event-stream" } });
+  const log = console.log; console.log = () => {};
+  try {
+    for (const [nombre, f, patron] of [["cierre", mitad, /incompleta/], ["excepción", caida, /Se interrumpió/]]) {
+      const s = await levantar(cfg, f);
+      try {
+        const cuerpo = await (await fetchReal(base(s) + "/api/chat", { method: "POST", body: JSON.stringify({ messages: [{ role: "user", content: "hola" }], stream: true }) })).text();
+        const linea = cuerpo.split(/\r?\n/).find((l) => l.startsWith("data: {\"error\""));
+        assert.ok(linea && patron.test(linea), `${nombre}: el aviso queda en una línea propia: ${JSON.stringify(cuerpo.slice(-300))}`);
+        await assert.rejects(A.llamarModelo([{ role: "user", content: "hola" }], { stream: true, baseUrl: base(s), fetch: fetchReal }), patron, nombre);
+      } finally { s.close(); }
+    }
+  } finally { console.log = log; }
+});
+
+test("una URL del proveedor mal formada no tumba el servidor: queda marcada y el panel recibe un mensaje claro", async () => {
+  let cfg;
+  assert.doesNotThrow(() => { cfg = getConfig({ LLM_BASE_URL: "esto no es una url", LLM_API_KEY: "k", LLM_MODEL: "m" }); });
+  assert.equal(cfg.urlInvalida, true); assert.equal(cfg.host, "");
+  const s = await levantar({ ...cfg, esperar: async () => {} }, async () => { throw new Error("no debería llamar"); });
+  try {
+    const r = await fetchReal(base(s) + "/api/chat", { method: "POST", body: JSON.stringify({ messages: [{ role: "user", content: "hola" }] }) });
+    assert.equal(r.status, 500);
+    assert.match((await r.json()).error, /URL del proveedor no es válida.*«Modelo»/);
+    const c = await (await fetchReal(base(s) + "/api/config")).json();
+    assert.equal(typeof c.baseUrl, "string");
+  } finally { s.close(); }
+});
