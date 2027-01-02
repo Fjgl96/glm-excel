@@ -45,7 +45,7 @@
       '<div class="cf-barra"><strong id="cfTitulo">Conecta tu modelo</strong><span class="espacio"></span>' +
       '<button type="button" id="cfCerrar" class="sec chico" title="Cerrar" aria-label="Cerrar">×</button></div>' +
       '<form id="cfForm" class="cf-form" novalidate>' +
-      '<p class="muted cf-intro">Yupana es gratis: usa tu propia cuenta de IA. La key se guarda solo en tu PC, en el archivo .env.</p>' +
+      '<p id="cfIntro" class="muted cf-intro">Yupana es gratis: usa tu propia cuenta de IA. La key se guarda solo en tu PC.</p>' +
       '<label for="cfProveedor">Proveedor</label>' +
       '<select id="cfProveedor">' + PROVEEDORES.map(function (p) { return '<option value="' + p.id + '">' + p.nombre + "</option>"; }).join("") + "</select>" +
       '<p id="cfNota" class="muted cf-nota"></p>' +
@@ -94,7 +94,7 @@
     var host = "";
     try { host = new URL($("cfUrl").value.trim()).host; } catch (e) { /* URL incompleta */ }
     var local = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
-    $("cfKey").placeholder = local ? "No hace falta para un modelo en tu PC" : (c.hasKey && host && host === c.provider ? (c.keyProtegida ? "Ya hay una key guardada y cifrada en esta PC; déjalo vacío para mantenerla" : "Ya hay una key guardada; déjalo vacío para mantenerla") : "Pega aquí tu API key");
+    $("cfKey").placeholder = local ? "No hace falta para un modelo en tu PC" : (c.hasKey && host && host === c.provider ? (c.keyProtegida ? (c.proteccionKey === "dpapi" ? "Ya hay una key guardada y cifrada en esta PC; déjalo vacío para mantenerla" : "Ya hay una key guardada y protegida en esta PC; déjalo vacío para mantenerla") : "Ya hay una key guardada; déjalo vacío para mantenerla") : "Pega aquí tu API key");
   }
 
   function notaEsfuerzo() { $("cfNotaEsfuerzo").textContent = NOTAS_ESFUERZO[$("cfEsfuerzo").value] || ""; }
@@ -157,6 +157,10 @@
     $("cfUrl").value = c.baseUrl || p.url;
     $("cfModelo").value = c.model || p.modelo;
     $("cfTitulo").textContent = c.hasKey ? "Tu modelo" : "Conecta tu modelo";
+    $("cfIntro").textContent = "Yupana es gratis: usa tu propia cuenta de IA. " + (c.proteccionKey === "dpapi"
+      ? "La key se guarda solo en tu PC, cifrada para tu usuario de Windows."
+      : c.proteccionKey === "archivo" ? "La key se guarda solo en tu PC, en un archivo que solo tu usuario puede leer."
+      : "La key se guarda solo en tu PC, en el archivo .env.");
     ponerAvanzado(c.avanzado);
     avisoEsfuerzo(c.avisoEsfuerzo || "");
     actualizarPlaceholderKey();

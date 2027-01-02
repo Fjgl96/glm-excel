@@ -8,7 +8,8 @@ Las versiones más nuevas van primero. Cada cambio de comportamiento del agente 
 
 - El botón **Modelo** guarda la key en `%APPDATA%\Yupana\key.json`, cifrada con la protección de datos de Windows: solo tu usuario, en esa PC, la puede descifrar. El `.env` queda con la URL y el modelo. Word y PowerPoint la usan igual que antes.
 - Al arrancar, si el `.env` todavía trae la key, la pasa a ese archivo y la borra del `.env` solo después de leerla de vuelta. Si no puede, la deja y lo dice en la ventana.
-- Si el cifrado falla al guardar, la key queda en el `.env` y el panel lo avisa. Una key puesta a mano en `.env` o en el entorno sigue valiendo y manda.
+- Si el cifrado falla al guardar, no se guarda nada (tampoco en el `.env`) y el panel lo dice: la key nunca cae al texto plano sin que la persona lo pida. El llavero y el `.env` se guardan juntos: si uno falla, o una variable de entorno no deja usar la key, los dos vuelven a como estaban y la configuración activa no cambia. Una key puesta a mano en `.env` o en el entorno sigue valiendo y manda.
+- El panel dice cómo se guarda la key en esa PC: cifrada para el usuario de Windows, en un archivo que solo el usuario lee, o en el `.env`.
 
 **Un solo proceso y una sola ventana para Excel, Word y PowerPoint** (etapa 3 del roadmap):
 

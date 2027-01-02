@@ -58,6 +58,13 @@ export function entornoExcel(raiz = ROOT, entorno = process.env, llavero = llave
   return cargarEntorno({ raiz, entorno, compartir: false, llavero });
 }
 
+// Cómo guarda la key esta PC: "dpapi" (cifrada para el usuario de Windows), "archivo" (solo el usuario la lee) o ""
+// (sin llavero: va al .env). El panel lo dice con esas palabras.
+export function proteccionDelLlavero(cfg = {}) {
+  const ll = cfg.llavero === undefined ? llaveroPorDefecto() : cfg.llavero;
+  return ll && ll.archivo ? ll.tipo : "";
+}
+
 // Al arrancar: si el .env todavía trae la key en texto plano, la pasa al llavero y la borra del .env (solo después
 // de leerla de vuelta). Si no se puede, la deja donde está y lo dice. Devuelve la configuración ya cargada.
 export function prepararConfig({ raiz = ROOT, llavero = llaveroPorDefecto(), log = console.log } = {}) {
@@ -955,7 +962,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
       if (url.pathname === "/api/config" && req.method === "GET") {
         const py = await Promise.race([detectarPython(cfg), new Promise((r) => setTimeout(() => r({ detectando: true }), 3000))]);
         return send(res, 200, {
-          model: cfg.model, provider: cfg.host, baseUrl: cfg.baseUrl, hasKey: Boolean(cfg.apiKey), keyProtegida: cfg.keyProtegida,
+          model: cfg.model, provider: cfg.host, baseUrl: cfg.baseUrl, hasKey: Boolean(cfg.apiKey), keyProtegida: cfg.keyProtegida, proteccionKey: proteccionDelLlavero(cfg),
           // Si alguna variable de entorno manda sobre el .env, lo que se guarde desde el panel no tendría efecto.
           envManda: CLAVES_PANEL.some((k) => process.env[k] !== undefined && process.env[k] !== ""), effort: cfg.sendEffort, maxTokens: cfg.maxTokens, version: VERSION,
           avanzado: cfg.avanzado, avanzadoEnvManda: CLAVES_AVANZADO.some((k) => process.env[k] !== undefined && process.env[k] !== ""),
@@ -991,28 +998,48 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         let avanzado = null;
         try { datos = validarConfigPanel(input, cfg); if (input.avanzado) avanzado = validarAvanzado(input.avanzado); } catch (e) { return send(res, 400, { error: e.message }); }
         const envFile = cfg.envFile || path.join(ROOT, ".env");
-        // La key va al llavero (cifrada) y el .env queda sin ella. Si el llavero no está disponible o falla, va al .env
-        // como antes, y se avisa.
+        // La key va al llavero (cifrada) y el .env queda sin ella. El llavero y el .env se guardan como una sola
+        // operación: antes se copian los dos, y si algo falla (el cifrado, el .env, o una variable de entorno que no
+        // deja usar la key) se vuelven los dos a como estaban y la configuración activa no cambia.
+        // Si el cifrado falla, no se guarda nada: la key nunca cae al .env en texto plano sin que la persona lo pida.
         const llavero = cfg.llavero === undefined ? llaveroPorDefecto() : cfg.llavero;
-        let keyEnEnv = datos.apiKey;
-        let avisoLlavero;
-        if (llavero && llavero.archivo && datos.apiKey) {
-          try { llavero.guardar({ baseUrl: datos.baseUrl, apiKey: datos.apiKey }); keyEnEnv = ""; }
+        const conLlavero = Boolean(llavero && llavero.archivo && datos.apiKey);
+        const limpiar = (e, largo = 160) => errorDiagnostico(e, { secretos: [datos.apiKey, ...secretos()], stack: false, largo });
+        let copiaEnv = null, copiaLlavero = null;
+        try {
+          copiaEnv = fs.existsSync(envFile) ? fs.readFileSync(envFile, "utf8") : null;
+          if (conLlavero) copiaLlavero = llavero.respaldo();
+        } catch (e) { return send(res, 500, { error: "No pude leer la configuración actual para guardarla con seguridad: " + limpiar(e) + ". No cambié nada." }); }
+        const volverAtras = () => {
+          const fallas = [];
+          try { if (copiaEnv === null) fs.rmSync(envFile, { force: true }); else { fs.writeFileSync(envFile + ".tmp", copiaEnv, "utf8"); fs.renameSync(envFile + ".tmp", envFile); } } catch (e) { fallas.push(".env: " + limpiar(e, 80)); }
+          try { if (conLlavero) llavero.restaurar(copiaLlavero); } catch (e) { fallas.push("key: " + limpiar(e, 80)); }
+          if (fallas.length) bit.escribir({ tipo: "config_vuelta_atras", nivel: "error", error: fallas.join(" · ") });
+          return fallas.length === 0;
+        };
+        if (conLlavero) {
+          try { llavero.guardar({ baseUrl: datos.baseUrl, apiKey: datos.apiKey }); }
           catch (e) {
-            avisoLlavero = "No pude guardar la key cifrada (" + recortar(errorDiagnostico(e, { secretos: [datos.apiKey], stack: false, largo: 120 }), 120) + "): quedó en el archivo .env.";
-            bit.escribir({ tipo: "llavero_error", nivel: "aviso", error: errorDiagnostico(e, { secretos: [datos.apiKey, ...secretos()], stack: false, largo: 200 }) });
+            bit.escribir({ tipo: "llavero_error", nivel: "aviso", error: limpiar(e, 200) });
+            return send(res, 500, { error: "No pude guardar la key cifrada en esta PC (" + recortar(limpiar(e, 120), 120) + "). No guardé nada y tu configuración anterior sigue igual. Vuelve a intentarlo en un momento." });
           }
         }
         try {
-          escribirEnv(envFile, { LLM_BASE_URL: datos.baseUrl, LLM_API_KEY: keyEnEnv, LLM_MODEL: datos.model, ...(avanzado ? cambiosAvanzado(avanzado) : {}) }, path.join(ROOT, ".env.example"));
-        } catch (e) { return send(res, 500, { error: "No pude guardar el archivo .env: " + e.message }); }
-        const nuevo = getConfig(entornoExcel(path.dirname(envFile), process.env, llavero));
+          escribirEnv(envFile, { LLM_BASE_URL: datos.baseUrl, LLM_API_KEY: conLlavero ? "" : datos.apiKey, LLM_MODEL: datos.model, ...(avanzado ? cambiosAvanzado(avanzado) : {}) }, path.join(ROOT, ".env.example"));
+        } catch (e) {
+          const ok = volverAtras();
+          return send(res, 500, { error: "No pude guardar el archivo .env: " + limpiar(e) + (ok ? ". No cambié nada." : ". No pude volver todo atrás: revisa la configuración desde «Modelo».") });
+        }
+        let nuevo;
+        try { nuevo = getConfig(entornoExcel(path.dirname(envFile), process.env, llavero)); }
+        catch (e) { volverAtras(); return send(res, 500, { error: "No pude leer la configuración recién guardada: " + limpiar(e) + ". Dejé la anterior." }); }
         // Una variable de entorno puede mandar sobre el .env: si apunta a otro proveedor o a una URL que no sirve, la
-        // key recién guardada no se usa con ella. Se avisa y se sigue con la configuración anterior.
-        if (nuevo.urlInvalida || nuevo.sinKeyPorProveedor) {
+        // key recién guardada no se usa con ella. Se vuelve atrás y se sigue con la configuración anterior.
+        if (nuevo.urlInvalida || nuevo.sinKeyPorProveedor || (datos.apiKey && !nuevo.apiKey)) {
+          volverAtras();
           return send(res, 409, { error: nuevo.urlInvalida
-            ? "Guardé el .env, pero la variable de entorno LLM_BASE_URL tiene una URL que no sirve (tiene que ser https://). Quítala o corrígela y reinicia Yupana."
-            : "Guardé el .env, pero la variable de entorno LLM_BASE_URL apunta a otro proveedor, así que no uso esta key con él. Quita esa variable o pon también LLM_API_KEY en el entorno, y reinicia Yupana." });
+            ? "No guardé el cambio: la variable de entorno LLM_BASE_URL tiene una URL que no sirve (tiene que ser https://). Quítala o corrígela y reinicia Yupana. Tu configuración anterior sigue igual."
+            : "No guardé el cambio: la variable de entorno LLM_BASE_URL apunta a otro proveedor, así que esta key no se usaría con él. Quita esa variable o pon también LLM_API_KEY en el entorno, y reinicia Yupana. Tu configuración anterior sigue igual." });
         }
         for (const k of CAMPOS_PROVEEDOR) cfg[k] = nuevo[k];
         sinFotos.clear();
@@ -1021,9 +1048,9 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         bit.escribir({ tipo: "config_guardada", proveedor: cfg.host, modelo: cfg.model, env_manda: envManda || avanzadoManda || undefined,
           avanzado: avanzado ? { temperatura: avanzado.temperatura || undefined, max_tokens: avanzado.maxTokens || undefined, esfuerzo: avanzado.esfuerzo || undefined } : undefined });
         console.log(`[${hora()}] Configuración guardada desde el panel · ${cfg.model} en ${cfg.host}`);
-        return send(res, 200, { ok: true, model: cfg.model, provider: cfg.host, baseUrl: cfg.baseUrl, hasKey: Boolean(cfg.apiKey), keyProtegida: cfg.keyProtegida, avanzado: cfg.avanzado,
+        return send(res, 200, { ok: true, model: cfg.model, provider: cfg.host, baseUrl: cfg.baseUrl, hasKey: Boolean(cfg.apiKey), keyProtegida: cfg.keyProtegida, proteccionKey: proteccionDelLlavero(cfg), avanzado: cfg.avanzado,
           avisoEsfuerzo: await avisoDeEsfuerzo(),
-          aviso: envManda || avanzadoManda ? "Se guardó en .env, pero una variable de entorno de Windows manda sobre él. Bórrala para que este cambio tenga efecto." : avisoLlavero });
+          aviso: envManda || avanzadoManda ? "Se guardó, pero una variable de entorno de Windows manda sobre el .env. Bórrala para que este cambio tenga efecto." : undefined });
       }
 
       // ----- Archivos y fotos (carpeta de trabajo) -----

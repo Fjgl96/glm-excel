@@ -7,8 +7,8 @@ import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { createHandler, getConfig, loadEnv, prepararConfig, entornoExcel } from "../server.mjs";
-import { crearLlavero, protectorDelSistema } from "../core/llavero-node.mjs";
+import { createHandler, getConfig, loadEnv, prepararConfig, entornoExcel, proteccionDelLlavero } from "../server.mjs";
+import { crearLlavero, protectorDelSistema, keyPara } from "../core/llavero-node.mjs";
 
 const fetchReal = globalThis.fetch;
 const tmp = (p = "yupana-llave-") => fs.mkdtempSync(path.join(os.tmpdir(), p));
@@ -50,22 +50,77 @@ test("POST /api/config guarda la key en el llavero, no en el .env, y la usa en c
   } finally { await cerrar(s); }
 });
 
-test("POST /api/config: si el llavero falla, la key queda en el .env y se avisa sin mostrarla", async () => {
+test("POST /api/config: si el cifrado falla no guarda nada, ni en el .env, y lo dice sin mostrar la key", async () => {
   const d = tmp();
   const envFile = path.join(d, ".env");
-  fs.writeFileSync(envFile, "LLM_API_KEY=\n");
-  const llavero = { archivo: "/no/existe/key.json", guardar: ({ apiKey }) => { throw new Error("PowerShell no respondió con " + apiKey); }, leer: () => null };
+  fs.writeFileSync(envFile, "LLM_BASE_URL=https://api.z.ai/api/paas/v4\nLLM_API_KEY=\n");
+  const antes = fs.readFileSync(envFile, "utf8");
+  const llavero = { archivo: "/no/existe/key.json", tipo: "dpapi", respaldo: () => null, restaurar: () => {}, guardar: ({ apiKey }) => { throw new Error("PowerShell no respondió con " + apiKey); }, leer: () => null };
   const cfg = { ...getConfig({}), envFile, llavero };
   const s = await levantar(cfg, async () => new Response("{}", { status: 200 }));
   try {
     const r = await post(base(s) + "/api/config", { baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat", apiKey: "sk-secreta" });
     const j = await r.text();
-    assert.equal(r.status, 200, j);
+    assert.equal(r.status, 500, j);
     assert.ok(!j.includes("sk-secreta"), "el aviso no trae la key");
-    assert.match(JSON.parse(j).aviso, /quedó en el archivo \.env/);
-    assert.equal(loadEnv(envFile).LLM_API_KEY, "sk-secreta");
-    assert.equal(cfg.keyProtegida, false);
+    assert.match(JSON.parse(j).error, /No guardé nada/);
+    assert.equal(fs.readFileSync(envFile, "utf8"), antes, "el .env queda como estaba: la key no cae en texto plano");
+    assert.equal(cfg.baseUrl, "https://api.z.ai/api/paas/v4", "la configuración activa no cambia");
   } finally { await cerrar(s); }
+});
+
+test("POST /api/config: si el .env no se puede escribir, el llavero vuelve a como estaba", async () => {
+  const envFile = path.join(tmp(), "no-existe", ".env");
+  const llavero = llaveroNuevo();
+  llavero.guardar({ baseUrl: "https://api.z.ai/api/paas/v4", apiKey: "sk-anterior" });
+  const cfg = { ...getConfig({}), envFile, llavero };
+  const s = await levantar(cfg, async () => new Response("{}", { status: 200 }));
+  try {
+    const r = await post(base(s) + "/api/config", { baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat", apiKey: "sk-nueva" });
+    const j = await r.text();
+    assert.equal(r.status, 500, j);
+    assert.match(JSON.parse(j).error, /No cambié nada/);
+    assert.ok(!j.includes("sk-nueva"));
+    assert.equal(keyPara(llavero, "https://api.z.ai").apiKey, "sk-anterior");
+    assert.equal(keyPara(llavero, "https://api.deepseek.com").apiKey, "");
+  } finally { await cerrar(s); }
+});
+
+test("POST /api/config: una LLM_BASE_URL del entorno de otro proveedor hace volver atrás todo, con 409", async () => {
+  const d = tmp();
+  const envFile = path.join(d, ".env");
+  fs.writeFileSync(envFile, "LLM_BASE_URL=https://api.z.ai/api/paas/v4\nLLM_API_KEY=\n");
+  const antes = fs.readFileSync(envFile, "utf8");
+  const llavero = llaveroNuevo();
+  llavero.guardar({ baseUrl: "https://api.z.ai/api/paas/v4", apiKey: "sk-anterior" });
+  const cfg = { ...getConfig(entornoExcel(d, {}, llavero)), envFile, llavero };
+  assert.equal(cfg.apiKey, "sk-anterior");
+  const previo = process.env.LLM_BASE_URL;
+  process.env.LLM_BASE_URL = "https://openrouter.ai/api/v1";
+  const s = await levantar(cfg, async () => new Response("{}", { status: 200 }));
+  try {
+    const r = await post(base(s) + "/api/config", { baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat", apiKey: "sk-nueva" });
+    const j = await r.text();
+    assert.equal(r.status, 409, j);
+    assert.match(JSON.parse(j).error, /configuración anterior sigue igual/);
+    assert.equal(fs.readFileSync(envFile, "utf8"), antes);
+    assert.equal(keyPara(llavero, "https://api.z.ai").apiKey, "sk-anterior");
+    assert.equal(cfg.apiKey, "sk-anterior", "la configuración activa no cambia");
+  } finally {
+    if (previo === undefined) delete process.env.LLM_BASE_URL; else process.env.LLM_BASE_URL = previo;
+    await cerrar(s);
+  }
+});
+
+test("GET /api/config dice cómo guarda la key esta PC, para que el panel lo diga con esas palabras", async () => {
+  const cfg = { ...getConfig({}), llavero: llaveroNuevo() };
+  const s = await levantar(cfg, async () => new Response("{}", { status: 200 }));
+  try {
+    const c = await (await fetchReal(base(s) + "/api/config")).json();
+    assert.equal(c.proteccionKey, "archivo");
+  } finally { await cerrar(s); }
+  assert.equal(proteccionDelLlavero({ llavero: null }), "");
+  assert.equal(proteccionDelLlavero({ llavero: { archivo: "x", tipo: "dpapi" } }), "dpapi");
 });
 
 test("prepararConfig mueve la key del .env al llavero al arrancar y la configuración sigue igual", () => {
@@ -94,4 +149,15 @@ test("sin llavero (pruebas, o carpeta de configuración ausente) todo sigue como
   const sin = crearLlavero({ carpeta: "", protector: protectorDelSistema("linux") });
   assert.equal(prepararConfig({ raiz, llavero: sin, log: () => {} }).apiKey, "sk-plana");
   assert.ok(fs.readFileSync(path.join(raiz, ".env"), "utf8").includes("sk-plana"));
+});
+
+test("prepararConfig: si la migración falla, la ventana lo dice sin mostrar la key y el .env queda igual", () => {
+  const raiz = tmp();
+  fs.writeFileSync(path.join(raiz, ".env"), "LLM_BASE_URL=https://api.deepseek.com/v1\nLLM_API_KEY=sk-plana-secreta\n");
+  const llavero = { archivo: "/x/key.json", tipo: "dpapi", guardar: ({ apiKey }) => { throw new Error("DPAPI falló con " + apiKey); }, leer: () => null };
+  const lineas = [];
+  const cfg = prepararConfig({ raiz, llavero, log: (m) => lineas.push(m) });
+  assert.equal(cfg.apiKey, "sk-plana-secreta");
+  assert.ok(lineas.some((l) => /La key sigue en el \.env/.test(l)));
+  assert.ok(lineas.every((l) => !l.includes("sk-plana-secreta")), lineas.join(" | "));
 });
