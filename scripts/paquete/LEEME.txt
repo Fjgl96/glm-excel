@@ -7,6 +7,8 @@ Yupana para Windows: Excel, Word y PowerPoint
    crea los accesos directos de Excel, Word y PowerPoint, y abre Excel.
 3. En el panel de Yupana elige tu proveedor, pega tu API key y pulsa
    "Probar conexión". Las tres aplicaciones usan esa misma configuración.
+4. Una sola ventana negra "Yupana" atiende Excel, Word y PowerPoint. Déjala
+   abierta mientras los uses; cualquiera de los accesos directos la abre.
 
 Necesitas Windows con Microsoft 365 de escritorio y Node.js (el instalador
 ofrece instalarlo). Ayuda y código: https://github.com/Fjgl96/glm-excel

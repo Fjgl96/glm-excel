@@ -1315,44 +1315,67 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
   };
 }
 
-function loadCerts() {
+export function loadCerts() {
   const dir = path.join(os.homedir(), ".office-addin-dev-certs");
   const key = path.join(dir, "localhost.key"), cert = path.join(dir, "localhost.crt");
   if (fs.existsSync(key) && fs.existsSync(cert)) return { key: fs.readFileSync(key), cert: fs.readFileSync(cert) };
   return null;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  // Un error inesperado se registra pero no tumba el servidor.
-  process.on("uncaughtException", (e) => console.error("Error no controlado:", e?.message || e));
-  process.on("unhandledRejection", (e) => console.error("Promesa rechazada:", e?.message || e));
-  const cfg = getConfig();
-  const certs = loadCerts();
-  const handler = createHandler(cfg);
-  const server = certs ? https.createServer(certs, handler) : http.createServer(handler);
-  server.on("error", (e) => {
-    if (e.code === "EADDRINUSE") console.error(`El puerto ${cfg.port} ya está en uso: probablemente el servidor ya está abierto en otra ventana.`);
-    else console.error(e);
-    process.exit(1);
+// Arranque: abre el servidor y escucha en cfg.port (3000). Lo usan «npm run solo-excel» y el lanzador de Yupana
+// (yupana.mjs), que abre Excel, Word y PowerPoint en un solo proceso, cada uno en su puerto: así cada panel sigue
+// en su propio origen y no puede usar la API de otra app (Python, archivos y memoria quedan solo para Excel).
+// Nunca cierra el proceso: devuelve { error } con el mensaje para la persona, o { server, handler } al escuchar.
+export function arrancar({ cfg, certs, crearServidor, log = console.log } = {}) {
+  // Nada de esto lanza: un .env ilegible, un certificado dañado o un puerto inválido vuelven como { error }.
+  const motivo = (e) => String((e && e.message) || e).split("\n")[0];
+  let handler, server;
+  try {
+    if (!cfg) cfg = getConfig();
+    if (certs === undefined) certs = loadCerts();
+    handler = createHandler(cfg);
+    server = crearServidor ? crearServidor(handler) : certs ? https.createServer(certs, handler) : http.createServer(handler);
+  } catch (e) { return Promise.resolve({ error: "No pude abrir el servidor de Excel (¿certificado dañado? Ejecuta «npm run certs»): " + motivo(e) }); }
+  return new Promise((resolver) => {
+    server.once("error", (e) => resolver({ error: e.code === "EADDRINUSE"
+      ? `El puerto ${cfg.port} ya está en uso: probablemente Yupana ya está abierto en otra ventana.`
+      : "No pude abrir el servidor de Excel: " + e.message }));
+    try { server.listen(cfg.port, "127.0.0.1", escuchando); }
+    catch (e) { resolver({ error: `No pude abrir el servidor de Excel en el puerto ${cfg.port}: ` + motivo(e) }); }
+    function escuchando() {
+      const scheme = certs ? "https" : "http";
+      log(`Yupana para Excel listo en ${scheme}://localhost:${server.address().port}`);
+      if (cfg.urlInvalida) log(`Aviso: la URL del proveedor (LLM_BASE_URL) no es válida: tiene que empezar con https:// (o http://localhost para un modelo en tu PC). Corrígela desde el botón «Modelo» del panel.`);
+      log(`Proveedor: ${cfg.host || "sin URL válida"} · modelo: ${cfg.model} · máx. salida ${cfg.maxTokens} · key ${cfg.apiKey ? "cargada" : "FALTA (conéctala desde el botón «Modelo» del panel)"}`);
+      if (!certs && !crearServidor) log("Aviso: sin certificados HTTPS. Ejecuta 'npm run certs' (Excel exige HTTPS).");
+      try { asegurarTrabajo(cfg.trabajoDir); } catch (e) { log("Aviso: no pude crear la carpeta de trabajo " + cfg.trabajoDir + ": " + e.message); }
+      detectarPython(cfg).then((py) => {
+        if (py.disponible) {
+          const libs = Object.entries(py.libs || {}).map(([k, v]) => `${k} ${v ? "sí" : "no"}`).join(", ");
+          log(`Python ${py.version}: ${py.exe} (${libs})`);
+        } else log("Python: no encontrado. " + AYUDA_PYTHON);
+        log(`Archivos y resultados: ${cfg.trabajoDir} · fotos: ${cfg.imagenes === "no" ? "con ver_imagen" : "dentro del mensaje a " + cfg.model} · visión: ${cfg.visionModels.join(" → ")}`);
+        log(`Conocimiento: ${listarGuias().length} guías de Excel · ${listarSkills().length} skills`);
+        handler.bitacora.escribir({ tipo: "inicio", puerto: cfg.port, https: !!certs, proveedor: cfg.host, modelo: cfg.model, key: !!cfg.apiKey, vision: cfg.visionModels,
+          fotos: cfg.imagenes, python: py.disponible ? py.version : null, guias: listarGuias().length, skills: listarSkills().length, node: process.version, plataforma: process.platform });
+        if (handler.bitacora.dir) log(`Logs: ${handler.bitacora.dir} (nivel ${handler.bitacora.nivel}; resumen con «npm run logs»)`);
+      });
+      resolver({ server, handler });
+    }
   });
-  server.listen(cfg.port, "127.0.0.1", () => {
-    const scheme = certs ? "https" : "http";
-    console.log(`Yupana listo en ${scheme}://localhost:${cfg.port}`);
-    if (cfg.urlInvalida) console.log(`Aviso: la URL del proveedor (LLM_BASE_URL) no es válida: tiene que empezar con https:// (o http://localhost para un modelo en tu PC). Corrígela desde el botón «Modelo» del panel.`);
-    console.log(`Proveedor: ${cfg.host || "sin URL válida"} · modelo: ${cfg.model} · máx. salida ${cfg.maxTokens} · key ${cfg.apiKey ? "cargada" : "FALTA (conéctala desde el botón «Modelo» del panel)"}`);
-    if (!certs) console.log("Aviso: sin certificados HTTPS. Ejecuta 'npm run certs' (Excel exige HTTPS).");
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // Igual que el lanzador (yupana.mjs): una excepción que nadie atrapó deja el proceso en un estado desconocido, así
+  // que se anota una línea sin la pila y se cierra con código 1. Los errores de cada pedido se atrapan en el handler.
+  const cerrar = (tipo) => (e) => {
+    console.error(`Yupana para Excel se detuvo por un error inesperado (${tipo}): ${String((e && e.message) || e).split("\n")[0]}`);
+    process.exit(1);
+  };
+  process.on("uncaughtException", cerrar("excepción"));
+  process.on("unhandledRejection", cerrar("promesa rechazada"));
+  arrancar().then((r) => {
+    if (r.error) { console.error(r.error); process.exit(1); }
     console.log("Deja esta ventana abierta mientras uses el complemento. Aquí verás el tiempo y los tokens de cada llamada.");
-    try { asegurarTrabajo(cfg.trabajoDir); } catch (e) { console.log("Aviso: no pude crear la carpeta de trabajo " + cfg.trabajoDir + ": " + e.message); }
-    detectarPython(cfg).then((py) => {
-      if (py.disponible) {
-        const libs = Object.entries(py.libs || {}).map(([k, v]) => `${k} ${v ? "sí" : "no"}`).join(", ");
-        console.log(`Python ${py.version}: ${py.exe} (${libs})`);
-      } else console.log("Python: no encontrado. " + AYUDA_PYTHON);
-      console.log(`Archivos y resultados: ${cfg.trabajoDir} · fotos: ${cfg.imagenes === "no" ? "con ver_imagen" : "dentro del mensaje a " + cfg.model} · visión: ${cfg.visionModels.join(" → ")}`);
-      console.log(`Conocimiento: ${listarGuias().length} guías de Excel · ${listarSkills().length} skills`);
-      handler.bitacora.escribir({ tipo: "inicio", puerto: cfg.port, https: !!certs, proveedor: cfg.host, modelo: cfg.model, key: !!cfg.apiKey, vision: cfg.visionModels,
-        fotos: cfg.imagenes, python: py.disponible ? py.version : null, guias: listarGuias().length, skills: listarSkills().length, node: process.version, plataforma: process.platform });
-      if (handler.bitacora.dir) console.log(`Logs: ${handler.bitacora.dir} (nivel ${handler.bitacora.nivel}; resumen con «npm run logs»)`);
-    });
   });
 }
