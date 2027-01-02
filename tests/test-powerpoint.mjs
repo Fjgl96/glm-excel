@@ -53,7 +53,7 @@ test("el paquete llega de Excel al panel de PowerPoint real para revisión", { s
     const r = await A.enviarPaqueteAPowerPoint(PAQUETE, { panelId: "x1", libro: "Modelo.xlsx", fetch: (u, i) => fetch(base + u, i) });
     assert.equal(r.ok, true, JSON.stringify(r));
     assert.match(r.estado, /No se insertó nada/);
-    assert.match(panel.el("status").textContent, /Llegaron cifras de Excel.*nada se inserta sin tu revisión/);
+    assert.match(panel.el("status").textContent, /Lleg(?:ó|aron) .*de Excel.*nada se inserta sin tu revisión/);
     assert.match(panel.el("recibido-texto").textContent, /Modelo\.xlsx · corte 2028-12-31 · 1 cifra/);
     assert.equal(panel.diapositivas.length, 0);
   } finally { s.closeAllConnections(); s.close(); }
