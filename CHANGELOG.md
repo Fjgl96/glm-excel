@@ -23,6 +23,21 @@ Instalación en dos pasos:
   - El máximo de tokens elegido es la base de cada paso del agente; si el modelo se corta dos veces, sube al doble (hasta 65536, o se queda en tu valor si ya es mayor).
 - Las ayudas de error sobre la key, el proveedor o el nombre del modelo mandan al botón **Modelo** y ya no a editar el `.env` y reiniciar el servidor.
 - Rutas nuevas del servidor: `POST /api/config` (guarda solo `LLM_BASE_URL`, `LLM_API_KEY` y `LLM_MODEL`, y respeta el resto del `.env`) y `POST /api/config/probar`. Las dos aceptan solo pedidos del panel, como el resto.
+- **Base común yupana-core** (carpeta `core/`): la lectura y escritura del `.env`, la validación de «Modelo» y el reintento ante 429 y 5xx ahora vienen de [yupana-core](https://github.com/Fjgl96/yupana-core), la misma copia que usan Word, PowerPoint y el navegador. Cambios que trae:
+  - El `.env` reconoce `export CLAVE=valor`, ignora nombres que no son claves válidas y quita la marca BOM de forma explícita. Si el archivo existe pero no se puede leer, el servidor avisa con un error en lugar de arrancar como si estuviera vacío.
+  - Al guardar desde «Modelo», una clave repetida en el `.env` queda en una sola línea, así lo que se lee después es lo que se guardó. La escritura es atómica.
+  - Los errores del proveedor se limpian de la key en cuanto se leen, antes de llegar al panel, la consola o la bitácora. Lo mismo el error general del servidor.
+  - Detener corta en el acto la espera de un reintento.
+  - Cada pedido al modelo se queda con el proveedor y la key que había al empezar, también en sus reintentos: si se guarda otro en «Modelo» mientras tanto, solo lo usan los pedidos nuevos.
+  - Si el proveedor corta la respuesta ya empezada, el panel recibe un motivo fijo («se cortó la conexión», «dejó de enviar datos») y nunca el texto del error; la bitácora guarda el diagnóstico sin la key. Un error inesperado del servidor tampoco devuelve la key.
+  - La configuración al arrancar y al guardar en «Modelo» sale de `cargarEntorno` del core: una `LLM_BASE_URL` del entorno que apunta a otro proveedor no se lleva la key del `.env`, y una URL http fuera de la PC no recibe key. Si al guardar una variable de entorno lo impide, «Modelo» lo avisa y sigue la configuración anterior.
+  - La configuración del pedido se toma al entrar, antes de leer su cuerpo. Lo que se recuerda de cada modelo (que no acepta fotos o esfuerzo) se guarda por proveedor y modelo.
+  - Un streaming que termina sin `finish_reason` ni `[DONE]` se avisa al panel como respuesta incompleta, y el agente no ejecuta herramientas a medio escribir. El aviso empieza con dos saltos de línea, así queda en su propio evento aunque el proveedor haya cortado a mitad de una línea.
+  - Una `LLM_BASE_URL` mal formada ya no tumba el servidor: queda marcada, la ventana lo avisa y el panel pide corregirla desde «Modelo».
+  - Solo los motivos de fin conocidos (`stop`, `length`, `tool_calls`…) llegan a la bitácora y la consola; cualquier otro queda como «otro».
+  - El rechazo de un parámetro opcional se reconoce en el cuerpo completo del error, aunque el proveedor lo nombre después de los primeros 2000 caracteres.
+- Python: al Detener o al agotarse el tiempo, si Windows no confirma que el proceso terminó, a los 3 s se cierran sus tubos y el servidor queda libre. Un taskkill que no está o falla ya no tumba el servidor, y corre sin tubos, con 5 s de plazo y sin retener el proceso de Node.
+- Pruebas: las de instalación arman las rutas con `fileURLToPath` (en Windows duplicaban la unidad) y la suite corre también en Node 18 y en Windows.
 
 ## Próxima versión: panel más claro y accesible (24 de diciembre de 2026)
 

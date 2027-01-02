@@ -8,6 +8,10 @@
 // Solo atiende al panel: rechaza pedidos de otras páginas web (Origin) y de otros nombres de host.
 import https from "node:https";
 import { crearBitacora } from "./bitacora.mjs";
+import { leerEnv, escribirEnv, cargarEntorno } from "./core/env-node.mjs";
+import { validarProveedor, sinSecreto, normalizarFin, origenProveedor } from "./core/proveedor.mjs";
+import { errorDiagnostico, errorPublico } from "./core/errores.mjs";
+import { REINTENTABLES, pedirConReintento } from "./core/reintento.mjs";
 import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
@@ -41,29 +45,30 @@ const IDLE_MS = 120_000; // si el proveedor no envía nada en 2 min, se corta
 const MAX_MEMORIA = 20_000;
 
 // ---------- Configuración ----------
-export function loadEnv(file) {
-  const out = {};
-  if (!fs.existsSync(file)) return out;
-  for (const raw of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
-    const line = raw.trim();
-    if (!line || line.startsWith("#")) continue;
-    const i = line.indexOf("=");
-    if (i < 0) continue;
-    let v = line.slice(i + 1).trim();
-    if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) v = v.slice(1, -1);
-    out[line.slice(0, i).trim()] = v;
-  }
-  return out;
+// La lectura y escritura del .env, la validación de «Modelo» y el reintento vienen de yupana-core (core/), igual
+// para las cuatro apps. Se reexportan con sus nombres de siempre para no cambiar el resto del servidor ni las pruebas.
+export const loadEnv = leerEnv;
+
+// El .env y el entorno se juntan con cargarEntorno del core (sin compartir: Excel es el dueño del .env), que ata cada
+// key a la URL de su misma capa: una LLM_BASE_URL del entorno que apunta a otro proveedor no se lleva la key del .env,
+// y una URL inválida (o http fuera de la PC) no recibe key. getConfig lo informa en urlInvalida y sinKeyPorProveedor.
+export function entornoExcel(raiz = ROOT, entorno = process.env) {
+  return cargarEntorno({ raiz, entorno, compartir: false });
 }
 
-export function getConfig(env = { ...loadEnv(path.join(ROOT, ".env")), ...process.env }) {
-  const baseUrl = (env.LLM_BASE_URL || "https://api.z.ai/api/paas/v4").replace(/\/+$/, "");
-  const host = new URL(baseUrl).host;
+export function getConfig(env = entornoExcel()) {
+  const baseUrl = String(env.LLM_BASE_URL || "https://api.z.ai/api/paas/v4").trim().replace(/\/+$/, "");
+  // Una URL que no se entiende no tumba el servidor: queda sin host, marcada como inválida y sin key, y el panel y la
+  // ventana del servidor piden corregirla desde «Modelo».
+  let host = "";
+  try { host = new URL(baseUrl).host; } catch { /* URL mal formada */ }
   const esZai = /(^|\.)z\.ai$|bigmodel\.cn$/.test(host);
   const bool = (v, def) => (v === undefined || v === "" ? def : /^(1|true|si|sí|yes)$/i.test(v));
   return {
     baseUrl,
     host,
+    urlInvalida: !!env.urlInvalida || !host,
+    sinKeyPorProveedor: !!env.sinKeyPorProveedor,
     apiKey: env.LLM_API_KEY || "",
     model: env.LLM_MODEL || (esZai ? "glm-5.4" : "gpt-4o-mini"),
     port: Number(env.PORT || 3000),
@@ -182,46 +187,10 @@ const CLAVES_PANEL = ["LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL"];
 const CAMPOS_PROVEEDOR = ["baseUrl", "host", "apiKey", "model", "sendEffort", "toolStream", "thinking", "clearThinking", "visionModels", "reasoningEffort",
   "campoEsfuerzo", "temperature", "maxTokens", "avanzado"];
 const CLAVES_AVANZADO = ["LLM_TEMPERATURE", "LLM_MAX_TOKENS", "LLM_REASONING_EFFORT", "LLM_SEND_EFFORT"];
-const esHostLocal = (h) => HOSTS_LOCALES.has(String(h || "").toLowerCase());
 
-export function validarConfigPanel(input = {}, actual = {}) {
-  const url = String(input.baseUrl || "").trim().replace(/\/+$/, "");
-  let u;
-  try { u = new URL(url); } catch { throw new Error("La URL del proveedor no es válida. Debe empezar con https://"); }
-  if (url.length > 300 || /\s/.test(url)) throw new Error("La URL del proveedor no es válida.");
-  if (!(u.protocol === "https:" || (u.protocol === "http:" && esHostLocal(u.hostname)))) throw new Error("La URL tiene que empezar con https:// (o http://localhost para un modelo en tu PC).");
-  const model = String(input.model || "").trim();
-  if (!/^[\w.:/@+-]{1,120}$/.test(model)) throw new Error("Escribe el nombre exacto del modelo, sin espacios (p. ej. glm-5.4).");
-  let apiKey = String(input.apiKey || "").trim();
-  if (apiKey && !/^[\x21-\x7e]{1,512}$/.test(apiKey)) throw new Error("La API key tiene caracteres no válidos o espacios.");
-  if (!apiKey) {
-    if (actual.apiKey && actual.host === u.host) apiKey = actual.apiKey;        // mismo proveedor: se mantiene la key guardada
-    else if (esHostLocal(u.hostname)) apiKey = "ollama";                          // un modelo local no pide key
-    else throw new Error("Pega la API key de tu proveedor.");
-  }
-  return { baseUrl: url, model, apiKey, host: u.host };
-}
+export function validarConfigPanel(input = {}, actual = {}) { return validarProveedor(input, actual); }
 
-export function escribirEnv(file, cambios, plantilla = "") {
-  const base = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : (plantilla && fs.existsSync(plantilla) ? fs.readFileSync(plantilla, "utf8") : "");
-  const eol = base.includes("\r\n") ? "\r\n" : "\n";
-  const lineas = base ? base.split(/\r?\n/) : [];
-  for (const [k, v] of Object.entries(cambios)) {
-    if (/[\r\n]/.test(String(v))) throw new Error("Valor no válido para " + k);
-    const i = lineas.findIndex((l) => new RegExp("^\\s*" + k + "\\s*=").test(l));
-    if (i >= 0) lineas[i] = `${k}=${v}`;
-    else {
-      if (lineas.length && lineas[lineas.length - 1] === "") lineas.splice(lineas.length - 1, 0, `${k}=${v}`);
-      else lineas.push(`${k}=${v}`);
-    }
-  }
-  let texto = lineas.join(eol);
-  if (!texto.endsWith(eol)) texto += eol;
-  const tmp = file + ".tmp";
-  fs.writeFileSync(tmp, texto, "utf8");
-  fs.renameSync(tmp, file);
-  return texto;
-}
+export { escribirEnv };
 
 // Pide una respuesta corta al proveedor para saber si la URL, el modelo y la key sirven.
 export async function probarProveedor(fetchImpl, { baseUrl, model, apiKey, host }, timeoutMs = 25_000) {
@@ -229,7 +198,7 @@ export async function probarProveedor(fetchImpl, { baseUrl, model, apiKey, host 
   const body = { model, messages: [{ role: "user", content: "Responde solo: ok" }], max_tokens: 64, stream: false };
   if (esZai) body.thinking = { type: "disabled" };
   const t0 = Date.now();
-  const limpiar = (t) => String(t || "").split(apiKey).join("…").replace(/\s+/g, " ").slice(0, 240);
+  const limpiar = (t) => sinSecreto(t, apiKey, 240);
   let r;
   try {
     r = await fetchImpl(`${baseUrl}/chat/completions`, {
@@ -506,11 +475,21 @@ export function entornoPython(exe, base = process.env) {
   }
   return env;
 }
+// En Windows, taskkill /T corta también los procesos que abrió Python (el lanzador «py» abre otro); además se corta el
+// hijo directo, por si taskkill no está o no tiene permiso. Un error de taskkill no debe tumbar el servidor.
 function matarProceso(hijo) {
-  try {
-    if (process.platform === "win32" && hijo.pid) spawn("taskkill", ["/pid", String(hijo.pid), "/T", "/F"], { windowsHide: true });
-    else hijo.kill("SIGKILL");
-  } catch { /* ya terminó */ }
+  try { hijo.kill("SIGKILL"); } catch { /* ya terminó */ }
+  if (process.platform === "win32" && hijo.pid) {
+    try {
+      // Sin tubos (stdio «ignore»), sin retener el proceso de Node (unref) y con 5 s de plazo: taskkill no queda colgado.
+      const tk = spawn("taskkill", ["/pid", String(hijo.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" });
+      const plazo = setTimeout(() => { try { tk.kill(); } catch { /* ya terminó */ } }, 5000);
+      if (plazo.unref) plazo.unref();
+      tk.on("exit", () => clearTimeout(plazo));
+      tk.on("error", () => clearTimeout(plazo));
+      tk.unref();
+    } catch { /* sin taskkill */ }
+  }
 }
 export function correrProceso(cmd, args, o = {}) {
   return new Promise((ok) => {
@@ -520,11 +499,18 @@ export function correrProceso(cmd, args, o = {}) {
     hijo.stdout.setEncoding("utf8"); hijo.stderr.setEncoding("utf8");
     hijo.stdout.on("data", (d) => { if (stdout.length < 4_000_000) stdout += d; });
     hijo.stderr.on("data", (d) => { if (stderr.length < 400_000) stderr += d; });
-    const timer = setTimeout(() => { cortado = true; matarProceso(hijo); }, o.timeoutMs || 60_000);
-    const alCancelar = () => { cancelado = true; matarProceso(hijo); };
+    // Después de cortarlo, «close» puede no llegar nunca si un proceso nieto sigue con la salida abierta (pasa en Windows).
+    // A los 3 s se cierran los tubos y se da por terminado: así el servidor queda libre para el siguiente pedido.
+    let rescate = null;
+    const cortar = () => {
+      matarProceso(hijo);
+      if (!rescate) rescate = setTimeout(() => { try { hijo.stdout.destroy(); hijo.stderr.destroy(); } catch { /* ya cerrados */ } fin(null); }, 3000);
+    };
+    const timer = setTimeout(() => { cortado = true; cortar(); }, o.timeoutMs || 60_000);
+    const alCancelar = () => { cancelado = true; cortar(); };
     if (o.signal) { if (o.signal.aborted) alCancelar(); else o.signal.addEventListener("abort", alCancelar, { once: true }); }
     const fin = (codigo, extra = "") => {
-      if (listo) return; listo = true; clearTimeout(timer);
+      if (listo) return; listo = true; clearTimeout(timer); clearTimeout(rescate);
       if (o.signal) o.signal.removeEventListener("abort", alCancelar);
       ok({ codigo, stdout, stderr: stderr + extra, cortado, cancelado });
     };
@@ -721,7 +707,7 @@ export function construirPayload(cfg, input) {
 // Lee un stream SSE para el registro (tokens, motivo de fin) sin modificarlo.
 function crearMedidor() {
   let resto = "";
-  const m = { usage: null, finish: null };
+  const m = { usage: null, finish: null, done: false };
   return {
     m,
     feed(texto) {
@@ -731,7 +717,8 @@ function crearMedidor() {
       for (const l of lineas) {
         if (!l.startsWith("data:")) continue;
         const d = l.slice(5).trim();
-        if (!d || d === "[DONE]") continue;
+        if (d === "[DONE]") { m.done = true; continue; }
+        if (!d) continue;
         try {
           const j = JSON.parse(d);
           if (j.usage) m.usage = j.usage;
@@ -744,7 +731,8 @@ function crearMedidor() {
 }
 
 const k = (n) => (n == null ? "?" : n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n));
-function registrar(payload, t0, usage, finish, extra = "") {
+function registrar(payload, t0, usage, finishCrudo, extra = "") {
+  const finish = normalizarFin(finishCrudo);
   const seg = ((Date.now() - t0) / 1000).toFixed(1);
   const razon = usage?.completion_tokens_details?.reasoning_tokens;
   const hora = new Date().toLocaleTimeString();
@@ -830,26 +818,8 @@ export function crearRelevo({ vivoMs = 45_000, esperaMs = 25_000, respuestaMs = 
 
 // Reintento ante límites y caídas del proveedor: 429 y 5xx, o un fallo de red, se reintentan hasta 2 veces más,
 // esperando lo que pida Retry-After (máximo 20 s) o 1 s y luego 3 s. Un 4xx distinto de 429 no se reintenta: no se
-// arregla solo. Detener (signal) corta la espera. Irá a core/ en la etapa 2; hoy es igual en los tres servidores.
-export const REINTENTABLES = new Set([429, 500, 502, 503, 504]);
-export async function pedirConReintento(pedir, { esperar = (ms) => new Promise((r) => setTimeout(r, ms)), intentos = 3, alReintentar, signal } = {}) {
-  for (let i = 1; ; i++) {
-    let r;
-    try { r = await pedir(); }
-    catch (error) {
-      if (i >= intentos || signal?.aborted || error?.name === "AbortError" || error?.name === "TimeoutError") throw error;
-      if (alReintentar) alReintentar({ intento: i, motivo: "red" });
-      await esperar(i === 1 ? 1000 : 3000);
-      continue;
-    }
-    if (!REINTENTABLES.has(r.status) || i >= intentos || signal?.aborted) return r;
-    const pide = Number(r.headers?.get?.("retry-after"));
-    try { await r.body?.cancel?.(); } catch { /* sin cuerpo */ }
-    if (alReintentar) alReintentar({ intento: i, motivo: "http " + r.status });
-    await esperar(Number.isFinite(pide) && pide > 0 ? Math.min(pide, 20) * 1000 : i === 1 ? 1000 : 3000);
-    if (signal?.aborted) { const e = new Error("Detenido por el usuario"); e.name = "AbortError"; throw e; }
-  }
-}
+// arregla solo. Detener (signal) corta la espera. Viene de yupana-core (core/reintento.mjs).
+export { REINTENTABLES, pedirConReintento };
 
 export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKILLS_DIR, guiasDir = GUIAS_DIR) {
   let pythonOcupado = false;
@@ -869,7 +839,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
       tipo: "llamada_modelo", modelo: payload.model, esfuerzo: payload.reasoning_effort, stream: !!payload.stream, ms: Date.now() - t0,
       mensajes: (payload.messages || []).length, herramientas: (payload.tools || []).length, fotos: contarImagenes(payload.messages) || undefined,
       tokens_entrada: usage?.prompt_tokens, tokens_salida: usage?.completion_tokens, tokens_razonamiento: usage?.completion_tokens_details?.reasoning_tokens,
-      fin: finish, cortado, nivel: cortado ? "aviso" : "info",
+      fin: normalizarFin(finish), cortado, nivel: cortado ? "aviso" : "info",
       pedido: bit.debug ? ultimoPedido(payload) : undefined,
     });
   }
@@ -877,22 +847,34 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
     bit.escribir({ tipo: "llamada_modelo", nivel: "error", modelo: payload.model, status: r.status, ms: Date.now() - t0, error: recortar(r.detalle, 500) });
   }
   // Modelos que rechazaron fotos dentro del mensaje: hasta reiniciar el servidor, sus fotos van por ver_imagen.
+  // Capacidades recordadas por proveedor y modelo (dos proveedores pueden ofrecer un modelo con el mismo nombre).
+  const capacidad = (baseUrl, modelo) => (origenProveedor(baseUrl) || baseUrl) + "|" + modelo;
   const sinFotos = new Set();
   // Modelos que rechazaron el esfuerzo de razonamiento (HTTP 400): el panel lo avisa en «Avanzado».
   const esfuerzoRechazado = new Set();
   async function avisoDeEsfuerzo(datos = cfg, nivel = cfg.reasoningEffort, envia = cfg.sendEffort) {
     if (!envia) return undefined;
-    if (esfuerzoRechazado.has(datos.model)) return `${datos.model} rechazó el esfuerzo de razonamiento, así que Yupana lo quita de cada pedido.`;
+    if (esfuerzoRechazado.has(capacidad(datos.baseUrl, datos.model))) return `${datos.model} rechazó el esfuerzo de razonamiento, así que Yupana lo quita de cada pedido.`;
     const r = await soporteEsfuerzo(fetchImpl, datos, nivel);
     return r.soporta === false ? r.aviso : undefined;
   }
   const rechazoDeFoto = (status, payload) => (status === 400 || status === 413 || status === 422) && contarImagenes(payload.messages) > 0;
 
+  // Cada pedido se queda con el proveedor (URL y key) que había cuando empezó, también en sus reintentos: si se guarda
+  // otro en «Modelo» mientras tanto, solo lo usan los pedidos nuevos. Las keys usadas se recuerdan (solo en memoria)
+  // para limpiarlas de cualquier error aunque ya no sean la actual.
+  const keysUsadas = new Set();
+  function proveedorDelPedido() {
+    if (cfg.apiKey) keysUsadas.add(cfg.apiKey);
+    return Object.freeze({ ...cfg });
+  }
+  const secretos = () => [...keysUsadas, cfg.apiKey];
+
   // Devuelve { ok, resp } o { ok:false, status, detalle, foto } (foto: el rechazo pudo ser por las fotos del mensaje).
-  async function llamarProveedor(payload, signal) {
-    const pedir = (p) => pedirConReintento(() => fetchImpl(`${cfg.baseUrl}/chat/completions`, {
+  async function llamarProveedor(payload, signal, prov = proveedorDelPedido()) {
+    const pedir = (p) => pedirConReintento(() => fetchImpl(`${prov.baseUrl}/chat/completions`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${cfg.apiKey}` },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${prov.apiKey}` },
       body: JSON.stringify(p),
       signal,
     }), { esperar: cfg.esperar, signal, alReintentar: (x) => {
@@ -901,39 +883,42 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
     } });
     let r = await pedir(payload);
     if (r.ok) return { ok: true, resp: r };
-    let texto = await r.text();
+    // El cuerpo completo solo se usa aquí, para decidir: de él sale el «detalle», limpio de la key y recortado, que es
+    // lo único que va al panel, a la consola y a la bitácora.
+    let crudo = await r.text();
     // Si el proveedor no acepta tool_stream, reasoning_effort o thinking, reintenta sin ellos.
     if (r.status === 400 && (payload.tool_stream || payload.reasoning_effort || payload.reasoning || payload.thinking) &&
-        /tool_stream|reasoning|clear_thinking|thinking|unrecognized|unknown|not support|invalid param/i.test(texto)) {
+        /tool_stream|reasoning|clear_thinking|thinking|unrecognized|unknown|not support|invalid param/i.test(crudo)) {
+      const texto = crudo;
       const p2 = { ...payload };
       delete p2.tool_stream;
       if (/reasoning/i.test(texto) && (p2.reasoning_effort || p2.reasoning)) {
         delete p2.reasoning_effort; delete p2.reasoning;
         // Queda registrado para avisar en el panel: el esfuerzo que se eligió no llega al modelo.
-        esfuerzoRechazado.add(payload.model);
+        esfuerzoRechazado.add(capacidad(prov.baseUrl, payload.model));
       }
       if (/thinking/i.test(texto)) delete p2.thinking;
       console.log("Aviso: el proveedor rechazó un parámetro opcional; reintento sin él.");
       r = await pedir(p2);
       if (r.ok) return { ok: true, resp: r };
-      texto = await r.text();
+      crudo = await r.text();
     }
-    return { ok: false, status: r.status, detalle: texto.slice(0, 2000), foto: rechazoDeFoto(r.status, payload) };
+    return { ok: false, status: r.status, detalle: sinSecreto(crudo, [prov.apiKey, ...secretos()], 2000), foto: rechazoDeFoto(r.status, payload) };
   }
 
   // Llama con las fotos dentro del mensaje; si el proveedor las rechaza, reintenta una vez sin ellas (cada foto
   // queda como nota para que el modelo use ver_imagen). Si así funciona, el modelo pasa a la lista sinFotos,
   // salvo que el rechazo fuera por tamaño. Devuelve también el payload que se envió (para el registro).
-  async function llamarConFotos(payload, original, signal) {
-    const r = await llamarProveedor(payload, signal);
+  async function llamarConFotos(payload, original, signal, prov = proveedorDelPedido()) {
+    const r = await llamarProveedor(payload, signal, prov);
     if (r.ok || !r.foto) return { r, payload };
-    const p2 = { ...payload, messages: expandirImagenes(cfg, original, { quitar: true }).messages };
-    const r2 = await llamarProveedor(p2, signal);
+    const p2 = { ...payload, messages: expandirImagenes(prov, original, { quitar: true }).messages };
+    const r2 = await llamarProveedor(p2, signal, prov);
     if (r2.ok) {
       const porTamano = r.status === 413 || /too.?large|too.?long|max.?length|context|size|1261/i.test(r.detalle || "");
       const detalle = recortar(String(r.detalle || "").replace(/\s+/g, " "), 160);
-      if (!porTamano && !sinFotos.has(payload.model)) {
-        sinFotos.add(payload.model);
+      if (!porTamano && !sinFotos.has(capacidad(prov.baseUrl, payload.model))) {
+        sinFotos.add(capacidad(prov.baseUrl, payload.model));
         console.log(`[${hora()}] Aviso: ${payload.model} no aceptó fotos en el mensaje (${detalle}). Hasta reiniciar el servidor, las fotos se leen con ver_imagen.`);
       } else if (porTamano) console.log(`[${hora()}] Aviso: las fotos no entraron en el mensaje (${detalle}); envié el pedido sin ellas.`);
       bit.escribir({ tipo: "fotos_rechazadas", nivel: "aviso", modelo: payload.model, status: r.status, por_tamano: porTamano, error: detalle });
@@ -965,7 +950,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
           python: py.disponible ? { disponible: true, version: py.version, libs: py.libs } : py.detectando ? { detectando: true } : { disponible: false, ayuda: AYUDA_PYTHON },
           vision: cfg.visionModels[0] || "",
           // Si el panel puede mandar las fotos dentro del mensaje (si no, el modelo las lee con ver_imagen).
-          imagenesDirectas: cfg.imagenes !== "no" && !sinFotos.has(cfg.model),
+          imagenesDirectas: cfg.imagenes !== "no" && !sinFotos.has(capacidad(cfg.baseUrl, cfg.model)),
         });
       }
 
@@ -996,7 +981,14 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         try {
           escribirEnv(envFile, { LLM_BASE_URL: datos.baseUrl, LLM_API_KEY: datos.apiKey, LLM_MODEL: datos.model, ...(avanzado ? cambiosAvanzado(avanzado) : {}) }, path.join(ROOT, ".env.example"));
         } catch (e) { return send(res, 500, { error: "No pude guardar el archivo .env: " + e.message }); }
-        const nuevo = getConfig({ ...loadEnv(envFile), ...process.env });
+        const nuevo = getConfig(entornoExcel(path.dirname(envFile)));
+        // Una variable de entorno puede mandar sobre el .env: si apunta a otro proveedor o a una URL que no sirve, la
+        // key recién guardada no se usa con ella. Se avisa y se sigue con la configuración anterior.
+        if (nuevo.urlInvalida || nuevo.sinKeyPorProveedor) {
+          return send(res, 409, { error: nuevo.urlInvalida
+            ? "Guardé el .env, pero la variable de entorno LLM_BASE_URL tiene una URL que no sirve (tiene que ser https://). Quítala o corrígela y reinicia Yupana."
+            : "Guardé el .env, pero la variable de entorno LLM_BASE_URL apunta a otro proveedor, así que no uso esta key con él. Quita esa variable o pon también LLM_API_KEY en el entorno, y reinicia Yupana." });
+        }
         for (const k of CAMPOS_PROVEEDOR) cfg[k] = nuevo[k];
         sinFotos.clear();
         const envManda = CLAVES_PANEL.some((k) => process.env[k] !== undefined && process.env[k] !== "");
@@ -1081,7 +1073,9 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
 
       // ----- Visión: leer una imagen de la carpeta de trabajo -----
       if (url.pathname === "/api/vision" && req.method === "POST") {
+        if (cfg.urlInvalida) return send(res, 500, { error: "La URL del proveedor no es válida: tiene que empezar con https:// (o http://localhost para un modelo en tu PC). Corrígela con el botón «Modelo» del panel." });
         if (!cfg.apiKey) return send(res, 500, { error: "Falta LLM_API_KEY: conecta tu modelo con el botón «Modelo» del panel." });
+        const prov = proveedorDelPedido();
         const input = await leerJSON(req, 100_000);
         const ruta = resolverTrabajo(cfg.trabajoDir, input.archivo);
         const ext = ruta ? path.extname(ruta).toLowerCase() : "";
@@ -1097,12 +1091,12 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         const timer = setTimeout(() => ctrl.abort(), 180_000);
         res.on("close", () => { if (!res.writableEnded) ctrl.abort(); });
         try {
-          const modelos = cfg.visionModels.length ? cfg.visionModels : [cfg.model];
+          const modelos = prov.visionModels.length ? prov.visionModels : [prov.model];
           let ultimo = null;
           for (let k = 0; k < modelos.length; k++) {
             const payload = { model: modelos[k], messages: mensajes, max_tokens: 16384, stream: false };
             const t0 = Date.now();
-            const r = await llamarProveedor(payload, ctrl.signal);
+            const r = await llamarProveedor(payload, ctrl.signal, prov);
             if (!r.ok) {
               ultimo = r;
               const otroModelo = (r.status === 400 || r.status === 403 || r.status === 404) && /model|模型|1211|1220|not.?found|不存在|does not exist|unsupported|not support|permission|无权|access|available|image/i.test(r.detalle || "");
@@ -1235,13 +1229,17 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
       }
 
       if (url.pathname === "/api/chat" && req.method === "POST") {
+        if (cfg.urlInvalida) return send(res, 500, { error: "La URL del proveedor no es válida: tiene que empezar con https:// (o http://localhost para un modelo en tu PC). Corrígela con el botón «Modelo» del panel." });
         if (!cfg.apiKey) return send(res, 500, { error: "Falta LLM_API_KEY: conecta tu modelo con el botón «Modelo» del panel." });
+        // La configuración del pedido se toma al entrar, antes de leer el cuerpo: un cambio en «Modelo» mientras llega
+        // el pedido ya no lo alcanza.
+        const prov = proveedorDelPedido();
         const input = await leerJSON(req);
         if (!Array.isArray(input.messages)) return send(res, 400, { error: "Faltan los mensajes" });
-        let payload = construirPayload(cfg, input);
+        let payload = construirPayload(prov, input);
         // Fotos del mensaje: se leen de la carpeta de trabajo, o quedan como nota si el modelo no las recibe.
         const original = payload.messages;
-        payload.messages = expandirImagenes(cfg, original, { quitar: cfg.imagenes === "no" || sinFotos.has(payload.model) }).messages;
+        payload.messages = expandirImagenes(prov, original, { quitar: prov.imagenes === "no" || sinFotos.has(capacidad(prov.baseUrl, payload.model)) }).messages;
         const t0 = Date.now();
         const ctrl = new AbortController();
         // Si el panel cancela (botón Detener) o se cierra, se corta también la llamada al proveedor.
@@ -1250,7 +1248,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         if (!payload.stream) {
           const timer = setTimeout(() => ctrl.abort(), 300_000);
           try {
-            const { r, payload: enviado } = await llamarConFotos(payload, original, ctrl.signal);
+            const { r, payload: enviado } = await llamarConFotos(payload, original, ctrl.signal, prov);
             if (!r.ok) { errorProveedor(enviado, t0, r); return send(res, r.status, { error: `El proveedor respondió ${r.status}`, detail: r.detalle }); }
             const text = await r.resp.text();
             try { const j = JSON.parse(text); registrarLlamada(enviado, t0, j.usage, j.choices?.[0]?.finish_reason); } catch { /* ignore */ }
@@ -1263,7 +1261,7 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
         const medidor = crearMedidor();
         const dec = new TextDecoder();
         try {
-          const llamada = await llamarConFotos(payload, original, ctrl.signal);
+          const llamada = await llamarConFotos(payload, original, ctrl.signal, prov);
           const r = llamada.r;
           payload = llamada.payload;
           if (!r.ok) { errorProveedor(payload, t0, r); return send(res, r.status, { error: `El proveedor respondió ${r.status}`, detail: r.detalle }); }
@@ -1277,13 +1275,24 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
             medidor.feed(dec.decode(value, { stream: true }));
             res.write(value);
           }
-          registrarLlamada(payload, t0, medidor.m.usage, medidor.m.finish);
+          // Los avisos de error empiezan con dos saltos de línea: si el proveedor cortó a mitad de una línea, el aviso queda
+          // en un evento propio y no pegado al fragmento (que el panel descartaría sin ver el error).
+          // Un flujo que termina sin finish_reason ni [DONE] llegó cortado aunque no haya habido error: se avisa al panel
+          // como error, así el agente no ejecuta herramientas a medio escribir y puede volver a intentar.
+          if (!medidor.m.finish && !medidor.m.done) {
+            registrarLlamada(payload, t0, medidor.m.usage, medidor.m.finish, " · cortado: el flujo terminó sin señal de fin");
+            if (!res.destroyed) res.write(`\n\ndata: ${JSON.stringify({ error: "La respuesta del proveedor llegó incompleta (terminó sin señal de fin). Vuelve a intentarlo." })}\n\n`);
+          } else registrarLlamada(payload, t0, medidor.m.usage, medidor.m.finish);
         } catch (err) {
           // Antes de empezar el stream, el error va al manejador general (respuesta 500 legible).
           if (!res.headersSent) throw err;
-          const motivo = ctrl.signal.aborted && res.destroyed ? "cancelado por el panel" : String(err?.message || err);
-          registrarLlamada(payload, t0, medidor.m.usage, medidor.m.finish, ` · cortado: ${motivo}`);
-          if (!res.destroyed) res.write(`data: ${JSON.stringify({ error: `Se interrumpió la respuesta del proveedor (${motivo}).` })}\n\n`);
+          // Al panel va un motivo fijo, nunca el texto del error; a la bitácora, el diagnóstico limpio de la key.
+          const porInactividad = ctrl.signal.aborted && ctrl.signal.reason && ctrl.signal.reason.message === "inactividad";
+          const motivo = ctrl.signal.aborted && res.destroyed ? "cancelado por el panel"
+            : porInactividad ? "el proveedor dejó de enviar datos" : "se cortó la conexión con el proveedor";
+          const diag = ctrl.signal.aborted ? "" : ` (${errorDiagnostico(err, { secretos: [prov.apiKey, ...secretos()], stack: false, largo: 200 })})`;
+          registrarLlamada(payload, t0, medidor.m.usage, medidor.m.finish, ` · cortado: ${motivo}${diag}`);
+          if (!res.destroyed) res.write(`\n\ndata: ${JSON.stringify({ error: `Se interrumpió la respuesta del proveedor (${motivo}).` })}\n\n`);
         } finally {
           clearTimeout(idle);
           if (!res.destroyed && !res.writableEnded) res.end();
@@ -1300,8 +1309,8 @@ export function createHandler(cfg, fetchImpl = globalThis.fetch, skillsDir = SKI
     } catch (err) {
       if (res.headersSent) { try { res.end(); } catch { /* ignore */ } return; }
       if (err instanceof JsonInvalido) return send(res, 400, { error: "JSON inválido" });
-      bit.escribir({ tipo: "error_servidor", nivel: "error", ruta: (() => { try { return new URL(req.url, "https://localhost").pathname; } catch { return "?"; } })(), error: recortar(String(err?.stack || err?.message || err), 800) });
-      return send(res, 500, { error: String(err?.message || err) });
+      bit.escribir({ tipo: "error_servidor", nivel: "error", ruta: (() => { try { return new URL(req.url, "https://localhost").pathname; } catch { return "?"; } })(), error: errorDiagnostico(err, { secretos: secretos(), largo: 800 }) });
+      return send(res, 500, { error: errorPublico(err, { secretos: secretos(), baseUrl: cfg.baseUrl }) });
     }
   };
 }
@@ -1329,7 +1338,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   server.listen(cfg.port, "127.0.0.1", () => {
     const scheme = certs ? "https" : "http";
     console.log(`Yupana listo en ${scheme}://localhost:${cfg.port}`);
-    console.log(`Proveedor: ${cfg.host} · modelo: ${cfg.model} · máx. salida ${cfg.maxTokens} · key ${cfg.apiKey ? "cargada" : "FALTA (conéctala desde el botón «Modelo» del panel)"}`);
+    if (cfg.urlInvalida) console.log(`Aviso: la URL del proveedor (LLM_BASE_URL) no es válida: tiene que empezar con https:// (o http://localhost para un modelo en tu PC). Corrígela desde el botón «Modelo» del panel.`);
+    console.log(`Proveedor: ${cfg.host || "sin URL válida"} · modelo: ${cfg.model} · máx. salida ${cfg.maxTokens} · key ${cfg.apiKey ? "cargada" : "FALTA (conéctala desde el botón «Modelo» del panel)"}`);
     if (!certs) console.log("Aviso: sin certificados HTTPS. Ejecuta 'npm run certs' (Excel exige HTTPS).");
     console.log("Deja esta ventana abierta mientras uses el complemento. Aquí verás el tiempo y los tokens de cada llamada.");
     try { asegurarTrabajo(cfg.trabajoDir); } catch (e) { console.log("Aviso: no pude crear la carpeta de trabajo " + cfg.trabajoDir + ": " + e.message); }

@@ -25,7 +25,9 @@ const PAQUETE = {
 test("el paquete llega de Excel al panel de PowerPoint real para revisión", { skip: !conRelevo && "glm-ppt con el relevo de Excel no está en ../glm-ppt", timeout: 20_000 }, async () => {
   const ppt = await import(pathToFileURL(servidorPpt).href);
   const { panelSimulado } = await import(pathToFileURL(path.join(HERMANO, "tests", "panel-falso.mjs")).href);
-  const s = await new Promise((ok) => { const x = http.createServer(createHandler({ ...getConfig({}), relevo: { esperaMs: 300 } }, async () => {})); x.listen(0, "127.0.0.1", () => ok(x)); });
+  // Se escucha en «localhost» (no en 127.0.0.1) porque la prueba llama a http://localhost: en Node 18 ese nombre
+  // puede resolver primero a ::1, y el servidor tiene que estar donde fetch lo busca.
+  const s = await new Promise((ok) => { const x = http.createServer(createHandler({ ...getConfig({}), relevo: { esperaMs: 300 } }, async () => {})); x.listen(0, "localhost", () => ok(x)); });
   const base = `http://localhost:${s.address().port}`;
   try {
     // El servidor de PowerPoint habla con este servidor como lo hará en el equipo: de servidor a servidor.
