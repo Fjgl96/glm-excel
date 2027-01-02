@@ -181,6 +181,12 @@
       var v = d.valores[i][j], esControl = false, mal = false;
       if (typeof v === "string" && CONTROL_TEXTO.test(v.trim()) && esFormula(d.formulas[i][j])) { esControl = true; mal = CONTROL_MAL.test(v.trim()); }
       else if (typeof v === "boolean" && esFormula(d.formulas[i][j]) && ETIQUETA_CONTROL.test(etiquetaFila(d, i))) { esControl = true; mal = v === false; }
+      // Solo filas que piden cuadrar a cero. Una variación comercial puede ser legítima.
+      else if (esNumero(v) && esFormula(d.formulas[i][j]) &&
+          /(?:\bdebe ser (?:0|cero)\b|\bdescuadre\b|^(?:control|check|cuadre|diferencia)(?:\s+(?:de|del))?\s+(?:balance|apertura|cierre|cuadre|activos? menos pasivos?)\b|^(?:control|check|cuadre)$)/i.test(etiquetaFila(d, i).trim())) {
+        esControl = true;
+        mal = Math.abs(v) > 0.01 + 1e-12;
+      }
       if (esControl) todos.push({ i: i, j: j, fila: d.fila0 + i, col: d.col0 + j, mal: mal, v: v });
     }
     var alertas = [], ok = 0, orden = { causa: 0, agregado: 1, enlace: 2 };
