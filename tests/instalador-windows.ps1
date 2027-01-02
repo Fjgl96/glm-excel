@@ -1,7 +1,8 @@
-﻿# Prueba completa del instalador en Windows (la corre la CI): instala el paquete armado, comprueba que Yupana
-# arranca sin ventana y responde por HTTPS, actualiza sin perder la configuración, desinstala guardando lo de
-# la persona, reinstala recuperándolo y desinstala borrando todo. No agrega el certificado a los de confianza
-# ni abre Office (modo de prueba).
+﻿# Prueba completa del instalador en Windows (la corre la CI). Primero, que se detenga si otro programa usa el
+# puerto de Excel. Después, con un Yupana viejo abierto desde otra carpeta (con su .env, su acceso directo y su
+# registro en Office): que lo cierre, traiga su configuración y quede respondiendo por HTTPS sin ventana. Que el
+# vigilante lo levante si se cae, que una actualización no pierda nada, y desinstalar y reinstalar. No agrega el
+# certificado a los de confianza ni abre Office (modo de prueba).
 param([Parameter(Mandatory = $true)][string]$Paquete)
 $ErrorActionPreference = 'Stop'
 $env:YUPANA_PRUEBA = '1'
@@ -10,7 +11,14 @@ $destino = $env:YUPANA_DESTINO
 $instalar = Join-Path $Paquete 'glm-excel\scripts\instalar.ps1'
 $fallos = 0
 function Comprobar($cond, $texto) { if ($cond) { Write-Host "  ✓ $texto" -ForegroundColor Green } else { Write-Host "  ✗ $texto" -ForegroundColor Red; $script:fallos++ } }
-function Instalar { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $instalar -Prueba; if ($LASTEXITCODE -ne 0) { throw "el instalador terminó con $LASTEXITCODE" } }
+function Instalar([switch]$DebeFallar) {
+  $antes = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  $salida = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $instalar -Prueba 2>&1 | ForEach-Object { "$_" }
+  $ErrorActionPreference = $antes
+  $salida | Write-Host
+  if ($DebeFallar) { return ,@($LASTEXITCODE, ($salida -join "`n")) }
+  if ($LASTEXITCODE -ne 0) { throw "el instalador terminó con $LASTEXITCODE" }
+}
 function Desinstalar([switch]$Todo) {
   $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $destino 'glm-excel\scripts\desinstalar.ps1'), '-Prueba')
   if ($Todo) { $a += '-BorrarTodo' }
@@ -28,8 +36,45 @@ function Corriendo { @(Get-Process node -ErrorAction SilentlyContinue | Where-Ob
 $dev = 'HKCU:\Software\Microsoft\Office\16.0\WEF\Developer'
 $escritorio = [Environment]::GetFolderPath('Desktop')
 
+$nodePaquete = Join-Path $Paquete 'node\node.exe'
+function EsperarPuerto($puerto, $segundos = 30) {
+  for ($i = 0; $i -lt $segundos * 2; $i++) { if (Get-NetTCPConnection -State Listen -LocalPort $puerto -ErrorAction SilentlyContinue) { return $true }; Start-Sleep -Milliseconds 500 }
+  return $false
+}
+
+Write-Host '0a) Otro programa en el puerto 3000: el instalador se detiene y dice cuál'
+$ajeno = Start-Process -FilePath $nodePaquete -ArgumentList '-e', "require('net').createServer().listen(3000,'localhost')" -WindowStyle Hidden -PassThru
+[void](EsperarPuerto 3000)
+$r = Instalar -DebeFallar
+Comprobar ($r[0] -ne 0) 'el instalador no sigue'
+Comprobar ($r[1] -match 'puerto 3000' -and $r[1] -match 'node') 'y nombra el puerto y el programa'
+Comprobar (-not (Test-Path $destino)) 'sin copiar nada'
+Stop-Process -Id $ajeno.Id -Force
+Start-Sleep -Seconds 1
+
+Write-Host '0b) Un Yupana viejo abierto desde otra carpeta'
+$viejo = Join-Path $env:RUNNER_TEMP 'YupanaViejo'
+foreach ($parte in 'glm-excel', 'glm-word', 'glm-ppt') { Copy-Item (Join-Path $Paquete $parte) (Join-Path $viejo $parte) -Recurse -Force }
+Set-Content (Join-Path $viejo 'glm-excel\.env') "LLM_BASE_URL=https://api.deepseek.com/v1`nLLM_MODEL=modelo-del-viejo"
+Set-Content (Join-Path $viejo 'glm-excel\memoria.md') 'memoria del viejo'
+$shellCom = New-Object -ComObject WScript.Shell
+$lnk = $shellCom.CreateShortcut((Join-Path $escritorio 'Yupana para Excel.lnk'))
+$lnk.TargetPath = Join-Path $viejo 'glm-excel\Abrir-Asistente-GLM.cmd'
+$lnk.Save()
+New-Item -Path $dev -Force | Out-Null
+New-ItemProperty -Path $dev -Name 'registro-viejo' -Value (Join-Path $viejo 'glm-excel\manifest.xml') -PropertyType String -Force | Out-Null
+& $nodePaquete (Join-Path $Paquete 'glm-excel\scripts\instalador\certificado.mjs') | Out-Null
+$servidorViejo = Start-Process -FilePath $nodePaquete -ArgumentList 'yupana.mjs' -WorkingDirectory (Join-Path $viejo 'glm-excel') -WindowStyle Hidden -PassThru
+Comprobar (EsperarPuerto 3000) 'el Yupana viejo está escuchando'
+
 Write-Host '1) Instalación nueva'
 Instalar
+Comprobar ((Get-Process -Id $servidorViejo.Id -ErrorAction SilentlyContinue) -eq $null) 'cerró el Yupana viejo'
+Comprobar ((Get-Content (Join-Path $destino 'glm-excel\.env') -Raw) -match 'modelo-del-viejo') 'trajo el .env de la carpeta vieja'
+Comprobar ((Get-Content (Join-Path $destino 'glm-excel\memoria.md') -Raw) -match 'memoria del viejo') 'trajo la memoria'
+Comprobar ($null -eq (Get-ItemProperty $dev -Name 'registro-viejo' -ErrorAction SilentlyContinue)) 'quitó el registro viejo de Office'
+Comprobar ((Test-Path (Join-Path $viejo 'glm-excel\.env'))) 'no tocó la carpeta vieja'
+Set-Content (Join-Path $destino 'glm-excel\.env') ''   # lo que sigue parte de una configuración vacía
 Comprobar (Test-Path $node) 'Node.js queda dentro de la instalación'
 $registrados = (Get-ItemProperty $dev).PSObject.Properties | Where-Object { [string]$_.Value -like "$destino*manifest.xml" }
 Comprobar (@($registrados).Count -eq 3) 'Excel, Word y PowerPoint registrados en Office'
@@ -40,6 +85,20 @@ Comprobar ((Corriendo).Count -ge 1) 'Yupana corre desde la instalación, en segu
 Comprobar (Salud 3000 'glm-excel') 'Excel responde por HTTPS con el certificado de Yupana'
 Comprobar (-not (Salud 3012 'glm-word')) 'Word espera la key (todavía no hay)'
 Comprobar (Test-Path (Join-Path $env:LOCALAPPDATA 'Yupana\yupana.log')) 'lo que escribe queda en yupana.log'
+
+Write-Host '1b) Si Yupana se cae, el vigilante lo vuelve a levantar'
+$servidor = Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match 'yupana\.mjs' -and $_.ExecutablePath -and $_.ExecutablePath.StartsWith($destino, [StringComparison]::OrdinalIgnoreCase) }
+Comprobar (@($servidor).Count -eq 1) 'hay un solo servidor'
+$vigilante = Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match 'abrir\.mjs"? vigilar' }
+Comprobar (@($vigilante).Count -eq 1) 'hay un solo vigilante'
+Stop-Process -Id @($servidor)[0].ProcessId -Force
+$volvio = $false
+for ($i = 0; $i -lt 40 -and -not $volvio; $i++) { Start-Sleep -Milliseconds 500; $volvio = Salud 3000 'glm-excel' }
+Comprobar $volvio 'Excel vuelve a responder solo'
+$nodeDestino = Join-Path $destino 'node\node.exe'
+& $nodeDestino (Join-Path $destino 'glm-excel\scripts\instalador\abrir.mjs') servidor
+$vigilantes = Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match 'abrir\.mjs"? vigilar' }
+Comprobar (@($vigilantes).Count -eq 1) 'abrir el acceso directo otra vez no crea otro vigilante'
 
 Write-Host '2) Actualizar sin perder la configuración'
 Add-Content (Join-Path $destino 'glm-excel\.env') 'LLM_MODEL=modelo-de-la-prueba'

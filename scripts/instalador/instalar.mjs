@@ -3,11 +3,13 @@
 // Lo llama instalar.ps1; aquí va todo lo que no depende de Windows, para poder probarlo en cualquier sistema.
 //
 // Los datos de la persona se toman, en este orden: de la instalación que ya existe, de lo que el desinstalador
-// guardó aparte (conservado) y, si no hay nada, de la carpeta desde la que se instala (quien venía usando Yupana
-// desde la carpeta del ZIP no pierde su .env).
+// guardó aparte (conservado), de las carpetas donde Yupana estaba antes (el instalador las encuentra por los
+// accesos directos viejos y el registro de Office) y, si no hay nada, de la carpeta desde la que se instala.
+// Así quien venía usando Yupana desde la carpeta del ZIP no pierde su proveedor, su memoria ni su trabajo.
 //
-// Uso: node instalar.mjs copiar <origen> <destino> [conservado]   → imprime el resultado en JSON.
+// Uso: node instalar.mjs copiar <origen> <destino> [conservado] [anterior ...]   → imprime el resultado en JSON.
 import fs from "node:fs";
+import https from "node:https";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -34,11 +36,12 @@ function esDatoPersona(parte, relativo) {
   return lista.includes(primero);
 }
 
-export function copiarInstalacion({ origen, destino, conservado = "" }) {
+export function copiarInstalacion({ origen, destino, conservado = "", anteriores = [] }) {
   const r = revisarOrigen(origen);
   if (!r.ok) throw new Error(r.motivo);
   origen = path.resolve(origen); destino = path.resolve(destino);
   if (destino === origen || destino.startsWith(origen + path.sep)) throw new Error("la carpeta de instalación no puede estar dentro de la carpeta del paquete");
+  anteriores = anteriores.map((a) => path.resolve(a)).filter((a) => a !== destino && a !== origen && fs.existsSync(path.join(a, "glm-excel")));
   const sufijo = `${process.pid}-${Date.now().toString(36)}`;
   const nuevo = `${destino}.nuevo-${sufijo}`, viejo = `${destino}.viejo-${sufijo}`;
   fs.mkdirSync(path.dirname(destino), { recursive: true });
@@ -59,11 +62,16 @@ export function copiarInstalacion({ origen, destino, conservado = "" }) {
     for (const [parte, lista] of Object.entries(DATOS_PERSONA)) {
       if (!r.partes.includes(parte)) continue;
       for (const item of lista) {
-        const fuentes = [["instalacion", path.join(destino, parte, item)], ["conservado", conservado && path.join(conservado, parte, item)], ["paquete", path.join(origen, parte, item)]];
+        const fuentes = [
+          ["instalacion", path.join(destino, parte, item)],
+          ["conservado", conservado && path.join(conservado, parte, item)],
+          ...anteriores.map((a) => ["anterior", path.join(a, parte, item)]),
+          ["paquete", path.join(origen, parte, item)],
+        ];
         const hallada = fuentes.find(([, f]) => f && fs.existsSync(f));
         if (!hallada) continue;
         fs.cpSync(hallada[1], path.join(nuevo, parte, item), { recursive: true });
-        datos.push({ parte, item, de: hallada[0] });
+        datos.push({ parte, item, de: hallada[0], ...(hallada[0] === "anterior" ? { carpeta: path.dirname(path.dirname(hallada[1])) } : {}) });
       }
     }
     fs.writeFileSync(path.join(nuevo, "instalado.json"), JSON.stringify({ version: r.version, partes: r.partes, fecha: new Date().toISOString() }, null, 2) + "\n");
@@ -84,9 +92,35 @@ export function copiarInstalacion({ origen, destino, conservado = "" }) {
   return { version: r.version, partes: r.partes, datos, destino };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [accion, origen, destino, conservado] = process.argv.slice(2);
-  if (accion !== "copiar" || !origen || !destino) { console.error("Uso: node instalar.mjs copiar <origen> <destino> [conservado]"); process.exit(2); }
-  try { console.log(JSON.stringify(copiarInstalacion({ origen, destino, conservado }))); }
+function pedirJson(puerto, ruta, timeoutMs) {
+  return new Promise((listo) => {
+    const req = https.get({ host: "localhost", port: puerto, path: ruta, rejectUnauthorized: false, timeout: timeoutMs }, (res) => {
+      let b = "";
+      res.setEncoding("utf8");
+      res.on("data", (d) => { if (b.length < 8192) b += d; });
+      res.on("end", () => { try { listo(res.statusCode === 200 ? JSON.parse(b) : null); } catch { listo(null); } });
+    });
+    req.on("timeout", () => req.destroy());
+    req.on("error", () => listo(null));
+  });
+}
+
+// ¿Qué app de Yupana contesta en ese puerto? Solo sirve para reconocer un Yupana anterior antes de cerrarlo:
+// por eso acepta cualquier certificado (el de una instalación vieja puede no estar en la carpeta de siempre).
+// Excel antes de esta versión no tenía /api/salud: se reconoce por la forma de /api/config.
+export async function quienContesta(puerto, { timeoutMs = 2000 } = {}) {
+  const s = await pedirJson(puerto, "/api/salud", timeoutMs);
+  if (s && /^glm-(excel|word|ppt)$/.test(s.app)) return s.app;
+  const c = await pedirJson(puerto, "/api/config", timeoutMs);
+  if (c && typeof c.hasKey === "boolean" && "model" in c && "provider" in c) return "glm-excel";
+  return "";
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url) && process.argv[2] === "quien") {
+  quienContesta(Number(process.argv[3])).then((app) => { console.log(app); process.exit(0); });
+} else if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const [accion, origen, destino, conservado, ...anteriores] = process.argv.slice(2);
+  if (accion !== "copiar" || !origen || !destino) { console.error("Uso: node instalar.mjs copiar <origen> <destino> [conservado] [anterior ...]"); process.exit(2); }
+  try { console.log(JSON.stringify(copiarInstalacion({ origen, destino, conservado, anteriores: anteriores.filter(Boolean) }))); }
   catch (e) { console.error(e.message); process.exit(1); }
 }

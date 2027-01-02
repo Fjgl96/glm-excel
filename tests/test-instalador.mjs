@@ -5,11 +5,12 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import https from "node:https";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { crearCertificados, revisar, asegurar, leerMarca, huella, RENOVAR_ANTES_DIAS } from "../scripts/instalador/certificado.mjs";
 import { copiarInstalacion, revisarOrigen, DATOS_PERSONA } from "../scripts/instalador/instalar.mjs";
-import { abrir, salud, APPS } from "../scripts/instalador/abrir.mjs";
+import { abrir, salud, vigilar, vigilanteVivo, tomarCanal, puertoLibre, APPS, ESPERA_MIN_MS, ESPERA_MAX_MS } from "../scripts/instalador/abrir.mjs";
 import { createHandler, getConfig } from "../server.mjs";
 
 const tmp = (p = "yupana-inst-") => fs.mkdtempSync(path.join(os.tmpdir(), p));
@@ -144,10 +145,10 @@ test("copiar: la lista de datos de la persona cubre todo lo que las apps ignoran
   }
 });
 
-test("abrir: si Yupana no corre, lo arranca, espera a la app y abre el programa de Office", async () => {
+test("abrir: si el vigilante no corre, lo lanza, espera a la app y abre el programa de Office", async () => {
   let arriba = false, lanzados = 0, abierto = "";
   const r = await abrir("word", {
-    revisarSalud: async () => arriba,
+    hayVigilante: async () => false, revisarSalud: async () => arriba,
     lanzar: () => { lanzados++; setTimeout(() => { arriba = true; }, 30); },
     abrirApp: (p) => { abierto = p; }, aviso: () => assert.fail("no debería avisar"), pausaMs: 10, esperaMs: 2000,
   });
@@ -156,9 +157,9 @@ test("abrir: si Yupana no corre, lo arranca, espera a la app y abre el programa 
   assert.equal(abierto, "winword");
 });
 
-test("abrir: si ya corre no lo vuelve a arrancar; «servidor» no abre ningún programa", async () => {
+test("abrir: con el vigilante corriendo no lanza otro; «servidor» no abre ningún programa", async () => {
   let abierto = "";
-  const r = await abrir("servidor", { revisarSalud: async () => true, lanzar: () => assert.fail("ya corría"), abrirApp: (p) => { abierto = p; } });
+  const r = await abrir("servidor", { hayVigilante: async () => true, revisarSalud: async () => true, lanzar: () => assert.fail("ya corría"), abrirApp: (p) => { abierto = p; } });
   assert.deepEqual(r, { ok: true, lanzado: false });
   assert.equal(abierto, "");
 });
@@ -166,7 +167,7 @@ test("abrir: si ya corre no lo vuelve a arrancar; «servidor» no abre ningún p
 test("abrir: Word sin key en Excel no espera en vano: pide conectar el modelo y abre Excel", async () => {
   let aviso = "", abierto = "";
   const r = await abrir("word", {
-    revisarSalud: async (puerto) => puerto === APPS.excel.puerto, leerEstado: async () => ({ app: "glm-excel", key: false }),
+    hayVigilante: async () => true, revisarSalud: async (puerto) => puerto === APPS.excel.puerto, leerEstado: async () => ({ app: "glm-excel", key: false }),
     lanzar: () => assert.fail("Excel ya corría"), abrirApp: (p) => { abierto = p; }, aviso: (t) => { aviso = t; }, pausaMs: 5, esperaMs: 60_000,
   });
   assert.equal(r.sinKey, true);
@@ -177,14 +178,14 @@ test("abrir: Word sin key en Excel no espera en vano: pide conectar el modelo y 
 test("abrir: si la app no contesta, avisa dónde está el motivo y no abre Office", async () => {
   let aviso = "", abierto = "";
   const r = await abrir("powerpoint", {
-    revisarSalud: async (puerto) => puerto === APPS.excel.puerto, leerEstado: async () => ({ app: "glm-excel", key: true }), lanzar: () => assert.fail("Excel ya corría"),
+    hayVigilante: async () => true, revisarSalud: async (puerto) => puerto === APPS.excel.puerto, leerEstado: async () => ({ app: "glm-excel", key: true }), lanzar: () => assert.fail("Excel ya corría"),
     abrirApp: (p) => { abierto = p; }, aviso: (t) => { aviso = t; }, pausaMs: 5, esperaMs: 40,
   });
   assert.equal(r.ok, false);
   assert.match(aviso, /PowerPoint no respondió/);
   assert.match(aviso, /yupana\.log/);
   assert.equal(abierto, "");
-  await assert.rejects(abrir("access", { revisarSalud: async () => true }), /No sé abrir/);
+  await assert.rejects(abrir("access", { hayVigilante: async () => true, revisarSalud: async () => true }), /No sé abrir/);
 });
 
 test("Excel responde /api/salud con su nombre, sin datos de la configuración, y abrir lo reconoce", async () => {
@@ -203,4 +204,97 @@ test("Excel responde /api/salud con su nombre, sin datos de la configuración, y
     assert.equal(await salud(puerto, "glm-word", { ca: c.ca }), false, "otra app en ese puerto no cuenta");
     assert.equal(await salud(puerto, "glm-excel", { ca: crearCertificados().ca }), false, "con otra CA no confía");
   } finally { s.close(); }
+});
+
+test("vigilar: si Yupana se cae lo vuelve a arrancar, esperando más cada vez que se cae seguido", async () => {
+  const canal = path.join(tmp(), "v.sock");
+  const esperas = [];
+  let t = 0;
+  const r = await vigilar({
+    canal, vueltas: 4, revisarSalud: async () => false, libre: async () => true, aviso: () => assert.fail("no debería avisar"),
+    correr: async () => { t += 1000; return 1; }, esperar: async (ms) => { esperas.push(ms); }, ahora: () => t,
+  });
+  assert.equal(r.arranques, 4);
+  assert.deepEqual(esperas, [ESPERA_MIN_MS * 2, ESPERA_MIN_MS * 4, ESPERA_MIN_MS * 8, ESPERA_MIN_MS * 16]);
+  assert.equal(await vigilanteVivo(canal), false, "al terminar suelta el canal");
+});
+
+test("vigilar: después de un buen rato arriba, la espera vuelve a ser corta", async () => {
+  const esperas = [];
+  let t = 0;
+  await vigilar({
+    canal: path.join(tmp(), "v.sock"), vueltas: 2, revisarSalud: async () => false, libre: async () => true,
+    correr: async () => { t += 11 * 60_000; return 1; }, esperar: async (ms) => { esperas.push(ms); }, ahora: () => t,
+  });
+  assert.deepEqual(esperas, [ESPERA_MIN_MS, ESPERA_MIN_MS]);
+});
+
+test("vigilar: si algo ya atiende a Excel no arranca otro, y si otro programa ocupa el puerto avisa una sola vez", async () => {
+  let arranques = 0, avisos = [];
+  const r = await vigilar({
+    canal: path.join(tmp(), "v.sock"), vueltas: 2, revisarSalud: async () => true, libre: async () => assert.fail("no hace falta mirar"),
+    correr: async () => { arranques++; }, esperar: async () => {},
+  });
+  assert.equal(r.arranques, 0);
+  const esperas = [];
+  await vigilar({
+    canal: path.join(tmp(), "v.sock"), vueltas: 3, revisarSalud: async () => false, libre: async () => false,
+    correr: async () => { arranques++; }, aviso: (t) => avisos.push(t), esperar: async (ms) => { esperas.push(ms); },
+  });
+  assert.equal(arranques, 0);
+  assert.equal(avisos.length, 1);
+  assert.match(avisos[0], /puerto 3000/);
+  assert.deepEqual(esperas, [ESPERA_MAX_MS, ESPERA_MAX_MS, ESPERA_MAX_MS]);
+});
+
+test("vigilar: no corren dos vigilantes a la vez, y un canal que quedó de uno muerto no estorba", async () => {
+  const canal = path.join(tmp(), "v.sock");
+  const primero = await tomarCanal(canal);
+  assert.ok(primero);
+  assert.equal(await vigilanteVivo(canal), true);
+  const r = await vigilar({ canal, vueltas: 1, correr: async () => assert.fail("ya había vigilante") });
+  assert.equal(r.motivo, "ya_hay_vigilante");
+  await new Promise((ok) => primero.close(ok));
+  assert.equal(await vigilanteVivo(canal), false);
+  fs.writeFileSync(canal, "");   // lo que deja un vigilante que murió sin cerrar (fuera de Windows)
+  const segundo = await tomarCanal(canal);
+  assert.ok(segundo, "toma el canal aunque haya quedado el archivo");
+  await new Promise((ok) => segundo.close(ok));
+});
+
+test("puertoLibre distingue un puerto ocupado", async () => {
+  const s = net.createServer().listen(0, "localhost");
+  await new Promise((r) => s.once("listening", r));
+  try { assert.equal(await puertoLibre(s.address().port), false); } finally { s.close(); }
+});
+
+test("copiar: trae el .env, la memoria y el trabajo de la carpeta donde Yupana estaba antes", () => {
+  const p = paquete(), destino = path.join(tmp(), "Yupana");
+  const viejo = tmp("yupana-viejo-");
+  fs.mkdirSync(path.join(viejo, "glm-excel", "trabajo"), { recursive: true });
+  fs.writeFileSync(path.join(viejo, "glm-excel", ".env"), "LLM_BASE_URL=https://api.deepseek.com/v1\n");
+  fs.writeFileSync(path.join(viejo, "glm-excel", "trabajo", "a.csv"), "1\n");
+  fs.mkdirSync(path.join(viejo, "glm-ppt"));
+  fs.writeFileSync(path.join(viejo, "glm-ppt", ".env"), "PORT=3011\n");
+  fs.writeFileSync(path.join(p, "glm-excel", ".env"), "del zip\n");
+  const r = copiarInstalacion({ origen: p, destino, anteriores: [viejo, destino, p, path.join(tmp(), "no-existe")] });
+  assert.equal(fs.readFileSync(path.join(destino, "glm-excel", ".env"), "utf8"), "LLM_BASE_URL=https://api.deepseek.com/v1\n", "la anterior gana a la del ZIP");
+  assert.ok(fs.existsSync(path.join(destino, "glm-excel", "trabajo", "a.csv")));
+  assert.equal(fs.readFileSync(path.join(destino, "glm-ppt", ".env"), "utf8"), "PORT=3011\n");
+  assert.ok(r.datos.filter((d) => d.de === "anterior").every((d) => d.carpeta === viejo));
+});
+
+test("quienContesta reconoce Excel nuevo y viejo (sin /api/salud) y no confunde otro programa", async () => {
+  const { quienContesta } = await import("../scripts/instalador/instalar.mjs");
+  const c = crearCertificados();
+  const servir = (h) => new Promise((ok) => { const s = https.createServer({ key: c.key, cert: c.cert }, h).listen(0, "localhost", () => ok(s)); });
+  const json = (res, o) => { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(o)); };
+  const nuevo = await servir((q, r) => q.url === "/api/salud" ? json(r, { app: "glm-word" }) : (r.writeHead(404), r.end()));
+  const viejo = await servir((q, r) => q.url === "/api/config" ? json(r, { model: "glm", provider: "api.z.ai", hasKey: true }) : (r.writeHead(404), r.end()));
+  const otro = await servir((q, r) => json(r, { hola: 1 }));
+  try {
+    assert.equal(await quienContesta(nuevo.address().port), "glm-word");
+    assert.equal(await quienContesta(viejo.address().port), "glm-excel");
+    assert.equal(await quienContesta(otro.address().port), "");
+  } finally { nuevo.close(); viejo.close(); otro.close(); }
 });
