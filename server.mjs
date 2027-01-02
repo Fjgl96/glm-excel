@@ -1326,14 +1326,23 @@ export function loadCerts() {
 // (yupana.mjs), que abre Excel, Word y PowerPoint en un solo proceso, cada uno en su puerto: así cada panel sigue
 // en su propio origen y no puede usar la API de otra app (Python, archivos y memoria quedan solo para Excel).
 // Nunca cierra el proceso: devuelve { error } con el mensaje para la persona, o { server, handler } al escuchar.
-export function arrancar({ cfg = getConfig(), certs = loadCerts(), crearServidor, log = console.log } = {}) {
-  const handler = createHandler(cfg);
-  const server = crearServidor ? crearServidor(handler) : certs ? https.createServer(certs, handler) : http.createServer(handler);
+export function arrancar({ cfg, certs, crearServidor, log = console.log } = {}) {
+  // Nada de esto lanza: un .env ilegible, un certificado dañado o un puerto inválido vuelven como { error }.
+  const motivo = (e) => String((e && e.message) || e).split("\n")[0];
+  let handler, server;
+  try {
+    if (!cfg) cfg = getConfig();
+    if (certs === undefined) certs = loadCerts();
+    handler = createHandler(cfg);
+    server = crearServidor ? crearServidor(handler) : certs ? https.createServer(certs, handler) : http.createServer(handler);
+  } catch (e) { return Promise.resolve({ error: "No pude abrir el servidor de Excel (¿certificado dañado? Ejecuta «npm run certs»): " + motivo(e) }); }
   return new Promise((resolver) => {
     server.once("error", (e) => resolver({ error: e.code === "EADDRINUSE"
       ? `El puerto ${cfg.port} ya está en uso: probablemente Yupana ya está abierto en otra ventana.`
       : "No pude abrir el servidor de Excel: " + e.message }));
-    server.listen(cfg.port, "127.0.0.1", () => {
+    try { server.listen(cfg.port, "127.0.0.1", escuchando); }
+    catch (e) { resolver({ error: `No pude abrir el servidor de Excel en el puerto ${cfg.port}: ` + motivo(e) }); }
+    function escuchando() {
       const scheme = certs ? "https" : "http";
       log(`Yupana para Excel listo en ${scheme}://localhost:${server.address().port}`);
       if (cfg.urlInvalida) log(`Aviso: la URL del proveedor (LLM_BASE_URL) no es válida: tiene que empezar con https:// (o http://localhost para un modelo en tu PC). Corrígela desde el botón «Modelo» del panel.`);
@@ -1352,7 +1361,7 @@ export function arrancar({ cfg = getConfig(), certs = loadCerts(), crearServidor
         if (handler.bitacora.dir) log(`Logs: ${handler.bitacora.dir} (nivel ${handler.bitacora.nivel}; resumen con «npm run logs»)`);
       });
       resolver({ server, handler });
-    });
+    }
   });
 }
 

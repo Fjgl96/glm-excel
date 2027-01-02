@@ -8,7 +8,9 @@ Las versiones más nuevas van primero. Cada cambio de comportamiento del agente 
 
 - `npm start` y el acceso directo de Excel abren `yupana.mjs`, que arranca Excel y, si están en carpetas hermanas (como en `Yupana-Windows.zip`), Word y PowerPoint en el mismo proceso. La ventana dice cuáles quedaron abiertas.
 - Cada app sigue en su puerto (3000, 3012 y 3011) para que cada panel conserve su propio origen: el panel de Word o de PowerPoint no puede usar Python, los archivos ni la memoria de Excel.
-- Si Word o PowerPoint faltan, son de una versión anterior, la PC tiene Node.js anterior a 20.6 o no arrancan, la ventana lo dice y las demás siguen. `npm run solo-excel` abre solo Excel.
+- Al final, la ventana muestra una línea por app: abierta, no instalada, de una versión anterior, Node.js anterior a 20.6, no arrancó (con el motivo) o tardó demasiado. `npm run solo-excel` abre solo Excel.
+- Word y PowerPoint arrancan a la vez, con 20 segundos como máximo cada uno: si una se cuelga, la otra no la espera. Antes de importar una app, el lanzador lee su `package.json` y exige el nombre y el contrato de arranque (`yupana.arranque: 1`).
+- Si Excel no arranca (puerto ocupado o inválido, certificado dañado), la ventana lo dice y el proceso termina con código 1. Una excepción que nadie atrapó también cierra el proceso con código 1, con una línea de diagnóstico sin la pila.
 
 El complemento pasa a llamarse **Yupana para Excel** (antes «Asistente GLM»).
 
