@@ -405,12 +405,12 @@ async function main() {
     const cfgReal = await (await contexto.request.get(url + "/api/config")).json();
     console.log("8b) El texto de «Modelo» distingue la protección de esta PC de dónde está la key de ahora");
     const intro = async (extra) => {
-      await pagina.route("**/api/config", (r) => r.request().method() === "GET" ? r.fulfill({ contentType: "application/json", body: JSON.stringify({ ...cfgReal, ...extra }) }) : r.continue());
-      await pagina.click("#verConfig");
+      // «Modelo» abre con la configuración que el panel ya tiene; aquí se le pasa la del caso directamente.
+      await pagina.evaluate((c) => window.YupanaConfig.abrir(c), { ...cfgReal, ...extra });
       await pagina.waitForSelector("#config:not([hidden])");
       const t = await pagina.textContent("#cfIntro");
       await pagina.click("#cfCerrar");
-      await pagina.unroute("**/api/config");
+      await pagina.evaluate((c) => window.YupanaConfig.actualizar(c), cfgReal);
       return t;
     };
     afirmar(/cifrada para tu usuario de Windows/.test(await intro({ hasKey: true, keyProtegida: true, proteccionKey: "dpapi" })), "key cifrada: lo dice");
