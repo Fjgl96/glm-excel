@@ -77,6 +77,29 @@ test("arrancarYupana: abre las que hay y sigue si una falla", async () => {
   assert.ok(lineas.includes("word ok"));
 });
 
+test("arrancarYupana: al guardar la key en el panel de Excel, reintenta las que no arrancaron por falta de key", async () => {
+  // La app falsa falla hasta que aparece la marca (la «key»); Word ya estaba abierto y no se vuelve a arrancar.
+  const marca = path.join(os.tmpdir(), `yupana-key-${process.pid}-${Date.now()}`);
+  const raiz = carpetaCon({
+    "glm-word": "let n = 0; export async function arrancar() { n++; if (n > 1) throw new Error('Word no debía reabrirse'); return { server: 'w' }; }",
+    "glm-ppt": `import fs from "node:fs"; export async function arrancar() { return fs.existsSync(${JSON.stringify(marca)}) ? { server: 'p' } : { error: 'Falta la configuración del proveedor.' }; }`,
+  });
+  const handler = {};
+  const lineas = [];
+  const r = await arrancarYupana({ raiz, excel: async () => ({ server: { fake: true }, handler }), versionNode: "22.0.0", log: (m) => lineas.push(m) });
+  assert.equal(r.apps.PowerPoint.estado, "error");
+  assert.equal(typeof handler.alGuardarConfig, "function", "el servidor de Excel avisa al lanzador al guardar");
+  await handler.alGuardarConfig();
+  assert.equal(r.apps.PowerPoint.estado, "error", "sin key sigue igual");
+  fs.writeFileSync(marca, "x");
+  try {
+    await Promise.all([handler.alGuardarConfig(), handler.alGuardarConfig()]);
+    assert.equal(r.apps.PowerPoint.estado, "listo");
+    assert.equal(r.apps.Word.estado, "listo");
+    assert.ok(lineas.includes("PowerPoint: abierto, con la configuración que guardaste."));
+  } finally { fs.rmSync(marca, { force: true }); }
+});
+
 test("arrancarYupana: una app que falta, una vieja (sin importarla), otra app y Node viejo", async () => {
   const raiz = carpetaCon({
     "glm-word": { codigo: "throw new Error('no debí importarme')", pkg: PKG("glm-word", {}) },

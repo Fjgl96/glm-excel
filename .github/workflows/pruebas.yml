@@ -91,6 +91,27 @@ jobs:
           npm test 2>&1 | tee salida.txt
           if grep -Eq '^(# |ℹ )skipped [1-9]' salida.txt; then grep -E '# SKIP' salida.txt || true; echo "Alguna prueba se saltó"; exit 1; fi
 
+  instalador-windows:
+    # El instalador de verdad en Windows: arma el paquete (con Node.js dentro), instala, comprueba que Yupana
+    # responde por HTTPS sin ventana, actualiza, desinstala y reinstala (tests/instalador-windows.ps1).
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: glm-excel
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Armar el paquete
+        shell: bash
+        run: glm-excel/scripts/armar-paquete.sh --carpeta "$RUNNER_TEMP/paquete"
+      - name: Instalar, actualizar y desinstalar
+        shell: pwsh
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File glm-excel/tests/instalador-windows.ps1 -Paquete "$env:RUNNER_TEMP\paquete\Yupana"
+      - if: always()
+        shell: pwsh
+        run: if (Test-Path "$env:LOCALAPPDATA\Yupana\yupana.log") { Get-Content "$env:LOCALAPPDATA\Yupana\yupana.log" -Tail 40 }
+
   panel-en-navegador:
     # El panel completo en Chromium, con Office y el proveedor simulados (npm run e2e). No gasta API.
     runs-on: ubuntu-latest

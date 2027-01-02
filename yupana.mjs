@@ -120,7 +120,22 @@ export async function arrancarYupana({
     const r = resultados[i];
     apps[app.nombre] = r.status === "fulfilled" ? r.value : { estado: "error", error: primeraLinea(r.reason) };
   });
-  return { excel: rExcel, apps };
+  // En una instalación nueva todavía no hay key: Word y PowerPoint no arrancan hasta que la persona la guarda
+  // en el panel de Excel. Cuando lo hace, se vuelven a intentar las que quedaron con error, sin reiniciar Yupana.
+  let reintentando = null;
+  const reintentar = () => {
+    if (reintentando) return reintentando;
+    reintentando = (async () => {
+      for (const app of APPS) {
+        if (apps[app.nombre].estado !== "error") continue;
+        const r = await arrancarApp(app, { raiz, importar, versionNode, log, leer, existe, opciones: opcionesApp[app.nombre], esperaMs });
+        if (r.estado === "listo") { apps[app.nombre] = r; log(`${app.nombre}: abierto, con la configuración que guardaste.`); }
+      }
+    })().finally(() => { reintentando = null; });
+    return reintentando;
+  };
+  if (rExcel.handler) rExcel.handler.alGuardarConfig = reintentar;
+  return { excel: rExcel, apps, reintentar };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

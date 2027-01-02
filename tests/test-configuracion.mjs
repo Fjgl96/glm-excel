@@ -144,16 +144,20 @@ test("el instalador de Windows apunta a archivos que existen y se lee bien en Wi
   const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
   const cmd = fs.readFileSync(path.join(raiz, "Instalar-Yupana.cmd"), "utf8");
   assert.match(cmd, /scripts\\instalar\.ps1/);
-  const bytes = fs.readFileSync(path.join(raiz, "scripts/instalar.ps1"));
-  assert.deepEqual([...bytes.subarray(0, 3)], [0xef, 0xbb, 0xbf], "con BOM, para que Windows PowerShell 5.1 lea bien las tildes");
-  const ps = bytes.toString("utf8");
-  for (const f of ["Abrir-Asistente-GLM.cmd", ".env.example", "src\\yupana.ico"]) {
-    assert.ok(ps.includes(f), "el instalador usa " + f);
+  for (const script of ["scripts/instalar.ps1", "scripts/desinstalar.ps1"]) {
+    const bytes = fs.readFileSync(path.join(raiz, script));
+    assert.deepEqual([...bytes.subarray(0, 3)], [0xef, 0xbb, 0xbf], script + " con BOM, para que Windows PowerShell 5.1 lea bien las tildes");
+    const ps = bytes.toString("utf8");
+    assert.ok(!/LLM_API_KEY/.test(ps), script + " no pide ni escribe la key");
+    const abre = (ps.match(/\{/g) || []).length, cierra = (ps.match(/\}/g) || []).length;
+    assert.equal(abre, cierra, script + ": llaves balanceadas");
+  }
+  const ps = fs.readFileSync(path.join(raiz, "scripts/instalar.ps1"), "utf8");
+  for (const f of [".env.example", "src\\yupana.ico", "scripts\\instalador\\abrir.mjs", "scripts\\instalador\\instalar.mjs", "scripts\\instalador\\certificado.mjs", "scripts\\desinstalar.ps1"]) {
+    assert.ok(ps.includes(f.split("\\").pop()), "el instalador usa " + f);
     assert.ok(fs.existsSync(path.join(raiz, f.replace(/\\/g, "/"))), "existe " + f);
   }
-  assert.ok(!/LLM_API_KEY/.test(ps), "el instalador no pide ni escribe la key");
-  const abre = (ps.match(/\{/g) || []).length, cierra = (ps.match(/\}/g) || []).length;
-  assert.equal(abre, cierra, "llaves balanceadas");
+  assert.ok(!/npx|npm /.test(ps), "el instalador no usa npm");
 });
 
 test("el paquete de Windows junta Excel, Word y PowerPoint con nombres que el instalador reconoce", () => {
@@ -161,9 +165,10 @@ test("el paquete de Windows junta Excel, Word y PowerPoint con nombres que el in
   const ps = fs.readFileSync(path.join(raiz, "scripts/instalar.ps1"), "utf8");
   const sh = fs.readFileSync(path.join(raiz, "scripts/armar-paquete.sh"), "utf8");
   const cmd = fs.readFileSync(path.join(raiz, "scripts/paquete/Instalar-Yupana.cmd"), "utf8");
-  // El instalador busca Word y PowerPoint en carpetas hermanas; el paquete las crea con esos mismos nombres.
-  assert.ok(ps.includes("glm-word\\Abrir-Yupana-Word.cmd") && sh.includes("glm-word/Abrir-Yupana-Word.cmd"), "Word: mismo nombre en instalador y paquete");
-  assert.ok(ps.includes("glm-ppt\\Abrir-GLM-PowerPoint.cmd") && sh.includes("glm-ppt/Abrir-GLM-PowerPoint.cmd"), "PowerPoint: mismo nombre en instalador y paquete");
+  // El instalador registra el manifest.xml de cada carpeta; el paquete las crea con esos mismos nombres.
+  assert.ok(ps.includes("carpeta = 'glm-word'") && sh.includes("glm-word/manifest.xml"), "Word: mismo nombre en instalador y paquete");
+  assert.ok(ps.includes("carpeta = 'glm-ppt'") && sh.includes("glm-ppt/manifest.xml"), "PowerPoint: mismo nombre en instalador y paquete");
+  assert.ok(sh.includes("node/node.exe") && /sha256/.test(sh), "el paquete lleva Node.js y comprueba su SHA-256");
   assert.match(cmd, /glm-excel\\Instalar-Yupana\.cmd/, "el instalador de arriba llama al de Excel");
   assert.match(sh, /git -C "\$raiz" archive/, "Excel sale de git, sin .env ni logs");
   assert.ok(!/LLM_API_KEY/.test(sh + cmd), "el paquete no toca la key");

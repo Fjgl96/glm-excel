@@ -1,14 +1,20 @@
 Yupana para Windows: Excel, Word y PowerPoint
 =============================================
 
-1. Descomprime este ZIP en una carpeta tuya, por ejemplo Documentos\Yupana.
-   Deja juntas las carpetas glm-excel, glm-word y glm-ppt.
-2. Abre Instalar-Yupana.cmd. Revisa Node.js, instala el certificado de tu PC,
-   crea los accesos directos de Excel, Word y PowerPoint, y abre Excel.
-3. En el panel de Yupana elige tu proveedor, pega tu API key y pulsa
-   "Probar conexión". Las tres aplicaciones usan esa misma configuración.
-4. Una sola ventana negra "Yupana" atiende Excel, Word y PowerPoint. Déjala
-   abierta mientras los uses; cualquiera de los accesos directos la abre.
+1. Descomprime este ZIP en cualquier carpeta (por ejemplo, Descargas).
+2. Abre Instalar-Yupana.cmd. No necesitas instalar nada más: Node.js viene
+   dentro. Windows te pedirá una vez confirmar el certificado «Yupana
+   localhost (solo esta PC)»: responde Sí. Solo sirve para tu PC.
+3. Se abre Excel. Ve a Inicio > Yupana, elige tu proveedor, pega tu API key
+   y pulsa «Probar conexión». Word y PowerPoint usan esa misma configuración.
 
-Necesitas Windows con Microsoft 365 de escritorio y Node.js (el instalador
-ofrece instalarlo). Ayuda y código: https://github.com/Fjgl96/glm-excel
+Después de instalar ya puedes borrar la carpeta que descomprimiste. Yupana
+queda en tu usuario (no pide permisos de administrador), arranca solo con
+Windows en segundo plano, sin ventana, y tiene accesos directos en el
+escritorio y en el menú Inicio. Para actualizar, descarga el ZIP nuevo y
+vuelve a abrir Instalar-Yupana.cmd: tu configuración y tu trabajo se
+conservan. Para desinstalar: menú Inicio > Yupana > Desinstalar Yupana, o
+Configuración > Aplicaciones.
+
+Necesitas Windows 10 u 11 con Microsoft 365 de escritorio.
+Ayuda y código: https://github.com/Fjgl96/glm-excel
